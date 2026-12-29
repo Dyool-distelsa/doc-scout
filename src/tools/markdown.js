@@ -6,13 +6,18 @@ const marked = new Marked({ gfm: true, breaks: false });
 /**
  * Render Markdown to sanitized HTML for the preview pane. Raw HTML in the
  * document is kept but scripts, event handlers and the like are stripped,
- * since the preview lives inside the app window.
+ * since the preview lives inside the app window. So are styles, classes and
+ * ids, which could restyle the app or stand in for its own elements.
  * @param {string} text
  * @returns {string}
  */
 export function renderMarkdown(text) {
   const html = marked.parse(String(text ?? ''), { async: false });
-  return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
+  return DOMPurify.sanitize(html, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['style'],
+    FORBID_ATTR: ['style', 'class', 'id'],
+  });
 }
 
 /**
