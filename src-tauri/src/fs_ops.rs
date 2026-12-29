@@ -286,7 +286,13 @@ pub fn duplicate_file(from: String, to: String) -> Result<(), String> {
     let failed = |e: std::io::Error| format!("Failed to copy '{}': {}", from, e);
     let mut source = fs::File::open(&from).map_err(failed)?;
     let mut target = fs::OpenOptions::new().write(true).create_new(true).open(&to).map_err(failed)?;
-    std::io::copy(&mut source, &mut target).map(|_| ()).map_err(failed)
+    let copied = std::io::copy(&mut source, &mut target);
+    drop(target);
+    copied.map(|_| ()).map_err(|e| {
+        // The incomplete copy is ours: it did not exist before this call.
+        let _ = fs::remove_file(&to);
+        failed(e)
+    })
 }
 
 /// Rename (move) a file or folder, refusing to replace an existing entry.
