@@ -25,6 +25,10 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 ## Features
 
 - **Opens** JSON, Markdown, YAML, `.env` (and `.env.*`), `.txt` and `.log` files. The kind follows the file name, or the contents when the name does not settle it, and can be changed in the toolbar
+- **YAML tools**: Tree, Query and YAML → JSON work on YAML too (anchors, `<<` merges and several documents included), and **Format** evens out indentation while keeping comments and every value as written
+- **`.env` tools**: **Diff** compares two files by variable (missing, extra and different ones, whatever their order), **Hide Values** covers the values while you share the screen, **Sort** orders each group and keeps its comments, and **Convert** goes from `.env` to JSON and back (nested names are joined with `__`)
+- **Markdown tools**: **Contents** inserts or updates a table of contents, **Align Tables** lines up columns, pasting cells copied from a spreadsheet makes a table, pasting an address over selected text links it, and tasks can be ticked in the preview
+- **Text and logs**: the **Filter** panel lists the lines that match a text or `/regex/` (or, with `!` first, the ones that do not) and goes to the one you click; **Lines** sorts, removes duplicates and blank lines, and trims trailing spaces
 - **YAML and `.env` checks**: syntax errors, repeated variables and unclosed quotes are marked in the editor, and the Outline lists the keys or variables
 - **Format** JSON with configurable indent (2 spaces, 4 spaces, or tab)
 - **Minify**
@@ -33,7 +37,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **Diff / Compare** two JSON documents structurally (not a naive text diff), via `jsondiffpatch`
 - **Tree view** of the parsed structure, click a node to copy its path
 - **Query** with JSONPath (`jsonpath-plus`)
-- **Convert**: JSON ↔ YAML, JSON → CSV (nested objects flattened with dot notation, arrays of objects become rows)
+- **Convert**: JSON ↔ YAML, JSON ↔ `.env`, JSON → CSV, with the result ready to copy or open in a new tab (CSV: nested objects flattened with dot notation, arrays of objects become rows)
 - **Sort keys** recursively, alphabetically
 - **Escape / Unescape** JSON string content
 - **Stats**: byte size, line count, max depth, total keys, array count, type histogram

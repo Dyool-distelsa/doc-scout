@@ -1,4 +1,5 @@
 import { LineCounter, isMap, isScalar, isSeq, parseAllDocuments } from 'yaml';
+import { mayHaveLongIntegers, stringifyJson } from './exactJson.js';
 
 /** Above this, checking on every pause in typing would be felt. */
 export const YAML_CHECK_LIMIT = 1_000_000;
@@ -54,4 +55,38 @@ function read(text) {
     collect(document.contents, 1);
   }
   return { error, outline, checked: true };
+}
+
+/**
+ * The value YAML text stands for, for the tools that work on JSON values.
+ * Several documents become an array of them.
+ * @param {string} text
+ * @returns {*}
+ * @throws {Error} on a syntax error, or aliases that expand without end
+ */
+export function yamlValue(text) {
+  // `merge` reads `<<: *defaults`, as Docker Compose and CI files expect.
+  const documents = parseAllDocuments(text, { merge: true, intAsBigInt: mayHaveLongIntegers(text) });
+  for (const { errors } of documents) if (errors.length > 0) throw errors[0];
+  const values = documents.map((document) => document.toJS());
+  return values.length > 1 ? values : (values[0] ?? null);
+}
+
+/**
+ * Even out indentation and spacing. Comments, key order, anchors, tags and
+ * the spelling of every value (`012`, `1.0`, quotes) stay as they are.
+ * @param {string} text
+ * @returns {string}
+ * @throws {Error} on a syntax error
+ */
+export function formatYaml(text) {
+  const before = stringifyJson(yamlValue(text));
+  // In the failsafe schema every scalar is text, so none is written anew.
+  const documents = parseAllDocuments(text, { schema: 'failsafe' });
+  if (documents.length === 0) return text;
+  const formatted = documents.map((document) => document.toString({ lineWidth: 0 })).join('');
+  if (stringifyJson(yamlValue(formatted)) !== before) {
+    throw new Error('Not formatted: the result would not mean the same. The document was left as it was.');
+  }
+  return formatted;
 }

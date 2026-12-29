@@ -52,8 +52,8 @@ function createSegmented(label, options, onPick) {
  * Build the main toolbar. `handlers` is a map of action name -> callback,
  * e.g. { format, minify, validate, repair, diffToggle, sortKeys, escape,
  * unescape, save, saveAs, open, themeToggle, indentChange, modeChange,
- * markdownViewChange }. The JSON tools show only while the active document
- * is JSON (see `setMode`), the Markdown view switch only while it is Markdown.
+ * markdownViewChange, ... }. Each group of tools shows only while the active
+ * document is of its kind (see `setMode`).
  * `options.plugins`, when given, adds the Plugins menu (see createPluginsMenu).
  * @param {HTMLElement} container
  * @param {Record<string, Function>} handlers
@@ -78,6 +78,24 @@ export function createToolbar(container, handlers, options = {}) {
       buttons: [
         { key: 'escape', label: 'Escape', title: 'Escape the current text as a JSON string' },
         { key: 'unescape', label: 'Unescape', title: 'Unescape a JSON string body' },
+      ],
+    },
+    {
+      kind: 'yaml',
+      buttons: [{ key: 'format', label: 'Format', title: withHint('Even out indentation, keeping comments and values', 'format') }],
+    },
+    {
+      kind: 'markdown',
+      buttons: [
+        { key: 'contents', label: 'Contents', title: 'Insert or update the table of contents' },
+        { key: 'format', label: 'Align Tables', title: withHint('Line up the columns of every table', 'format') },
+      ],
+    },
+    {
+      kind: 'env',
+      buttons: [
+        { key: 'sortKeys', label: 'Sort', title: withHint('Sort variables by name inside each group', 'sortKeys') },
+        { key: 'toggleSecrets', label: 'Hide Values', title: 'Cover the values, for example while sharing the screen' },
       ],
     },
     {
@@ -145,6 +163,24 @@ export function createToolbar(container, handlers, options = {}) {
     }
     container.appendChild(groupEl);
   }
+
+  const linesGroup = document.createElement('div');
+  linesGroup.className = 'toolbar__group';
+  linesGroup.appendChild(
+    createDropdownMenu({
+      label: 'Lines',
+      title: 'Clean up the selected lines, or all of them',
+      items: [
+        { key: 'sortLines', label: 'Sort' },
+        { key: 'uniqueLines', label: 'Remove Duplicates' },
+        { key: 'removeBlankLines', label: 'Remove Blank Lines' },
+        { key: 'trimLineEnds', label: 'Trim Trailing Spaces' },
+      ],
+      onSelect: (key) => handlers[key]?.(),
+    }).element
+  );
+  container.appendChild(linesGroup);
+  kindGroups.push({ kind: 'text', element: linesGroup });
 
   // Indent selector
   const indentGroup = document.createElement('div');
@@ -226,6 +262,10 @@ export function createToolbar(container, handlers, options = {}) {
     setMode(kind) {
       modeSelect.value = kind;
       for (const group of kindGroups) group.element.hidden = group.kind !== kind;
+    },
+    /** @param {boolean} hidden whether `.env` values are covered */
+    setSecretsHidden(hidden) {
+      container.querySelector('[data-action="toggleSecrets"]').setAttribute('aria-pressed', String(hidden));
     },
     /** @param {import('./docKind.js').MarkdownView} view */
     setMarkdownView(view) {

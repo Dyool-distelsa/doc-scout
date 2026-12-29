@@ -1,4 +1,6 @@
+import { envToJson, jsonToEnv } from '../tools/envTools.js';
 import { parseJson, stringifyJson } from '../tools/exactJson.js';
+import { filterLines } from '../tools/textLines.js';
 import { buildTree } from '../tools/tree.js';
 import { computeStatsFromValue } from '../tools/stats.js';
 import { queryJson } from '../tools/query.js';
@@ -6,6 +8,9 @@ import { isMongoQuery, mongoFind } from '../tools/mongoQuery.js';
 
 /** Most query results drawn; a 100 MB document can match millions. */
 const MAX_QUERY_RESULTS = 500;
+
+/** Characters drawn of one filtered line. */
+const MAX_FILTER_LINE = 1000;
 
 /** Children of one tree node drawn at a time; the rest wait behind a button. */
 export const TREE_PAGE_SIZE = 200;
@@ -19,15 +24,18 @@ function describeMongoCount(count, returned, shown) {
 import { diffJson, describeDiff } from '../tools/diff.js';
 import { jsonToYaml, yamlToJson, jsonToCsv } from '../tools/convert.js';
 import { formatBytes } from '../tools/jsonUtils.js';
+import { debounce } from './debounce.js';
 import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
 
 /**
  * Wire up the right-hand tabbed panel: Tree / Query / Diff / Convert / Stats
  * for JSON, Outline / Diff for Markdown (a tab's `data-kinds` lists the
  * document kinds it applies to; see `setKind`).
- * @param {{ tabsEl: HTMLElement, panelsEl: HTMLElement, onCopyPath: (path: string) => void, onNotify: (msg: string, kind?: string) => void }} refs
+ * @param {{ tabsEl: HTMLElement, panelsEl: HTMLElement, onCopyPath: (path: string) => void, onNotify: (msg: string, kind?: string) => void,
+ *   onCopyText?: (text: string) => void, onOpenText?: (text: string, kind: string) => void }} refs
+ *   `onOpenText` shows a converted document in a tab of its own
  */
-export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
+export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyText, onOpenText }) {
   const tabs = [...tabsEl.querySelectorAll('.tab')];
   const panels = {};
   for (const panel of panelsEl.querySelectorAll('.tab-panel')) {
@@ -95,6 +103,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     // Input of the previous document; the caller renders the new one next.
     pendingStats = null;
     pendingTree = null;
+    resetConvert();
     const applies = (t) => (t.dataset.kinds ?? 'json').split(' ').includes(kind);
     for (const tab of tabs) tab.hidden = !applies(tab);
     const preferred = tabs.find((t) => t.dataset.tab === lastTabByKind[kind] && applies(t));
@@ -368,7 +377,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
   }
 
   let queryPanelBuilt = false;
-  function renderQuery(getText) {
+  /** @param {() => string} getText @param {(text: string) => *} [parse] reads the document's kind */
+  function renderQuery(getText, parse = parseJson) {
     const panel = panels.query;
     if (!queryPanelBuilt) {
       panel.innerHTML = '';
@@ -390,7 +400,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
           return;
         }
         try {
-          const parsed = parseJson(getText());
+          const parsed = parse(getText());
           if (isMongoQuery(expr)) {
             const { results: docs, count } = mongoFind(parsed, expr);
             const shown = docs.slice(0, MAX_QUERY_RESULTS);
@@ -425,6 +435,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
   }
 
   let convertPanelBuilt = false;
+  /** Clears the result and shows the conversions of the current kind. */
+  let resetConvert = () => {};
   function renderConvert(getText) {
     const panel = panels.convert;
     if (convertPanelBuilt) return;
@@ -440,19 +452,43 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     output.className = 'query-results';
     output.style.whiteSpace = 'pre-wrap';
 
-    const actions = [
-      ['JSON → YAML', () => jsonToYaml(getText())],
-      ['JSON → CSV', () => jsonToCsv(getText())],
-      ['YAML → JSON', () => yamlToJson(getText())],
-    ];
-
-    for (const [label, fn] of actions) {
+    // What to do with the last result; hidden until there is one.
+    let result = null;
+    const resultActions = document.createElement('div');
+    resultActions.className = 'convert-actions';
+    for (const [label, run] of [
+      ['Open in New Tab', () => onOpenText?.(result.text, result.kind)],
+      ['Copy', () => onCopyText?.(result.text)],
+    ]) {
       const btn = document.createElement('button');
       btn.className = 'tool-btn';
       btn.textContent = label;
+      btn.addEventListener('click', run);
+      resultActions.appendChild(btn);
+    }
+    const show = (next) => {
+      result = next;
+      output.textContent = next?.text ?? '';
+      resultActions.hidden = !next;
+    };
+
+    /** Source kind, label, conversion and the kind of the result. */
+    const actions = [
+      ['json', 'JSON → YAML', jsonToYaml, 'yaml'],
+      ['json', 'JSON → CSV', jsonToCsv, 'text'],
+      ['json', 'JSON → .env', jsonToEnv, 'env'],
+      ['yaml', 'YAML → JSON', yamlToJson, 'json'],
+      ['env', '.env → JSON', envToJson, 'json'],
+    ];
+
+    for (const [source, label, convert, kind] of actions) {
+      const btn = document.createElement('button');
+      btn.className = 'tool-btn';
+      btn.textContent = label;
+      btn.dataset.source = source;
       btn.addEventListener('click', () => {
         try {
-          output.textContent = fn();
+          show({ text: convert(getText()), kind });
         } catch (err) {
           onNotify?.(`Conversion failed: ${err.message}`, 'error');
         }
@@ -460,9 +496,107 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
       buttons.appendChild(btn);
     }
 
-    panel.appendChild(buttons);
-    panel.appendChild(output);
+    panel.append(buttons, resultActions, output);
     convertPanelBuilt = true;
+    resetConvert = () => {
+      show(null);
+      for (const btn of buttons.children) btn.hidden = btn.dataset.source !== currentKind;
+    };
+    resetConvert();
+  }
+
+  let filterInput = null;
+  /** Reads the current text; replaced on every refresh. */
+  let filterSource = { getText: () => '', onPick: () => {} };
+  /**
+   * Lines of a text or log that match what is typed; picking one goes there.
+   * @param {() => string} getText
+   * @param {(line: number) => void} onPick
+   */
+  function renderFilter(getText, onPick) {
+    filterSource = { getText, onPick };
+    const panel = panels.filter;
+    if (filterInput) {
+      filterInput.run();
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'search';
+    input.className = 'query-input';
+    input.spellcheck = false;
+    input.placeholder = 'error   /time(d )?out/i   !debug';
+    input.title = 'Text, a /regular expression/, or ! first for the lines without it';
+    input.setAttribute('aria-label', 'Filter lines');
+    const summary = document.createElement('div');
+    summary.className = 'query-summary';
+    const list = document.createElement('div');
+    list.className = 'filter-lines';
+    const run = () => {
+      list.replaceChildren();
+      summary.textContent = '';
+      if (input.value === '') return;
+      try {
+        const { total, lines } = filterLines(filterSource.getText(), input.value, MAX_QUERY_RESULTS);
+        const count = `${total} ${total === 1 ? 'line' : 'lines'}`;
+        summary.textContent = lines.length < total ? `${count} (showing ${lines.length})` : count;
+        for (const { line, text } of lines) {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'filter-line';
+          const number = document.createElement('span');
+          number.className = 'filter-line__number';
+          number.textContent = String(line);
+          row.append(number, text.slice(0, MAX_FILTER_LINE));
+          row.addEventListener('click', () => filterSource.onPick(line));
+          list.appendChild(row);
+        }
+      } catch (err) {
+        summary.textContent = `Error: ${err.message}`;
+      }
+    };
+    input.addEventListener('input', debounce(run, 150));
+    panel.append(input, summary, list);
+    filterInput = { run };
+  }
+
+  /**
+   * What differs between two `.env` files, by variable.
+   * @param {ReturnType<typeof import('../tools/envTools.js').compareEnv>} rows
+   * @param {{ hidden: boolean, other: string }} options `hidden` leaves the values out;
+   *   `other` is the name of the compared document
+   */
+  function renderEnvDiff(rows, { hidden, other }) {
+    const panel = panels.diff;
+    panel.replaceChildren();
+    if (rows.length === 0) {
+      panel.textContent = 'Same variables and values.';
+      return;
+    }
+    const titles = { added: `Missing here, set in ${other}`, removed: `Not in ${other}`, changed: 'Different value' };
+    for (const [kind, title] of Object.entries(titles)) {
+      const group = rows.filter((row) => row.kind === kind);
+      if (group.length === 0) continue;
+      const heading = document.createElement('div');
+      heading.className = 'text-diff__summary';
+      heading.textContent = `${title} (${group.length})`;
+      const list = document.createElement('div');
+      list.className = 'diff-list';
+      for (const row of group) {
+        const entry = document.createElement('div');
+        entry.className = `diff-entry diff-entry--${kind === 'changed' ? 'modified' : kind}`;
+        const name = document.createElement('span');
+        name.className = 'diff-entry__path';
+        name.textContent = row.key;
+        entry.appendChild(name);
+        if (!hidden) {
+          const values = document.createElement('span');
+          values.textContent = kind === 'changed' ? `${row.left} → ${row.right}` : (row.left ?? row.right);
+          entry.appendChild(values);
+        }
+        list.appendChild(entry);
+      }
+      panel.append(heading, list);
+    }
   }
 
   function renderDiff(leftText, rightText) {
@@ -582,5 +716,5 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     panel.appendChild(list);
   }
 
-  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, clearTextDiff, renderOutline, setKind };
+  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, renderEnvDiff, clearTextDiff, renderOutline, renderFilter, setKind };
 }

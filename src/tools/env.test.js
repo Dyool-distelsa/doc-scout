@@ -4,13 +4,14 @@ import { parseEnv } from './env.js';
 describe('parseEnv', () => {
   it('lists variables with their line, skipping comments and blanks', () => {
     const { entries, problems } = parseEnv('# note\r\nA=1\r\n\r\nexport B_2 = x=y # z\r\nC=\r\n');
-    expect(entries).toEqual([{ key: 'A', line: 2 }, { key: 'B_2', line: 4 }, { key: 'C', line: 5 }]);
+    expect(entries.map((e) => [e.key, e.line, e.value])).toEqual([['A', 2, '1'], ['B_2', 4, 'x=y'], ['C', 5, '']]);
     expect(problems).toEqual([]);
   });
 
   it('reads quoted values that span lines as one variable', () => {
     const { entries, problems } = parseEnv('KEY="-----BEGIN\nnot a line = 1\nEND \\" still"\nB=\'it is\'\nC=don\'t');
-    expect(entries.map((e) => e.key)).toEqual(['KEY', 'B', 'C']);
+    expect(entries.map((e) => [e.key, e.line, e.endLine, e.column])).toEqual([['KEY', 1, 3, 4], ['B', 4, 4, 2], ['C', 5, 5, 2]]);
+    expect(entries.map((e) => e.value)).toEqual(['-----BEGIN\nnot a line = 1\nEND " still', 'it is', "don't"]);
     expect(problems).toEqual([]);
   });
 

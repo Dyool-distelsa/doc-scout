@@ -57,7 +57,11 @@ import {
 import { formatJson } from './tools/format.js';
 import { minifyJson } from './tools/minify.js';
 import { parseEnv } from './tools/env.js';
-import { inspectYaml } from './tools/yamlDocument.js';
+import { compareEnv, sortEnv } from './tools/envTools.js';
+import { parseJson } from './tools/exactJson.js';
+import { formatTables, headingAnchors, taskBoxes, updateContents } from './tools/markdownEdit.js';
+import { removeBlankLines, sortLines, trimLineEnds, uniqueLines } from './tools/textLines.js';
+import { formatYaml, inspectYaml, yamlValue } from './tools/yamlDocument.js';
 import { validateJson } from './tools/validate.js';
 import { parseDocument } from './tools/parseDocument.js';
 import { repairJson } from './tools/repair.js';
@@ -99,6 +103,7 @@ initTheme();
 initMotion();
 
 const MARKDOWN_VIEW_KEY = 'json-scout.markdownView';
+const HIDE_SECRETS_KEY = 'json-scout.hideSecrets';
 
 const state = {
   currentPath: null,
@@ -109,6 +114,8 @@ const state = {
   kind: 'json',
   /** How Markdown documents are shown: source, preview, or both. */
   markdownView: resolveMarkdownView(readSetting(MARKDOWN_VIEW_KEY)),
+  /** Whether the values of `.env` documents are covered. */
+  secretsHidden: readSetting(HIDE_SECRETS_KEY) === 'true',
 };
 
 function readSetting(key) {
@@ -281,6 +288,11 @@ const rightPanel = initRightPanel({
     }
   },
   onNotify: (msg, kind) => toast.showToast(msg, kind),
+  onCopyText: async (text) => {
+    if (await copyText(text)) toast.showToast('Copied.', 'success');
+    else toast.showToast('Could not copy to clipboard.', 'error');
+  },
+  onOpenText: (text, kind) => docs.newUntitled(text, { kind }),
 });
 
 
@@ -538,8 +550,7 @@ function refreshDerivedPanels(parseResult) {
   const resolvedParse = parseResult ?? parseDocument(text);
   rightPanel.renderTree(text, resolvedParse);
   rightPanel.renderStats(text, resolvedParse);
-  rightPanel.renderQuery(() => editor.getContent());
-  rightPanel.renderConvert(() => editor.getContent());
+  renderValueTools();
   if (state.diffMode && secondaryEditor) {
     rightPanel.renderDiff(text, secondaryEditor.getContent());
   }
@@ -581,20 +592,57 @@ function countLabel(label, count, noun) {
   return `${label} · ${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-/** Outline (when the kind has one) and, in Diff mode, the line diff. */
+/** Move the cursor there and show it in the status bar. */
+function goToPosition(line, column) {
+  editor.goToLineColumn(line, column);
+  const cursor = editor.getCursorPosition();
+  statusBar.setCursor(cursor.line, cursor.column);
+}
+
+/** Query and Convert, which read the document when they are used. */
+function renderValueTools() {
+  const getText = () => editor.getContent();
+  rightPanel.renderQuery(getText, (text) => (state.kind === 'yaml' ? yamlValue(text) : parseJson(text)));
+  rightPanel.renderConvert(getText);
+}
+
+/** YAML for the Tree, which reads `value` only once it is on screen. */
+function yamlParseResult(text) {
+  const { error, checked } = inspectYaml(text);
+  if (error) return { valid: false, error };
+  if (!checked) return { valid: false, error: { message: 'the document is too large' } };
+  return {
+    valid: true,
+    get value() {
+      return yamlValue(text);
+    },
+  };
+}
+
+/** Outline and the other panels of the kind and, in Diff mode, the diff. */
 function refreshTextPanels(text) {
   if (state.kind === 'yaml') {
     rightPanel.renderOutline(inspectYaml(text).outline, goToHeading, 'No keys yet.');
+    rightPanel.renderTree(text, yamlParseResult(text));
+    renderValueTools();
   } else if (state.kind === 'env') {
     const variables = parseEnv(text).entries.map(({ key, line }) => ({ level: 1, text: key, line }));
     rightPanel.renderOutline(variables, goToHeading, 'No variables yet. Lines such as NAME=value show up here.');
+    renderValueTools();
+  } else {
+    rightPanel.renderFilter(() => editor.getContent(), (line) => goToPosition(line, 1));
   }
   refreshTextDiff(text);
 }
 
 function refreshTextDiff(text) {
-  if (state.diffMode) rightPanel.renderTextDiff(text, secondaryEditor.getContent());
-  else rightPanel.clearTextDiff();
+  if (!state.diffMode) rightPanel.clearTextDiff();
+  else if (state.kind === 'env' && secondaryEditor.getKind() === 'env') {
+    rightPanel.renderEnvDiff(compareEnv(text, secondaryEditor.getContent()), {
+      hidden: state.secretsHidden,
+      other: docs.compared()?.title ?? 'the other file',
+    });
+  } else rightPanel.renderTextDiff(text, secondaryEditor.getContent());
 }
 
 function refreshTextStatus(text) {
@@ -632,8 +680,40 @@ function applyMarkdownView() {
 /** Outline, preview and (in Diff mode) the line diff of a Markdown document. */
 function refreshMarkdownPanels(text) {
   rightPanel.renderOutline(markdownOutline(text), goToHeading);
-  if (previewShown()) markdownPreview.innerHTML = renderMarkdown(text);
+  if (previewShown()) drawPreview(text);
   refreshTextDiff(text);
+}
+
+function drawPreview(text) {
+  markdownPreview.innerHTML = renderMarkdown(text);
+  const boxes = previewBoxes();
+  // Without one source line per box there is no telling which one to change.
+  if (boxes.length !== taskBoxes(text).length) return;
+  for (const box of boxes) box.disabled = false;
+}
+
+const previewBoxes = () => [...markdownPreview.querySelectorAll('li input[type="checkbox"]')];
+
+// Ticking a task in the preview ticks it in the document.
+markdownPreview.addEventListener('change', (event) => {
+  const boxes = previewBoxes();
+  const index = boxes.indexOf(event.target);
+  const tasks = taskBoxes(editor.getContent());
+  if (index === -1 || tasks.length !== boxes.length) return;
+  const { offset, done } = tasks[index];
+  editor.view.dispatch({ changes: { from: offset, to: offset + 1, insert: done ? ' ' : 'x' } });
+});
+
+/** Scroll the preview to the heading a `#link` names. */
+function goToAnchor(href) {
+  let anchor = href.slice(1);
+  try {
+    anchor = decodeURIComponent(anchor);
+  } catch {
+    // Not encoded: use it as written.
+  }
+  const index = headingAnchors(markdownOutline(editor.getContent())).indexOf(anchor.toLowerCase());
+  markdownPreview.querySelectorAll('h1, h2, h3, h4, h5, h6')[index]?.scrollIntoView({ block: 'start' });
 }
 
 /** An Outline entry was picked: reveal that heading where the user is reading. */
@@ -642,16 +722,17 @@ function goToHeading(line, index) {
     markdownPreview.querySelectorAll('h1, h2, h3, h4, h5, h6')[index]?.scrollIntoView({ block: 'start' });
     return;
   }
-  editor.goToLineColumn(line, 1);
+  goToPosition(line, 1);
 }
 
 // Links in the preview must not navigate the app window: web links open in
-// the browser, anything else (relative files, anchors) is ignored.
+// the browser, `#links` scroll to their heading and relative files are ignored.
 markdownPreview.addEventListener('click', async (event) => {
   const link = event.target.closest?.('a[href]');
   if (!link) return;
   event.preventDefault();
   const href = link.getAttribute('href');
+  if (href.startsWith('#')) goToAnchor(href);
   if (!/^https?:\/\//i.test(href)) return;
   try {
     if (isTauriRuntime()) {
@@ -682,7 +763,7 @@ function setMarkdownView(view) {
   writeSetting(MARKDOWN_VIEW_KEY, state.markdownView);
   toolbar.setMarkdownView(state.markdownView);
   applyMarkdownView();
-  if (previewShown()) markdownPreview.innerHTML = renderMarkdown(editor.getContent());
+  if (previewShown()) drawPreview(editor.getContent());
 }
 
 const debouncedComputeDerivedState = debounce(computeDerivedState, derivedRefreshDelay);
@@ -846,11 +927,65 @@ function describeFormatGrowth(growth) {
   return `Formatted: ${formatBytes(growth.beforeBytes)} → ${formatBytes(growth.afterBytes)} (${growth.grownPercent.toFixed(1)}% larger)`;
 }
 
-/** Toolbar and shortcut actions that only make sense on a JSON document. */
-const JSON_ONLY_ACTIONS = ['format', 'minify', 'validate', 'repair', 'sortKeys', 'escape', 'unescape'];
+/** Toolbar and shortcut actions that only make sense on some kinds of document. */
+const ACTION_KINDS = {
+  format: ['json', 'yaml', 'markdown'],
+  minify: ['json'],
+  validate: ['json'],
+  repair: ['json'],
+  sortKeys: ['json', 'env'],
+  escape: ['json'],
+  unescape: ['json'],
+};
+
+/**
+ * Replace the document by what `change` makes of it, saying so when that is
+ * nothing new. An error is shown and leaves the document as it was.
+ */
+function rewriteDocument(change, unchanged) {
+  withToastOnError(() => {
+    const before = editor.getContent();
+    const after = change(before);
+    if (after === before) {
+      toast.showToast(unchanged, 'info');
+      return;
+    }
+    setEditorContentAndFlush(after);
+    flashPrimaryEditor();
+  });
+}
+
+/** Run a line tool over the selected lines, or all of them, and say what it removed. */
+function changeLines(change) {
+  const lines = () => editor.getState().doc.lines;
+  const before = editor.getContent();
+  const count = lines();
+  editor.changeLines(change);
+  if (editor.getContent() === before) {
+    toast.showToast('Nothing to change.', 'info');
+    return;
+  }
+  debouncedComputeDerivedState.flush();
+  flashPrimaryEditor();
+  const removed = count - lines();
+  if (removed > 0) toast.showToast(`${removed} ${removed === 1 ? 'line' : 'lines'} removed.`, 'success');
+}
+
+function applySecretsHidden() {
+  for (const each of [primaryEditor, splitEditor, secondaryEditor]) each.setSecretsHidden(state.secretsHidden);
+  toolbar.setSecretsHidden(state.secretsHidden);
+}
 
 const handlers = {
-  format: () =>
+  format: () => {
+    if (state.kind === 'yaml') {
+      rewriteDocument(formatYaml, 'Already formatted.');
+      return;
+    }
+    if (state.kind === 'markdown') {
+      rewriteDocument((text) => formatTables(text).text, 'There are no tables to line up.');
+      return;
+    }
     withToastOnError(() => {
       const beforeBytes = utf8ByteLength(editor.getContent());
       const formatted = formatJson(editor.getContent(), { indent: state.indent });
@@ -859,7 +994,8 @@ const handlers = {
       const afterBytes = utf8ByteLength(formatted);
       const growth = computeFormatGrowth(beforeBytes, afterBytes);
       toast.showToast(describeFormatGrowth(growth), 'success');
-    }),
+    });
+  },
   minify: () =>
     withToastOnError(() => {
       const beforeBytes = utf8ByteLength(editor.getContent());
@@ -878,7 +1014,7 @@ const handlers = {
       } else {
         const { line, column, message } = result.error;
         toast.showToast(`Line ${line}, Col ${column}: ${message}`, 'error');
-        editor.goToLineColumn(line, column);
+        goToPosition(line, column);
       }
     }),
   repair: () =>
@@ -886,11 +1022,27 @@ const handlers = {
       setEditorContentAndFlush(repairJson(editor.getContent()));
       flashPrimaryEditor();
     }),
-  sortKeys: () =>
+  contents: () => rewriteDocument(updateContents, 'The contents are up to date.'),
+  toggleSecrets: () => {
+    state.secretsHidden = !state.secretsHidden;
+    writeSetting(HIDE_SECRETS_KEY, String(state.secretsHidden));
+    applySecretsHidden();
+    if (state.kind === 'env') refreshTextDiff(editor.getContent());
+  },
+  sortLines: () => changeLines(sortLines),
+  uniqueLines: () => changeLines(uniqueLines),
+  removeBlankLines: () => changeLines(removeBlankLines),
+  trimLineEnds: () => changeLines(trimLineEnds),
+  sortKeys: () => {
+    if (state.kind === 'env') {
+      rewriteDocument(sortEnv, 'Already sorted.');
+      return;
+    }
     withToastOnError(() => {
       setEditorContentAndFlush(formatJson(sortKeysJson(editor.getContent()), { indent: state.indent }));
       flashPrimaryEditor();
-    }),
+    });
+  },
   escape: () =>
     withToastOnError(() => {
       setEditorContentAndFlush(escapeString(editor.getContent()));
@@ -938,11 +1090,11 @@ const handlers = {
   markdownViewChange: (view) => setMarkdownView(view),
 };
 
-for (const action of JSON_ONLY_ACTIONS) {
+for (const [action, kinds] of Object.entries(ACTION_KINDS)) {
   const run = handlers[action];
   handlers[action] = (...args) => {
-    if (state.kind !== 'json') {
-      toast.showToast(`${kindLabel(state.kind)} document: switch the mode to JSON to use this tool.`, 'info');
+    if (!kinds.includes(state.kind)) {
+      toast.showToast(`This tool works on ${kinds.map(kindLabel).join(' and ')} documents.`, 'info');
       return;
     }
     run(...args);
@@ -1140,6 +1292,7 @@ const toolbar = createToolbar(document.getElementById('toolbar'), handlers, {
 });
 toolbar.setMode(state.kind);
 toolbar.setMarkdownView(state.markdownView);
+applySecretsHidden();
 
 /**
  * Wire a collapsible side panel. A collapsed panel is a slim rail: clicking

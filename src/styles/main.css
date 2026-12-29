@@ -3440,3 +3440,53 @@ button.danger:hover {
   color: var(--color-error);
   background: color-mix(in srgb, var(--color-error) 10%, transparent);
 }
+
+/* --- Tools of each document kind ------------------------------------------ */
+
+/* Drawn as dots but still text: it can be edited, selected and copied. */
+.cm-secret,
+.cm-secret * {
+  -webkit-text-security: disc;
+}
+
+.convert-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.convert-actions[hidden] {
+  display: none;
+}
+
+input.query-input {
+  min-height: 0;
+}
+
+.filter-line {
+  display: block;
+  width: 100%;
+  padding: 3px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm, 4px);
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.filter-line:hover {
+  background: var(--color-bg-hover, color-mix(in srgb, var(--color-text) 7%, transparent));
+}
+
+.filter-line__number {
+  margin-right: var(--space-3);
+  color: var(--color-text-dim);
+}
+
+.md-preview input[type='checkbox']:enabled {
+  cursor: pointer;
+}

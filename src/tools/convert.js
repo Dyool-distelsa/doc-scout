@@ -1,6 +1,7 @@
 import YAML from 'yaml';
-import { mayHaveLongIntegers, parseJson, stringifyJson } from './exactJson.js';
+import { parseJson, stringifyJson } from './exactJson.js';
 import { stripBOM } from './jsonUtils.js';
+import { yamlValue } from './yamlDocument.js';
 
 /**
  * Convert JSON text to a YAML document.
@@ -21,18 +22,16 @@ export function jsonToYaml(text, options = {}) {
  * @returns {string}
  */
 export function yamlToJson(text, options = {}) {
-  const cleaned = stripBOM(text ?? '');
-  const parsed = YAML.parse(cleaned, { intAsBigInt: mayHaveLongIntegers(cleaned) });
   const { indent = 2 } = options;
   const space = indent === 'tab' ? '\t' : indent;
-  return stringifyJson(parsed, space);
+  return stringifyJson(yamlValue(stripBOM(text ?? '')), space);
 }
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function flattenValue(value, prefix, out) {
+function flattenValue(value, prefix, out, separator) {
   if (isPlainObject(value)) {
     const keys = Object.keys(value);
     if (keys.length === 0) {
@@ -40,7 +39,7 @@ function flattenValue(value, prefix, out) {
       return;
     }
     for (const key of keys) {
-      flattenValue(value[key], prefix ? `${prefix}.${key}` : key, out);
+      flattenValue(value[key], prefix ? `${prefix}${separator}${key}` : key, out, separator);
     }
     return;
   }
@@ -50,7 +49,7 @@ function flattenValue(value, prefix, out) {
       return;
     }
     value.forEach((item, index) => {
-      flattenValue(item, prefix ? `${prefix}.${index}` : String(index), out);
+      flattenValue(item, prefix ? `${prefix}${separator}${index}` : String(index), out, separator);
     });
     return;
   }
@@ -62,11 +61,12 @@ function flattenValue(value, prefix, out) {
  * for nested keys and array indices, e.g. `{ a: { b: 1 } }` becomes
  * `{ "a.b": 1 }`.
  * @param {object} obj
+ * @param {string} [separator] put between the names of each level
  * @returns {Record<string, *>}
  */
-export function flattenObject(obj) {
+export function flattenObject(obj, separator = '.') {
   const out = {};
-  flattenValue(obj, '', out);
+  flattenValue(obj, '', out, separator);
   return out;
 }
 

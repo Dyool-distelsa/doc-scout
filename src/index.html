@@ -85,17 +85,19 @@
             <button id="right-panel-collapse" class="icon-btn" title="Collapse Tools" aria-label="Toggle Tools panel" aria-expanded="true"><svg class="chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><polyline points="9 6 15 12 9 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <nav class="tabs" id="right-panel-tabs">
-            <button class="tab active" data-tab="tree">Tree</button>
+            <button class="tab active" data-tab="tree" data-kinds="json yaml">Tree</button>
             <button class="tab" data-tab="outline" data-kinds="markdown yaml env" hidden>Outline</button>
-            <button class="tab" data-tab="query">Query</button>
+            <button class="tab" data-tab="query" data-kinds="json yaml">Query</button>
+            <button class="tab" data-tab="filter" data-kinds="text" hidden>Filter</button>
             <button class="tab" data-tab="diff" data-kinds="json markdown yaml env text">Diff</button>
-            <button class="tab" data-tab="convert">Convert</button>
+            <button class="tab" data-tab="convert" data-kinds="json yaml env">Convert</button>
             <button class="tab" data-tab="stats">Stats</button>
           </nav>
           <div class="tab-panels" id="right-panel-panels">
             <div class="tab-panel active" data-panel="tree" id="panel-tree"></div>
             <div class="tab-panel" data-panel="outline" id="panel-outline"></div>
             <div class="tab-panel" data-panel="query" id="panel-query"></div>
+            <div class="tab-panel" data-panel="filter" id="panel-filter"></div>
             <div class="tab-panel" data-panel="diff" id="panel-diff"></div>
             <div class="tab-panel" data-panel="convert" id="panel-convert"></div>
             <div class="tab-panel" data-panel="stats" id="panel-stats"></div>
