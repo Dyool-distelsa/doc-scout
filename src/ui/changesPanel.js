@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el } from './dom.js';
 
 /** One-letter badge per change kind, as git and editors show them. */
@@ -8,6 +9,15 @@ const BADGES = {
   renamed: 'R',
   untracked: 'U',
   conflict: '!',
+};
+
+const KIND_LABELS = {
+  modified: t('modified'),
+  added: t('added'),
+  deleted: t('deleted'),
+  renamed: t('renamed'),
+  untracked: t('untracked'),
+  conflict: t('conflict'),
 };
 
 /**
@@ -24,7 +34,7 @@ const BADGES = {
 export function createChangesPanel(container, { load, onShow, onContextMenu }) {
   container.replaceChildren();
   container.classList.add('changes');
-  const title = el('div', 'changes__title', 'Changes');
+  const title = el('div', 'changes__title', t('Changes'));
   const list = el('div', 'changes__list');
   list.setAttribute('role', 'list');
   container.append(title, list);
@@ -42,20 +52,20 @@ export function createChangesPanel(container, { load, onShow, onContextMenu }) {
   function render() {
     sync();
     if (changes === null) return;
-    title.textContent = changes.length ? `Changes (${changes.length})` : 'Changes';
+    title.textContent = changes.length ? t('Changes ({0})', changes.length) : t('Changes');
     if (changes.length === 0) {
-      list.replaceChildren(el('div', 'sidebar__item sidebar__item--message', 'No changed JSON files'));
+      list.replaceChildren(el('div', 'sidebar__item sidebar__item--message', t('No changed JSON files')));
       return;
     }
     list.replaceChildren(
       ...changes.map((change) => {
         const item = el('div', `sidebar__item changes__item changes__item--${change.kind}`);
         item.setAttribute('role', 'listitem');
-        item.title = `${change.path} (${change.kind}): click to see what changed`;
+        item.title = t('{0} ({1}): click to see what changed', change.path, KIND_LABELS[change.kind] ?? change.kind);
         if (change.path === activePath) item.classList.add('active');
         const name = el('span', 'file-tree__name', change.relative);
         const badge = el('span', 'changes__badge', BADGES[change.kind] ?? '?');
-        badge.setAttribute('aria-label', change.kind);
+        badge.setAttribute('aria-label', KIND_LABELS[change.kind] ?? change.kind);
         item.append(name, badge);
         item.addEventListener('click', () => onShow(change));
         if (onContextMenu) {

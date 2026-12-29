@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { JSONPath } from 'jsonpath-plus';
 
 /**
@@ -23,7 +24,7 @@ export function normalizeQuery(expression) {
  */
 export function queryJson(data, expression) {
   if (!expression || typeof expression !== 'string' || expression.trim() === '') {
-    throw new Error('JSONPath expression must be a non-empty string');
+    throw new Error(t('JSONPath expression must be a non-empty string'));
   }
 
   const matches = JSONPath({

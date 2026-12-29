@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { createDropdownMenu } from './fileMenu.js';
 import { createPluginsMenu } from './pluginsMenu.js';
 import { formatShortcut, detectMac } from './shortcuts.js';
@@ -25,15 +26,15 @@ export function createToolbar(container, handlers, options = {}) {
   const fileGroup = document.createElement('div');
   fileGroup.className = 'toolbar__group';
   const fileMenu = createDropdownMenu({
-    label: 'File',
-    title: 'New, open and save files',
+    label: t('File'),
+    title: t('New, open and save files'),
     items: [
-      { key: 'new', label: 'New', shortcut: formatShortcut('new', isMac) },
-      { key: 'open', label: 'Open', shortcut: formatShortcut('open', isMac) },
-      { key: 'openFolder', label: 'Open Folder…' },
-      { key: 'save', label: 'Save', shortcut: formatShortcut('save', isMac) },
-      { key: 'saveAs', label: 'Save As', shortcut: formatShortcut('saveAs', isMac) },
-      { key: 'closeTab', label: 'Close Tab', shortcut: formatShortcut('closeTab', isMac) },
+      { key: 'new', label: t('New'), shortcut: formatShortcut('new', isMac) },
+      { key: 'open', label: t('Open'), shortcut: formatShortcut('open', isMac) },
+      { key: 'openFolder', label: t('Open Folder…') },
+      { key: 'save', label: t('Save'), shortcut: formatShortcut('save', isMac) },
+      { key: 'saveAs', label: t('Save As'), shortcut: formatShortcut('saveAs', isMac) },
+      { key: 'closeTab', label: t('Close Tab'), shortcut: formatShortcut('closeTab', isMac) },
     ],
     onSelect: (key) => handlers[key]?.(),
   });
@@ -48,8 +49,8 @@ export function createToolbar(container, handlers, options = {}) {
   const appGroup = document.createElement('div');
   appGroup.className = 'toolbar__group';
   for (const [key, label, title] of [
-    ['settings', 'Settings', 'Settings'],
-    ['help', 'Help', 'What each tool does, shortcuts and version'],
+    ['settings', t('Settings'), t('Settings')],
+    ['help', t('Help'), t('What each tool does, shortcuts and version')],
   ]) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -79,8 +80,8 @@ export function createToolbar(container, handlers, options = {}) {
   // Both icons are present; CSS shows the one for the mode a click switches to.
   themeBtn.innerHTML =
     '<svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-  themeBtn.title = withHint('Toggle dark/light theme', 'themeToggle');
-  themeBtn.setAttribute('aria-label', 'Toggle dark/light theme');
+  themeBtn.title = withHint(t('Toggle dark/light theme'), 'themeToggle');
+  themeBtn.setAttribute('aria-label', t('Toggle dark/light theme'));
   themeBtn.addEventListener('click', () => handlers.themeToggle?.());
   themeGroup.appendChild(themeBtn);
   container.appendChild(themeGroup);

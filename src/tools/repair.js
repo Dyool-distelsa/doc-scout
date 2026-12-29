@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { jsonrepair } from 'jsonrepair';
 import { stripBOM } from './jsonUtils.js';
 import { detectUnmatchedCloser } from './jsonParser.js';
@@ -40,10 +41,13 @@ export function repairJson(text) {
     }
     if (unmatched) {
       throw new Error(
-        `Cannot repair automatically: '${unmatched.closer}' has no matching opening ` +
-          `'${unmatched.missingOpener}'. Add the missing '${unmatched.missingOpener}' and try again.`
+        t(
+          "Cannot repair automatically: '{0}' has no matching opening '{1}'. Add the missing '{1}' and try again.",
+          unmatched.closer,
+          unmatched.missingOpener
+        )
       );
     }
-    throw new Error(`Cannot repair this JSON: ${err.message}`);
+    throw new Error(t('Cannot repair this JSON: {0}', err.message));
   }
 }

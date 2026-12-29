@@ -12,6 +12,7 @@
  *  - the layout is re-clamped when the window resizes, and whenever the
  *    caller reports a collapse change through `sync()`.
  */
+import { t } from '../i18n.js';
 import {
   LAYOUT_LIMITS,
   clampLayout,
@@ -63,7 +64,7 @@ export function mountSplitters({
       panel: sidebar,
       splitter: sidebarSplitter,
       cssVar: '--sidebar-width',
-      label: 'Resize Files panel',
+      label: t('Resize Files panel'),
       // Dragging right widens the left panel; dragging left widens the right one.
       direction: 1,
     },
@@ -72,7 +73,7 @@ export function mountSplitters({
       panel: rightPanel,
       splitter: rightSplitter,
       cssVar: '--right-panel-width',
-      label: 'Resize Tools panel',
+      label: t('Resize Tools panel'),
       direction: -1,
     },
   ];
@@ -208,7 +209,7 @@ export function mountSplitters({
     getWidths: () => ({ ...applied }),
     /** Name the left handle after what the sidebar currently shows (Files, Vault). */
     setSidebarLabel(name) {
-      sidebarSplitter.setAttribute('aria-label', `Resize ${name} panel`);
+      sidebarSplitter.setAttribute('aria-label', t('Resize {0} panel', name));
     },
     destroy() {
       endDrag(false);

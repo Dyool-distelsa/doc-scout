@@ -6,6 +6,8 @@
  * @typedef {'raw'|'split'|'preview'} MarkdownView
  */
 
+import { t } from '../i18n.js';
+
 /**
  * `extensions` are the ones a file of the kind can have, the first one being
  * given to a new file.
@@ -16,7 +18,7 @@ const KINDS = {
   markdown: { label: 'Markdown', extensions: ['md', 'markdown'], fileName: 'untitled.md' },
   yaml: { label: 'YAML', extensions: ['yaml', 'yml'], fileName: 'untitled.yaml' },
   env: { label: '.env', extensions: ['env'], fileName: '.env' },
-  text: { label: 'Text', extensions: ['txt', 'log'], fileName: 'untitled.txt' },
+  text: { label: t('Text'), extensions: ['txt', 'log'], fileName: 'untitled.txt' },
 };
 
 /** @type {DocKind[]} */
@@ -130,9 +132,9 @@ export function withKindExtension(name, kind) {
 export function dialogFilters(first = 'json') {
   const ordered = [first, ...DOC_KINDS.filter((kind) => kind !== first)];
   return [
-    { name: 'Supported files', extensions: ALL_EXTENSIONS },
+    { name: t('Supported files'), extensions: ALL_EXTENSIONS },
     ...ordered.map((kind) => ({ name: KINDS[kind].label, extensions: KINDS[kind].extensions })),
-    { name: 'All files', extensions: ['*'] },
+    { name: t('All files'), extensions: ['*'] },
   ];
 }
 

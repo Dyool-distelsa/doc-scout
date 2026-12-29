@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { createBrandMark } from './brandMark.js';
 import { el } from './dom.js';
 
@@ -35,7 +36,7 @@ export function createLoadingOverlay() {
     show(name) {
       depth += 1;
       nameEl.textContent = name;
-      stepEl.textContent = 'Reading file…';
+      stepEl.textContent = t('Reading file…');
       root.hidden = false;
     },
     /** Change the step text and let it paint before blocking work starts. */

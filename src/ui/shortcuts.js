@@ -4,23 +4,25 @@
  * compared case-insensitively because Shift changes the case of `event.key`.
  */
 
+import { t } from '../i18n.js';
+
 export const SHORTCUTS = [
-  { action: 'new', key: 'n', label: 'New' },
-  { action: 'open', key: 'o', label: 'Open' },
-  { action: 'save', key: 's', label: 'Save' },
-  { action: 'saveAs', key: 's', shift: true, label: 'Save As' },
-  { action: 'closeTab', key: 'w', label: 'Close Tab' },
-  { action: 'nextTab', key: 'tab', label: 'Next Tab' },
-  { action: 'prevTab', key: 'tab', shift: true, label: 'Previous Tab' },
-  { action: 'format', key: 'f', shift: true, label: 'Format' },
-  { action: 'minify', key: 'm', shift: true, label: 'Minify' },
-  { action: 'validate', key: 'enter', shift: true, label: 'Validate' },
-  { action: 'repair', key: 'r', shift: true, label: 'Repair' },
-  { action: 'sortKeys', key: 'o', shift: true, label: 'Sort Keys' },
-  { action: 'diffToggle', key: 'd', shift: true, label: 'Toggle Diff' },
-  { action: 'toggleSidebar', key: 'b', label: 'Toggle Files panel' },
-  { action: 'toggleRightPanel', key: 'j', label: 'Toggle Tools panel' },
-  { action: 'themeToggle', key: 't', shift: true, label: 'Toggle theme' },
+  { action: 'new', key: 'n', label: t('New') },
+  { action: 'open', key: 'o', label: t('Open') },
+  { action: 'save', key: 's', label: t('Save') },
+  { action: 'saveAs', key: 's', shift: true, label: t('Save As') },
+  { action: 'closeTab', key: 'w', label: t('Close Tab') },
+  { action: 'nextTab', key: 'tab', label: t('Next Tab') },
+  { action: 'prevTab', key: 'tab', shift: true, label: t('Previous Tab') },
+  { action: 'format', key: 'f', shift: true, label: t('Format') },
+  { action: 'minify', key: 'm', shift: true, label: t('Minify') },
+  { action: 'validate', key: 'enter', shift: true, label: t('Validate') },
+  { action: 'repair', key: 'r', shift: true, label: t('Repair') },
+  { action: 'sortKeys', key: 'o', shift: true, label: t('Sort Keys') },
+  { action: 'diffToggle', key: 'd', shift: true, label: t('Toggle Diff') },
+  { action: 'toggleSidebar', key: 'b', label: t('Toggle Files panel') },
+  { action: 'toggleRightPanel', key: 'j', label: t('Toggle Tools panel') },
+  { action: 'themeToggle', key: 't', shift: true, label: t('Toggle theme') },
 ];
 
 /**

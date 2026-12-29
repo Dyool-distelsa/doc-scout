@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import {
   INITIAL_TABS,
   newTabId,
@@ -195,7 +196,7 @@ export function createDocuments({
         } catch (err) {
           if (!draftErrorShown) {
             draftErrorShown = true;
-            onError?.(`Could not keep a recoverable copy of ${tab.title}: ${err}`);
+            onError?.(t('Could not keep a recoverable copy of {0}: {1}', tab.title, err));
           }
         }
       })
@@ -356,7 +357,7 @@ export function createDocuments({
     try {
       saved = await drafts.list();
     } catch (err) {
-      onError?.(`Could not restore unsaved documents: ${err}`);
+      onError?.(t('Could not restore unsaved documents: {0}', err));
       return;
     }
     const usable = saved.filter((d) => typeof d?.id === 'string' && typeof d.contents === 'string');
@@ -374,7 +375,7 @@ export function createDocuments({
       state = closeTab(state, placeholder.id);
       stashed.delete(placeholder.id);
       // Re-number from 1 now that the placeholder is gone.
-      const restored = state.tabs.map((t, i) => ({ ...t, title: `Untitled ${i + 1}` }));
+      const restored = state.tabs.map((tab, i) => ({ ...tab, title: t('Untitled {0}', i + 1) }));
       state = { tabs: restored, activeId: null };
       show(restored[0].id);
       return;

@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { button, el } from './dom.js';
 import { DOC_KINDS, MARKDOWN_VIEWS, kindLabel } from './docKind.js';
 import { icon } from './icons.js';
@@ -5,11 +6,11 @@ import { detectMac, formatShortcut } from './shortcuts.js';
 import { TOOLS } from './toolCatalog.js';
 import { attachTooltip } from './tooltip.js';
 
-const VIEW_LABELS = { raw: 'Raw', split: 'Split', preview: 'Preview' };
+const VIEW_LABELS = { raw: t('Raw'), split: t('Split'), preview: t('Preview') };
 const VIEW_TITLES = {
-  raw: 'Markdown source only',
-  split: 'Source and preview side by side',
-  preview: 'Rendered preview only',
+  raw: t('Markdown source only'),
+  split: t('Source and preview side by side'),
+  preview: t('Rendered preview only'),
 };
 
 /**
@@ -59,26 +60,26 @@ export function createToolStrip(container, handlers) {
   const isMac = detectMac();
 
   const modeSelect = el('select', 'tool-strip__type');
-  modeSelect.setAttribute('aria-label', 'Document mode');
+  modeSelect.setAttribute('aria-label', t('Document mode'));
   for (const kind of DOC_KINDS) modeSelect.add(new Option(kindLabel(kind), kind));
   modeSelect.addEventListener('change', () => handlers.modeChange?.(modeSelect.value));
   attachTooltip(modeSelect, () => ({
-    name: 'Document type',
-    what: 'Decides which tools you see here and on the right.',
-    how: 'Doc Scout picks it from the file; change it if it got it wrong.',
+    name: t('Document type'),
+    what: t('Decides which tools you see here and on the right.'),
+    how: t('Doc Scout picks it from the file; change it if it got it wrong.'),
   }));
   container.appendChild(modeSelect);
 
   const viewSwitch = createSegmented(
-    'Markdown view',
+    t('Markdown view'),
     MARKDOWN_VIEWS.map((view) => ({ value: view, label: VIEW_LABELS[view], title: VIEW_TITLES[view] })),
     (view) => handlers.markdownViewChange?.(view)
   );
 
   const indentSelect = el('select');
-  indentSelect.title = 'Indentation used by Format';
-  indentSelect.setAttribute('aria-label', 'Indent');
-  for (const [value, label] of [['2', '2 spaces'], ['4', '4 spaces'], ['tab', 'Tab']]) {
+  indentSelect.title = t('Indentation used by Format');
+  indentSelect.setAttribute('aria-label', t('Indent'));
+  for (const [value, label] of [['2', t('2 spaces')], ['4', t('4 spaces')], ['tab', t('Tab')]]) {
     indentSelect.add(new Option(label, value));
   }
   indentSelect.addEventListener('change', () => {
@@ -96,6 +97,7 @@ export function createToolStrip(container, handlers) {
       if (lastGroup !== null && tool.group !== lastGroup) set.appendChild(el('span', 'tool-strip__divider'));
       lastGroup = tool.group;
       const node = button('', 'tool-btn', () => (tool.action ? handlers[tool.action]?.() : handlers.showPanel?.(tool.tab)));
+      node.setAttribute('aria-label', tool.name);
       node.append(icon(tool.icon), el('span', undefined, tool.name));
       if (tool.action) node.dataset.action = tool.action;
       else node.dataset.panel = tool.tab;
@@ -107,10 +109,22 @@ export function createToolStrip(container, handlers) {
     sets[kind] = set;
   }
 
-  const help = createHelpButton('What does each tool do?', () => handlers.toolsHelp?.());
+  const help = createHelpButton(t('What does each tool do?'), () => handlers.toolsHelp?.());
   help.classList.add('tool-strip__help');
-  help.appendChild(el('span', undefined, 'What does each tool do?'));
+  help.appendChild(el('span', undefined, t('What does each tool do?')));
   container.appendChild(help);
+
+  /**
+   * Make room when the tools do not fit, as little as needed: first the text
+   * of "?" goes, then the icons, and last the names (the tooltips stay).
+   */
+  function fit() {
+    for (let level = 0; level <= 3; level += 1) {
+      container.dataset.compact = String(level);
+      if (container.scrollWidth <= container.clientWidth) return;
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fit).observe(container);
 
   const setPressed = (action, pressed) => {
     for (const node of container.querySelectorAll(`[data-action="${action}"]`)) {
@@ -123,6 +137,7 @@ export function createToolStrip(container, handlers) {
     setMode(kind) {
       modeSelect.value = kind;
       for (const [name, set] of Object.entries(sets)) set.hidden = name !== kind;
+      fit();
     },
     /** @param {boolean} on whether a document is being compared */
     setDiff: (on) => setPressed('diffToggle', on),

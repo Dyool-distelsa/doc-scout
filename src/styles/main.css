@@ -1677,7 +1677,7 @@ body.is-resizing .right-panel {
   background: transparent;
   border: none;
   color: var(--color-text-dim);
-  padding: 4px var(--space-3);
+  padding: 4px 5px;
   font-size: var(--text-xs);
   font-weight: 500;
   cursor: pointer;
@@ -3616,20 +3616,15 @@ input.query-input {
   background: var(--color-bg-elevated);
 }
 
-@media (max-width: 1240px) {
-  .tool-strip__help span {
-    display: none;
-  }
+/* Less room, step by step (see fit in toolStrip.js). */
+.tool-strip:not([data-compact='0']) .tool-strip__help span,
+.tool-strip[data-compact='2'] .tool-btn .icon,
+.tool-strip[data-compact='3'] .tool-btn span {
+  display: none;
 }
 
-@media (max-width: 1080px) {
-  .tool-strip .tool-btn .icon {
-    display: none;
-  }
-
-  .tool-strip button.tool-btn {
-    padding: 4px 6px;
-  }
+.tool-strip[data-compact='2'] button.tool-btn {
+  padding: 4px 6px;
 }
 
 .kbd {

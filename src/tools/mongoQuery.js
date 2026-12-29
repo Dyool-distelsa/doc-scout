@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { isNumeric, toExactNumber } from './exactJson.js';
 
 /**
@@ -55,23 +56,23 @@ export function parseMongoExpression(expression) {
     if (parser.tryChar(',')) args.push(parser.value());
   }
   const [filter = {}, projection] = args;
-  if (!isPlainObject(filter)) throw new Error('The filter must be an object, like { name: "x" }');
-  if (projection !== undefined && !isPlainObject(projection)) throw new Error('The projection must be an object, like { name: 1 }');
+  if (!isPlainObject(filter)) throw new Error(t('The filter must be an object, like { name: "x" }'));
+  if (projection !== undefined && !isPlainObject(projection)) throw new Error(t('The projection must be an object, like { name: 1 }'));
 
   const query = { filter, projection: projection && Object.keys(projection).length ? projection : null, sort: null, skip: 0, limit: 0, countOnly: false };
   while (parser.tryChar('.')) {
     const name = parser.identifier();
     const [arg] = parser.args();
     if (name === 'sort') {
-      if (!isPlainObject(arg)) throw new Error('sort() takes an object, like { age: -1 }');
+      if (!isPlainObject(arg)) throw new Error(t('sort() takes an object, like { age: -1 }'));
       query.sort = arg;
     } else if (name === 'skip' || name === 'limit') {
-      if (!Number.isInteger(arg) || arg < 0) throw new Error(`${name}() takes a whole number`);
+      if (!Number.isInteger(arg) || arg < 0) throw new Error(t('{0}() takes a whole number', name));
       query[name] = arg;
     } else if (name === 'count' || name === 'countDocuments') {
       query.countOnly = true;
     } else {
-      throw new Error(`Unsupported method .${name}()`);
+      throw new Error(t('Unsupported method .{0}()', name));
     }
   }
   parser.end();
@@ -82,7 +83,7 @@ export function parseMongoExpression(expression) {
 function relaxedParser(text) {
   let i = 0;
   const fail = (message) => {
-    throw new Error(`${message} at position ${i + 1}`);
+    throw new Error(t('{0} at position {1}', message, i + 1));
   };
   const ws = () => {
     while (i < text.length && /\s/.test(text[i])) i += 1;
@@ -96,12 +97,12 @@ function relaxedParser(text) {
     return false;
   };
   const expect = (ch) => {
-    if (!tryChar(ch)) fail(`Expected '${ch}'`);
+    if (!tryChar(ch)) fail(t("Expected '{0}'", ch));
   };
   const identifier = () => {
     ws();
     const match = /^[A-Za-z_$][\w$.]*/.exec(text.slice(i));
-    if (!match) fail('Expected a name');
+    if (!match) fail(t('Expected a name'));
     i += match[0].length;
     return match[0];
   };
@@ -121,7 +122,7 @@ function relaxedParser(text) {
       } else out += text[i];
       i += 1;
     }
-    if (i >= text.length) fail('Unterminated string');
+    if (i >= text.length) fail(t('Unterminated string'));
     i += 1;
     return out;
   };
@@ -140,7 +141,7 @@ function relaxedParser(text) {
       source += text[i];
       i += 1;
     }
-    if (i >= text.length) fail('Unterminated regular expression');
+    if (i >= text.length) fail(t('Unterminated regular expression'));
     i += 1;
     const flags = /^[gimsuy]*/.exec(text.slice(i))[0];
     i += flags.length;
@@ -196,9 +197,9 @@ function relaxedParser(text) {
         return inner;
       }
       i -= word[0].length;
-      fail(`Unexpected '${word[0]}'`);
+      fail(t("Unexpected '{0}'", word[0]));
     }
-    fail(ch === undefined ? 'Unexpected end of query' : `Unexpected '${ch}'`);
+    fail(ch === undefined ? t('Unexpected end of query') : t("Unexpected '{0}'", ch));
     return undefined;
   };
   const args = () => {
@@ -229,7 +230,7 @@ function relaxedParser(text) {
     end: () => {
       ws();
       if (tryChar(';')) ws();
-      if (i < text.length) fail(`Unexpected '${text[i]}'`);
+      if (i < text.length) fail(t("Unexpected '{0}'", text[i]));
     },
   };
 }
@@ -284,7 +285,7 @@ export function matches(doc, filter) {
     if (key === '$and') return condition.every((f) => matches(doc, f));
     if (key === '$or') return condition.some((f) => matches(doc, f));
     if (key === '$nor') return !condition.some((f) => matches(doc, f));
-    if (key.startsWith('$')) throw new Error(`Unsupported operator ${key}`);
+    if (key.startsWith('$')) throw new Error(t('Unsupported operator {0}', key));
     return matchField(valuesAt(doc, key), condition);
   });
 }
@@ -337,7 +338,7 @@ function matchField(values, condition) {
       case '$not':
         return !matchField(values, arg);
       default:
-        throw new Error(`Unsupported operator ${op}`);
+        throw new Error(t('Unsupported operator {0}', op));
     }
   });
 }

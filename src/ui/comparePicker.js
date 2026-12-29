@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el } from './dom.js';
 import { clampMenuPosition } from './menuState.js';
 
@@ -17,9 +18,9 @@ export function compareChoices(tabs, activeId, compareId) {
     .map((t) => ({ kind: 'tab', id: t.id, label: t.title, current: t.id === compareId }));
   const items = [...others];
   if (others.length > 0) items.push({ kind: 'separator' });
-  items.push({ kind: 'new', label: 'New Untitled' }, { kind: 'open', label: 'Open file…' });
+  items.push({ kind: 'new', label: t('New Untitled') }, { kind: 'open', label: t('Open file…') });
   if (compareId !== null) {
-    items.push({ kind: 'separator' }, { kind: 'close', label: 'Close compare' });
+    items.push({ kind: 'separator' }, { kind: 'close', label: t('Close compare') });
   }
   return items;
 }
@@ -36,11 +37,11 @@ export function compareChoices(tabs, activeId, compareId) {
  */
 export function fileChoices(path, activePath, { changeKind } = {}) {
   const items = [];
-  if (changeKind) items.push({ kind: 'changes', label: 'Show Changes' });
+  if (changeKind) items.push({ kind: 'changes', label: t('Show Changes') });
   if (changeKind === 'deleted') return items;
-  items.push({ kind: 'open', label: 'Open' });
-  if (path !== activePath) items.push({ kind: 'compare', label: 'Compare with active tab' });
-  items.push({ kind: 'separator' }, { kind: 'duplicate', label: 'Duplicate' }, { kind: 'rename', label: 'Rename…' });
+  items.push({ kind: 'open', label: t('Open') });
+  if (path !== activePath) items.push({ kind: 'compare', label: t('Compare with active tab') });
+  items.push({ kind: 'separator' }, { kind: 'duplicate', label: t('Duplicate') }, { kind: 'rename', label: t('Rename…') });
   return items;
 }
 
@@ -54,9 +55,9 @@ export function fileChoices(path, activePath, { changeKind } = {}) {
 export function tabChoices(state, id) {
   const index = state.tabs.findIndex((t) => t.id === id);
   if (index === -1) return [];
-  const items = [{ kind: 'this', label: 'Close' }, { kind: 'all', label: 'Close All' }];
-  if (index < state.tabs.length - 1) items.push({ kind: 'right', label: 'Close to the Right' });
-  if (index > 0) items.push({ kind: 'left', label: 'Close to the Left' });
+  const items = [{ kind: 'this', label: t('Close') }, { kind: 'all', label: t('Close All') }];
+  if (index < state.tabs.length - 1) items.push({ kind: 'right', label: t('Close to the Right') });
+  if (index > 0) items.push({ kind: 'left', label: t('Close to the Left') });
   return items;
 }
 
@@ -70,7 +71,7 @@ let openMenu = null;
  * @param {(choice: any) => void} onPick
  * @param {{ heading?: string, point?: { left: number, top: number } }} [options]
  */
-export function openComparePicker(anchor, choices, onPick, { heading = 'Compare with', point } = {}) {
+export function openComparePicker(anchor, choices, onPick, { heading = t('Compare with'), point } = {}) {
   openMenu?.close();
   const menu = el('div', 'dropdown-menu compare-menu');
   menu.setAttribute('role', 'menu');

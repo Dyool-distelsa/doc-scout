@@ -1,3 +1,4 @@
+import { t, translateBackend } from '../i18n.js';
 import { motionReduced } from './motion.js';
 
 /**
@@ -175,7 +176,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'toast__close';
-    close.setAttribute('aria-label', 'Dismiss notification');
+    close.setAttribute('aria-label', t('Dismiss notification'));
     close.textContent = '✕';
     close.addEventListener('click', () => queue.dismiss(toast.id));
 
@@ -265,7 +266,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
   render(queue.list());
 
   return {
-    showToast: (message, variant = 'info') => queue.add(message, variant),
+    showToast: (message, variant = 'info') => queue.add(translateBackend(message), variant),
     dismissToast: (id) => queue.dismiss(id),
     dismissToastsByVariant: (variant) => queue.dismissVariant(variant),
     dismissAllToasts: () => queue.dismissAll(),

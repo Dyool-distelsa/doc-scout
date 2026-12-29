@@ -25,6 +25,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 ## Features
 
 - **Opens** JSON, Markdown, YAML, `.env` (and `.env.*`), `.txt` and `.log` files. The kind follows the file name, or the contents when the name does not settle it, and can be changed in the tools bar
+- **English and Spanish**: follows the language of the system, or the one picked in **Settings → Language / Idioma** (from the next start). The texts live in `src/i18n.es.js`
 - **Tools bar**: under the header, only the tools of the open document's type, each explained when the pointer rests on it. The **?** at its end (also in **Help → Tools**, and in every side panel) lists what each tool does for each type of document
 - **YAML tools**: Tree, Query and YAML → JSON work on YAML too (anchors, `<<` merges and several documents included), and **Format** evens out indentation while keeping comments and every value as written
 - **`.env` tools**: **Diff** compares two files by variable (missing, extra and different ones, whatever their order), **Hide Values** covers the values while you share the screen, **Sort Variables** orders each group and keeps its comments, and **Convert** goes from `.env` to JSON and back (nested names are joined with `__`)

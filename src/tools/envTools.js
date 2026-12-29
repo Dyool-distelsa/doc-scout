@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { parseEnv } from './env.js';
 import { flattenObject } from './convert.js';
 import { parseJson, stringifyJson } from './exactJson.js';
@@ -7,7 +8,7 @@ import { stripBOM } from './jsonUtils.js';
 function readEntries(text) {
   const { entries, problems } = parseEnv(text);
   const error = problems.find((problem) => problem.severity === 'error');
-  if (error) throw new Error(`Line ${error.line}: ${error.message}`);
+  if (error) throw new Error(t('Line {0}: {1}', error.line, error.message));
   return entries;
 }
 
@@ -26,7 +27,7 @@ function writeValue(key, value) {
   if (!/['\r\n]/.test(value)) return `'${value}'`;
   if (!/["\\]/.test(value)) return `"${value.replace(/\r/g, '\\r').replace(/\n/g, '\\n')}"`;
   if (!value.includes('`')) return `\`${value}\``;
-  throw new Error(`The value of ${key} mixes quotes in a way that .env files cannot hold`);
+  throw new Error(t('The value of {0} mixes quotes in a way that .env files cannot hold', key));
 }
 
 /**
@@ -38,12 +39,12 @@ function writeValue(key, value) {
 export function jsonToEnv(text) {
   const parsed = parseJson(stripBOM(text ?? ''));
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Only a JSON object can become a .env file');
+    throw new Error(t('Only a JSON object can become a .env file'));
   }
   const names = new Set();
   const lines = Object.entries(flattenObject(parsed, '__')).map(([path, value]) => {
     const name = path.replace(/[^\w.-]/g, '_').replace(/^(?=[^A-Za-z_])/, '_');
-    if (names.has(name)) throw new Error(`Two values would both be called ${name}`);
+    if (names.has(name)) throw new Error(t('Two values would both be called {0}', name));
     names.add(name);
     const written = value === null ? '' : typeof value === 'string' ? value : stringifyJson(value);
     return `${name}=${writeValue(name, written)}`;

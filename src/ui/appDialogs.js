@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { button } from './dom.js';
 import { openModal } from './modal.js';
 import { createSettingsPanel } from './settings.js';
@@ -12,7 +13,7 @@ function openPanelDialog(title, fill) {
   const modal = openModal({ title });
   modal.dialog.classList.add('modal--panel');
   fill(modal.body);
-  const close = button('Close', 'primary', () => modal.close());
+  const close = button(t('Close'), 'primary', () => modal.close());
   modal.footer.appendChild(close);
   modal.focus(close);
   return modal;
@@ -20,7 +21,7 @@ function openPanelDialog(title, fill) {
 
 /** @param {(message: string, kind?: string) => void} notify */
 export function openSettingsDialog(notify) {
-  return openPanelDialog('Settings', (body) => createSettingsPanel(body, notify));
+  return openPanelDialog(t('Settings'), (body) => createSettingsPanel(body, notify));
 }
 
 /**
@@ -28,7 +29,7 @@ export function openSettingsDialog(notify) {
  * @param {Parameters<typeof createHelpPanel>[1]} deps
  */
 export function openHelpDialog(deps) {
-  const modal = openPanelDialog('Help', (body) =>
+  const modal = openPanelDialog(t('Help'), (body) =>
     createHelpPanel(body, {
       ...deps,
       onUse: (tool) => {

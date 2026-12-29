@@ -9,6 +9,8 @@
  * turns into a stable line/column.
  */
 
+import { t } from '../i18n.js';
+
 export class JsonSyntaxError extends Error {
   constructor(message, index) {
     super(message);
@@ -127,7 +129,7 @@ export function parseJsonStrict(text) {
 
   function parseValue() {
     skipWs();
-    if (i >= len) fail('Unexpected end of JSON input');
+    if (i >= len) fail(t('Unexpected end of JSON input'));
     const ch = text[i];
     if (ch === '{') return parseObject();
     if (ch === '[') return parseArray();
@@ -145,7 +147,7 @@ export function parseJsonStrict(text) {
       i += 4;
       return null;
     }
-    fail(`Unexpected token '${ch}'`);
+    fail(t("Unexpected token '{0}'", ch));
     return undefined; // unreachable, keeps linters happy
   }
 
@@ -159,10 +161,10 @@ export function parseJsonStrict(text) {
     }
     for (;;) {
       skipWs();
-      if (text[i] !== '"') fail("Expected a double-quoted property key");
+      if (text[i] !== '"') fail(t('Expected a double-quoted property key'));
       const key = parseString();
       skipWs();
-      if (text[i] !== ':') fail("Expected ':' after property key");
+      if (text[i] !== ':') fail(t("Expected ':' after property key"));
       i += 1;
       const value = parseValue();
       obj[key] = value;
@@ -170,14 +172,14 @@ export function parseJsonStrict(text) {
       if (text[i] === ',') {
         i += 1;
         skipWs();
-        if (text[i] === '}') fail('Trailing comma is not allowed in an object');
+        if (text[i] === '}') fail(t('Trailing comma is not allowed in an object'));
         continue;
       }
       if (text[i] === '}') {
         i += 1;
         break;
       }
-      fail("Expected ',' or '}'");
+      fail(t("Expected ',' or '}'"));
     }
     return obj;
   }
@@ -197,14 +199,14 @@ export function parseJsonStrict(text) {
       if (text[i] === ',') {
         i += 1;
         skipWs();
-        if (text[i] === ']') fail('Trailing comma is not allowed in an array');
+        if (text[i] === ']') fail(t('Trailing comma is not allowed in an array'));
         continue;
       }
       if (text[i] === ']') {
         i += 1;
         break;
       }
-      fail("Expected ',' or ']'");
+      fail(t("Expected ',' or ']'"));
     }
     return arr;
   }
@@ -214,7 +216,7 @@ export function parseJsonStrict(text) {
     i += 1; // consume opening quote
     let result = '';
     for (;;) {
-      if (i >= len) fail('Unterminated string', start);
+      if (i >= len) fail(t('Unterminated string'), start);
       const ch = text[i];
       if (ch === '"') {
         i += 1;
@@ -250,17 +252,17 @@ export function parseJsonStrict(text) {
             break;
           case 'u': {
             const hex = text.slice(i + 1, i + 5);
-            if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail('Invalid unicode escape sequence', i - 1);
+            if (!/^[0-9a-fA-F]{4}$/.test(hex)) fail(t('Invalid unicode escape sequence'), i - 1);
             result += String.fromCharCode(parseInt(hex, 16));
             i += 4;
             break;
           }
           default:
-            fail(`Invalid escape character '${esc}'`, i - 1);
+            fail(t("Invalid escape character '{0}'", esc), i - 1);
         }
         i += 1;
       } else if (ch.charCodeAt(0) < 0x20) {
-        fail('Unescaped control character in string');
+        fail(t('Unescaped control character in string'));
       } else {
         result += ch;
         i += 1;
@@ -277,17 +279,17 @@ export function parseJsonStrict(text) {
     } else if (text[i] >= '1' && text[i] <= '9') {
       while (text[i] >= '0' && text[i] <= '9') i += 1;
     } else {
-      fail('Invalid number', start);
+      fail(t('Invalid number'), start);
     }
     if (text[i] === '.') {
       i += 1;
-      if (!(text[i] >= '0' && text[i] <= '9')) fail('Invalid number', start);
+      if (!(text[i] >= '0' && text[i] <= '9')) fail(t('Invalid number'), start);
       while (text[i] >= '0' && text[i] <= '9') i += 1;
     }
     if (text[i] === 'e' || text[i] === 'E') {
       i += 1;
       if (text[i] === '+' || text[i] === '-') i += 1;
-      if (!(text[i] >= '0' && text[i] <= '9')) fail('Invalid number', start);
+      if (!(text[i] >= '0' && text[i] <= '9')) fail(t('Invalid number'), start);
       while (text[i] >= '0' && text[i] <= '9') i += 1;
     }
     return Number(text.slice(start, i));
@@ -297,7 +299,7 @@ export function parseJsonStrict(text) {
     skipWs();
     const value = parseValue();
     skipWs();
-    if (i < len) fail('Unexpected trailing characters after JSON value');
+    if (i < len) fail(t('Unexpected trailing characters after JSON value'));
     return value;
   } catch (err) {
     // An unmatched closing bracket is determinate evidence of the real
@@ -307,7 +309,7 @@ export function parseJsonStrict(text) {
     const unmatched = detectUnmatchedCloser(text);
     if (unmatched) {
       throw new JsonSyntaxError(
-        `Unmatched '${unmatched.closer}': missing opening '${unmatched.missingOpener}'`,
+        t("Unmatched '{0}': missing opening '{1}'", unmatched.closer, unmatched.missingOpener),
         unmatched.index
       );
     }

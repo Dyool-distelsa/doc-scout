@@ -5,6 +5,8 @@
  * blocked site data) and the app must keep working with everything off.
  */
 
+import { t } from '../i18n.js';
+
 export const PLUGIN_STORAGE_KEY = 'json-scout.plugins';
 
 /**
@@ -15,7 +17,7 @@ export const PLUGINS = Object.freeze([
   Object.freeze({
     id: 'vault',
     label: 'Azure Key Vault',
-    description: 'Browse and pull Key Vault secrets from the sidebar.',
+    description: t('Browse and pull Key Vault secrets from the sidebar.'),
     requiresDesktop: true,
   }),
 ]);

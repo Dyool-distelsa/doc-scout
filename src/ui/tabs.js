@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { kindForFile, kindFromName } from './docKind.js';
 
 /**
@@ -22,7 +23,7 @@ import { kindForFile, kindFromName } from './docKind.js';
 /** @type {TabsState} */
 export const INITIAL_TABS = { tabs: [], activeId: null };
 
-const UNTITLED = /^Untitled (\d+)$/;
+const UNTITLED = /^(?:Untitled|Sin título) (\d+)$/;
 
 /**
  * A draft-safe id (`[a-z0-9-]`) that sorts by creation time, so restored
@@ -57,7 +58,7 @@ export function nextUntitledTitle(tabs) {
   );
   let n = 1;
   while (used.has(n)) n += 1;
-  return `Untitled ${n}`;
+  return t('Untitled {0}', n);
 }
 
 /** @returns {Tab|null} */

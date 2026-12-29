@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { markdownOutline } from './markdown.js';
 
 /** Edits to Markdown text: contents list, tables, links and task boxes. */
@@ -34,7 +35,7 @@ export function updateContents(text) {
   const titles = headings.filter((h) => h.level === 1);
   const title = titles.length === 1 ? titles[0] : null;
   const listed = headings.map((h, i) => ({ ...h, anchor: anchors[i] })).filter((h) => h.level <= 4 && h.line !== title?.line);
-  if (listed.length === 0) throw new Error('There are no headings to list yet');
+  if (listed.length === 0) throw new Error(t('There are no headings to list yet'));
   const top = Math.min(...listed.map((h) => h.level));
   const list = listed.map((h) => `${'  '.repeat(h.level - top)}- [${h.text.replace(/[[\]]/g, '\\$&')}](#${h.anchor})`);
   const block = [TOC_START, '', ...list, '', TOC_END].join('\n');

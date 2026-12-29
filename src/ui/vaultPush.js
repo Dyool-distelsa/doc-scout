@@ -5,6 +5,7 @@
  * tested in vaultPush.test.js.
  */
 
+import { t } from '../i18n.js';
 import { parseJson as parseExactJson, stringifyJson } from '../tools/exactJson.js';
 import { diffJson, describeDiff } from '../tools/diff.js';
 
@@ -21,14 +22,14 @@ const MAX_VALUE_LENGTH = 120;
 const MAX_LINE_PAIRS = 4_000_000;
 
 const ENVIRONMENTS = Object.freeze({
-  dev: Object.freeze({ id: 'dev', label: 'Development', short: 'DEV', tone: 'neutral' }),
+  dev: Object.freeze({ id: 'dev', label: t('Development'), short: 'DEV', tone: 'neutral' }),
   qa: Object.freeze({ id: 'qa', label: 'QA', short: 'QA', tone: 'caution' }),
-  stg: Object.freeze({ id: 'stg', label: 'Staging', short: 'STG', tone: 'caution' }),
-  prod: Object.freeze({ id: 'prod', label: 'Production', short: 'PROD', tone: 'danger' }),
+  stg: Object.freeze({ id: 'stg', label: t('Staging'), short: 'STG', tone: 'caution' }),
+  prod: Object.freeze({ id: 'prod', label: t('Production'), short: 'PROD', tone: 'danger' }),
   unknown: Object.freeze({
     id: 'unknown',
-    label: 'Unknown environment',
-    short: 'UNKNOWN',
+    label: t('Unknown environment'),
+    short: t('UNKNOWN'),
     tone: 'danger',
   }),
 });
@@ -248,8 +249,8 @@ export function changeRows(format, fromText, toText, options) {
   return { mode: 'lines', ...withoutOk(lines) };
 }
 
-function plural(count, one, many) {
-  return `${count} ${count === 1 ? one : many}`;
+function countLines(count) {
+  return t(count === 1 ? '{0} line' : '{0} lines', count);
 }
 
 /**
@@ -262,22 +263,22 @@ function plural(count, one, many) {
 export function changeSummary(change) {
   if (change.total === 0) {
     return change.mode === 'keys'
-      ? 'No key-level changes (formatting or key order only)'
-      : 'No line changes';
+      ? t('No key-level changes (formatting or key order only)')
+      : t('No line changes');
   }
   const { added, removed, changed, moved } = change.counts;
   const parts = [];
   if (change.mode === 'keys') {
-    if (added) parts.push(`${added} added`);
-    if (changed) parts.push(`${changed} changed`);
-    if (removed) parts.push(`${removed} removed`);
-    if (moved) parts.push(`${moved} moved`);
+    if (added) parts.push(t('{0} added', added));
+    if (changed) parts.push(t('{0} changed', changed));
+    if (removed) parts.push(t('{0} removed', removed));
+    if (moved) parts.push(t('{0} moved', moved));
   } else {
-    if (added) parts.push(`${plural(added, 'line', 'lines')} added`);
-    if (removed) parts.push(`${plural(removed, 'line', 'lines')} removed`);
+    if (added) parts.push(t('{0} added', countLines(added)));
+    if (removed) parts.push(t('{0} removed', countLines(removed)));
   }
   const text = parts.join(' · ');
-  return change.truncated ? `${text} (showing ${change.rows.length})` : text;
+  return change.truncated ? t('{0} (showing {1})', text, change.rows.length) : text;
 }
 
 /**
@@ -297,7 +298,7 @@ export function shortVersion(version) {
  */
 export function pushSuccessMessage(name, newVersion) {
   const short = shortVersion(newVersion);
-  if (short === '') return `Pushed ${name}`;
+  if (short === '') return t('Pushed {0}', name);
   const ellipsis = newVersion.length > short.length ? '…' : '';
-  return `Pushed ${name} (v ${short}${ellipsis})`;
+  return t('Pushed {0} (v {1}{2})', name, short, ellipsis);
 }

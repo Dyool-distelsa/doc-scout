@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { LineCounter, isMap, isScalar, isSeq, parseAllDocuments } from 'yaml';
 import { mayHaveLongIntegers, stringifyJson } from './exactJson.js';
 
@@ -86,7 +87,7 @@ export function formatYaml(text) {
   if (documents.length === 0) return text;
   const formatted = documents.map((document) => document.toString({ lineWidth: 0 })).join('');
   if (stringifyJson(yamlValue(formatted)) !== before) {
-    throw new Error('Not formatted: the result would not mean the same. The document was left as it was.');
+    throw new Error(t('Not formatted: the result would not mean the same. The document was left as it was.'));
   }
   return formatted;
 }

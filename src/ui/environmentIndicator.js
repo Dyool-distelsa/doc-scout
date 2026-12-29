@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { createBrandMark } from './brandMark.js';
 
 /**
@@ -5,7 +6,7 @@ import { createBrandMark } from './brandMark.js';
  * document being edited. Naming follows environment_of in vault/service.rs;
  * this is a visual hint only, never an authorization or push guard.
  */
-const LABELS = { dev: 'DEV', qa: 'QA', stg: 'STG', prod: 'PROD', unknown: 'UNKNOWN', none: 'No vault' };
+const LABELS = { dev: 'DEV', qa: 'QA', stg: 'STG', prod: 'PROD', unknown: t('UNKNOWN'), none: t('No vault') };
 
 export function environmentOf(vault) {
   if (!vault) return 'none';
@@ -59,8 +60,8 @@ export function createEnvironmentIndicator(container, { setWindowTitle, onTitleE
     document.documentElement.dataset.vaultEnvironment = environment;
     badge.textContent = environment === 'none' ? LABELS.none : `Vault · ${LABELS[environment]}`;
     container.title = vault
-      ? `Loaded vault: ${vault}\nEnvironment inferred from the vault name; not the app build or the open file.`
-      : 'No vault loaded. This indicator describes the loaded vault, not the app build or the open file.';
+      ? t('Loaded vault: {0}\nEnvironment inferred from the vault name; not the app build or the open file.', vault)
+      : t('No vault loaded. This indicator describes the loaded vault, not the app build or the open file.');
     renderTitle();
   }
 

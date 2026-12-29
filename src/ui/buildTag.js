@@ -3,6 +3,8 @@
  * running. The values are injected at build time by vite.config.js (`define`).
  */
 
+import { t } from '../i18n.js';
+
 /**
  * @typedef {{ version?: string, commit?: string, commitFull?: string, date?: string }} BuildInfo
  */
@@ -21,10 +23,10 @@ export function formatBuildTag(info = {}) {
   const parts = [/^\d/.test(label) ? `v${label}` : label];
   if (known(commit)) parts.push(commit.trim());
 
-  const details = [`Version: ${label}`];
+  const details = [t('Version: {0}', label)];
   if (known(commitFull)) details.push(`Commit: ${commitFull.trim()}`);
   else if (known(commit)) details.push(`Commit: ${commit.trim()}`);
-  if (known(date)) details.push(`Built: ${date.trim()}`);
+  if (known(date)) details.push(t('Built: {0}', date.trim()));
   return { text: parts.join(' · '), title: details.join('\n') };
 }
 

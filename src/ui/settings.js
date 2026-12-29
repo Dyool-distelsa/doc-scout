@@ -1,5 +1,32 @@
+import { getLanguagePreference, saveLanguagePreference, t } from '../i18n.js';
 import { applyMotion, getMotionPreference, systemReducesMotion } from './motion.js';
 import { supportsContextMenu } from './runtime.js';
+
+/** Row that picks the language of the app, from the next start on. */
+function createLanguageRow(onNotify) {
+  const row = document.createElement('div');
+  row.className = 'settings-row';
+  const labelWrap = document.createElement('div');
+  const label = document.createElement('div');
+  label.className = 'settings-row__label';
+  // Both languages, so it can be found from the wrong one.
+  label.textContent = 'Language / Idioma';
+  const desc = document.createElement('div');
+  desc.className = 'settings-row__desc';
+  desc.textContent = t('The change applies the next time you open Doc Scout.');
+  labelWrap.append(label, desc);
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Language / Idioma');
+  select.append(new Option(t('Follow system'), 'system'), new Option('English', 'en'), new Option('Español', 'es'));
+  select.value = getLanguagePreference();
+  select.addEventListener('change', () => {
+    const saved = saveLanguagePreference(select.value);
+    if (saved) onNotify?.(t('The change applies the next time you open Doc Scout.'), 'info');
+    else onNotify?.(t('This setting could not be saved and will reset on restart.'), 'error');
+  });
+  row.append(labelWrap, select);
+  return row;
+}
 
 /** Row that lets the app animate even when the system has animations off. */
 function createMotionRow() {
@@ -8,16 +35,16 @@ function createMotionRow() {
   const labelWrap = document.createElement('div');
   const label = document.createElement('div');
   label.className = 'settings-row__label';
-  label.textContent = 'Animations';
+  label.textContent = t('Animations');
   const desc = document.createElement('div');
   desc.className = 'settings-row__desc';
   desc.textContent = systemReducesMotion()
-    ? 'Animations are turned off in your system settings. "Always on" plays them in Doc Scout anyway.'
-    : 'Follows your system settings, which currently allow animations.';
+    ? t('Animations are turned off in your system settings. "Always on" plays them in Doc Scout anyway.')
+    : t('Follows your system settings, which currently allow animations.');
   labelWrap.append(label, desc);
   const select = document.createElement('select');
-  select.setAttribute('aria-label', 'Animations');
-  select.append(new Option('Follow system', 'system'), new Option('Always on', 'always'));
+  select.setAttribute('aria-label', t('Animations'));
+  select.append(new Option(t('Follow system'), 'system'), new Option(t('Always on'), 'always'));
   select.value = getMotionPreference();
   select.addEventListener('change', () => applyMotion(select.value));
   row.append(labelWrap, select);
@@ -25,7 +52,7 @@ function createMotionRow() {
 }
 
 /**
- * Render the Settings panel: the animations preference and a toggle to install/remove the Windows
+ * Render the Settings panel: the language, the animations preference and a toggle to install/remove the Windows
  * Explorer context-menu entries (backed by Rust `winreg` commands under
  * HKCU). On other platforms the row is rendered disabled as "Windows
  * only" and no Tauri command is invoked. Falls back to a disabled
@@ -43,28 +70,28 @@ export function createSettingsPanel(container, onNotify) {
   const labelWrap = document.createElement('div');
   const label = document.createElement('div');
   label.className = 'settings-row__label';
-  label.textContent = 'Explorer context menu';
+  label.textContent = t('Explorer context menu');
   const desc = document.createElement('div');
   desc.className = 'settings-row__desc';
   desc.textContent =
-    'Adds "Open in Doc Scout" to the files it opens and "Doc Scout here" to folders, under HKCU (no admin rights required).';
+    t('Adds "Open in Doc Scout" to the files it opens and "Doc Scout here" to folders, under HKCU (no admin rights required).');
   labelWrap.appendChild(label);
   labelWrap.appendChild(desc);
 
   const windowsSupported = supportsContextMenu(navigator.userAgent);
   if (!windowsSupported) {
     desc.textContent =
-      'The Explorer context-menu integration is only available on Windows. On Linux, the .deb, .rpm and AppImage installs register Doc Scout as a JSON handler, so "Open with" works in the file manager.';
+      t('The Explorer context-menu integration is only available on Windows. On Linux, the .deb, .rpm and AppImage installs register Doc Scout as a JSON handler, so "Open with" works in the file manager.');
   }
 
   const button = document.createElement('button');
   button.className = 'primary';
-  button.textContent = 'Loading...';
+  button.textContent = t('Loading...');
   button.disabled = true;
 
   row.appendChild(labelWrap);
   row.appendChild(button);
-  container.append(createMotionRow(), row);
+  container.append(createLanguageRow(onNotify), createMotionRow(), row);
 
   let installed = false;
 
@@ -76,11 +103,11 @@ export function createSettingsPanel(container, onNotify) {
   async function refresh() {
     try {
       installed = await invokeTauri('is_context_menu_installed');
-      button.textContent = installed ? 'Remove' : 'Install';
+      button.textContent = installed ? t('Remove') : t('Install');
       button.className = installed ? 'danger' : 'primary';
       button.disabled = false;
     } catch {
-      button.textContent = 'Unavailable outside the desktop app';
+      button.textContent = t('Unavailable outside the desktop app');
       button.disabled = true;
     }
   }
@@ -89,10 +116,10 @@ export function createSettingsPanel(container, onNotify) {
     button.disabled = true;
     try {
       await invokeTauri(installed ? 'uninstall_context_menu' : 'install_context_menu');
-      onNotify?.(installed ? 'Context menu entries removed.' : 'Context menu entries installed.', 'info');
+      onNotify?.(installed ? t('Context menu entries removed.') : t('Context menu entries installed.'), 'info');
       await refresh();
     } catch (err) {
-      onNotify?.(`Failed to update context menu: ${err}`, 'error');
+      onNotify?.(t('Failed to update context menu: {0}', err), 'error');
       button.disabled = false;
     }
   });
@@ -100,7 +127,7 @@ export function createSettingsPanel(container, onNotify) {
   if (windowsSupported) {
     refresh();
   } else {
-    button.textContent = 'Windows only';
+    button.textContent = t('Windows only');
     button.disabled = true;
   }
 

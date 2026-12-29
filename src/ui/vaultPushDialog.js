@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el, button } from './dom.js';
 import { openModal } from './modal.js';
 import { errorMessage, isSignedOutError } from './vaultModel.js';
@@ -88,7 +89,7 @@ export function openPushDialog({
 
   const busy = () => state.pushing !== null || state.refreshing;
   const modal = openModal({
-    title: 'Push to Azure Key Vault',
+    title: t('Push to Azure Key Vault'),
     restoreFocus,
     escapeCloses: () => !busy(),
     onClose: onClosed,
@@ -110,13 +111,13 @@ export function openPushDialog({
     return detail;
   };
   fact('Vault', vault);
-  fact('Secret', name);
-  const baseVersionEl = fact('Based on version', '');
+  fact(t('Secret'), name);
+  const baseVersionEl = fact(t('Based on version'), '');
 
   const conflictBlock = el('div', 'push-conflict');
   conflictBlock.setAttribute('role', 'status');
 
-  const revealButton = button('Reveal values', 'vault-btn push-reveal', () => {
+  const revealButton = button(t('Reveal values'), 'vault-btn push-reveal', () => {
     state.reveal = !state.reveal;
     render();
   });
@@ -124,7 +125,7 @@ export function openPushDialog({
   toolsRow.appendChild(revealButton);
 
   const sections = el('div', 'push-sections');
-  const note = el('p', 'push-note', 'Pushes appear in Azure as your account.');
+  const note = el('p', 'push-note', t('Pushes appear in Azure as your account.'));
   // What the backend does to a JSON secret before sending it (see prepare()
   // in src-tauri/src/vault/service.rs); it runs again when the push is sent.
   const jsonNote =
@@ -132,12 +133,12 @@ export function openPushDialog({
       ? el(
           'p',
           'push-note push-note--json',
-          'On push the JSON is validated, its keys sorted and the result minified. Invalid JSON cancels the push.'
+          t('On push the JSON is validated, its keys sorted and the result minified. Invalid JSON cancels the push.')
         )
       : null;
 
   const typedRow = el('label', 'push-confirm');
-  typedRow.append('Type ', el('code', 'push-confirm__name', name), ' to confirm');
+  typedRow.append(t('Type '), el('code', 'push-confirm__name', name), t(' to confirm'));
   const typedInput = el('input', 'vault-input push-confirm__input');
   typedInput.type = 'text';
   typedInput.autocomplete = 'off';
@@ -152,15 +153,15 @@ export function openPushDialog({
   if (jsonNote) note.after(jsonNote);
 
   // Buttons are built once; `render` only chooses which are attached.
-  const cancelButton = button('Cancel', 'vault-btn push-btn', () => modal.close());
-  const pushButton = button('Push', 'primary push-btn', () => confirm(false));
-  const overwriteButton = button('Overwrite anyway', 'danger push-btn', () => confirm(true));
-  const repullButton = button('Re-pull', 'vault-btn push-btn', () => {
+  const cancelButton = button(t('Cancel'), 'vault-btn push-btn', () => modal.close());
+  const pushButton = button(t('Push'), 'primary push-btn', () => confirm(false));
+  const overwriteButton = button(t('Overwrite anyway'), 'danger push-btn', () => confirm(true));
+  const repullButton = button(t('Re-pull'), 'vault-btn push-btn', () => {
     if (busy()) return;
     modal.close();
     onRepull();
   });
-  const reviewButton = button('Review again', 'primary push-btn', () => reviewAgain());
+  const reviewButton = button(t('Review again'), 'primary push-btn', () => reviewAgain());
   let footerMode = null;
 
   function mode() {
@@ -180,25 +181,26 @@ export function openPushDialog({
     const style = environmentStyle(environment());
     modal.setTone(style.tone);
     envBadge.textContent = style.short;
-    envBadge.setAttribute('aria-label', `Environment: ${style.label}`);
-    baseVersionEl.textContent = shortVersion(state.preview.baseVersion) || 'unknown';
+    envBadge.setAttribute('aria-label', t('Environment: {0}', style.label));
+    baseVersionEl.textContent = shortVersion(state.preview.baseVersion) || t('unknown');
 
     const remote = state.preview.remote ?? {};
     conflictBlock.hidden = !conflict();
     conflictBlock.textContent = conflict()
-      ? `This secret changed in Azure since you pulled it (you pulled ${shortVersion(
-          state.preview.baseVersion
-        )}, Azure now has ${shortVersion(remote.currentVersion)}). Re-pull to start from the current ` +
-        'value, or overwrite it with your version.'
+      ? t(
+          'This secret changed in Azure since you pulled it (you pulled {0}, Azure now has {1}). Re-pull to start from the current value, or overwrite it with your version.',
+          shortVersion(state.preview.baseVersion),
+          shortVersion(remote.currentVersion)
+        )
       : '';
 
-    revealButton.textContent = state.reveal ? 'Hide values' : 'Reveal values';
+    revealButton.textContent = state.reveal ? t('Hide values') : t('Reveal values');
     revealButton.setAttribute('aria-pressed', String(state.reveal));
     const next = [];
     if (state.changes.remote) {
-      next.push(changeSection('Changed in Azure', state.changes.remote, state.reveal));
+      next.push(changeSection(t('Changed in Azure'), state.changes.remote, state.reveal));
     }
-    next.push(changeSection('Your edits', state.changes.local, state.reveal));
+    next.push(changeSection(t('Your edits'), state.changes.local, state.reveal));
     sections.replaceChildren(...next);
   }
 
@@ -215,15 +217,15 @@ export function openPushDialog({
     const working = busy();
     const confirmOk = canConfirm(environment(), state.typed, name);
     cancelButton.disabled = working;
-    cancelButton.textContent = current === 'final' ? 'Close' : 'Cancel';
+    cancelButton.textContent = current === 'final' ? t('Close') : t('Cancel');
     pushButton.disabled = working || !confirmOk;
-    pushButton.textContent = state.pushing === 'push' ? 'Pushing…' : 'Push';
+    pushButton.textContent = state.pushing === 'push' ? t('Pushing…') : t('Push');
     pushButton.className = `${style.tone === 'danger' ? 'danger' : 'primary'} push-btn`;
     overwriteButton.disabled = working || !confirmOk;
-    overwriteButton.textContent = state.pushing === 'overwrite' ? 'Pushing…' : 'Overwrite anyway';
+    overwriteButton.textContent = state.pushing === 'overwrite' ? t('Pushing…') : t('Overwrite anyway');
     repullButton.disabled = working;
     reviewButton.disabled = working;
-    reviewButton.textContent = state.refreshing ? 'Reviewing…' : 'Review again';
+    reviewButton.textContent = state.refreshing ? t('Reviewing…') : t('Review again');
 
     if (current !== footerMode) {
       footerMode = current;

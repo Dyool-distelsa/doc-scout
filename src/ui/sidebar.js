@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { button } from './dom.js';
 
 /**
@@ -20,8 +21,8 @@ export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) 
   function render() {
     container.innerHTML = '';
     if (!tree) {
-      container.appendChild(message('No folder loaded'));
-      if (onOpenFolder) container.appendChild(button('Open Folder…', 'vault-btn sidebar__open', onOpenFolder));
+      container.appendChild(message(t('No folder loaded')));
+      if (onOpenFolder) container.appendChild(button(t('Open Folder…'), 'vault-btn sidebar__open', onOpenFolder));
       return;
     }
     const { root } = tree;
@@ -32,10 +33,10 @@ export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) 
     list.appendChild(renderDir(root, 0));
     container.appendChild(list);
     if (root.dirs.length === 0 && root.files.length === 0) {
-      container.appendChild(message('No files to open in this folder'));
+      container.appendChild(message(t('No files to open in this folder')));
     }
     if (tree.truncated) {
-      container.appendChild(message('Large folder: only part of it is shown'));
+      container.appendChild(message(t('Large folder: only part of it is shown')));
     }
   }
 

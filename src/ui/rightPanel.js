@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { envToJson, jsonToEnv } from '../tools/envTools.js';
 import { parseJson, stringifyJson } from '../tools/exactJson.js';
 import { filterLines } from '../tools/textLines.js';
@@ -16,9 +17,9 @@ const MAX_FILTER_LINE = 1000;
 export const TREE_PAGE_SIZE = 200;
 
 function describeMongoCount(count, returned, shown) {
-  const docs = `${count} document${count === 1 ? '' : 's'} matched`;
-  if (shown < returned) return `${docs} (showing ${shown})`;
-  if (returned < count) return `${docs} (${returned} returned)`;
+  const docs = t('{0} document{1} matched', count, count === 1 ? '' : 's');
+  if (shown < returned) return t('{0} (showing {1})', docs, shown);
+  if (returned < count) return t('{0} ({1} returned)', docs, returned);
   return docs;
 }
 import { diffJson, describeDiff } from '../tools/diff.js';
@@ -81,7 +82,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     if (!tool) return;
     const text = el('p', undefined, tool.what);
     if (tool.how) text.append(' ', el('span', 'panel-hint__how', tool.how));
-    hintEl.append(text, createHelpButton('What does each tool do?', () => onHelp?.()));
+    hintEl.append(text, createHelpButton(t('What does each tool do?'), () => onHelp?.()));
   }
 
   function selectTab(tab) {
@@ -151,7 +152,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     const more = document.createElement('button');
     more.type = 'button';
     more.className = 'tree-node__more';
-    more.textContent = `Show more (${children.length - end} left)`;
+    more.textContent = t('Show more ({0} left)', children.length - end);
     more.addEventListener('click', () => {
       more.remove();
       appendChildPage(container, children, end);
@@ -250,7 +251,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       });
     }
 
-    row.title = `Click to copy path: ${node.path}`;
+    row.title = t('Click to copy path: {0}', node.path);
     row.addEventListener('click', (e) => {
       if (isContainer) return; // handled above (toggle); leaves copy on click too
       e.stopPropagation();
@@ -283,19 +284,19 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     }
     pendingTree = null;
     if (!text || text.trim() === '') {
-      panel.textContent = 'Nothing to show yet.';
+      panel.textContent = t('Nothing to show yet.');
       return;
     }
     if (!parseResult || !parseResult.valid) {
-      const message = parseResult?.error?.message ?? 'Invalid JSON';
-      panel.textContent = `Cannot build tree: ${message}`;
+      const message = parseResult?.error?.message ?? t('Invalid JSON');
+      panel.textContent = t('Cannot build tree: {0}', message);
       return;
     }
     try {
       const tree = buildTree(parseResult.value);
       panel.appendChild(renderTreeNode(tree, true));
     } catch (err) {
-      panel.textContent = `Cannot build tree: ${err.message}`;
+      panel.textContent = t('Cannot build tree: {0}', err.message);
     }
   }
 
@@ -320,12 +321,12 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     panel.classList.toggle('stats--entering', !alreadyShowingStats);
     panel.innerHTML = '';
     if (!text || text.trim() === '') {
-      panel.textContent = 'Nothing to show yet.';
+      panel.textContent = t('Nothing to show yet.');
       return;
     }
     if (!parseResult || !parseResult.valid) {
-      const message = parseResult?.error?.message ?? 'Invalid JSON';
-      panel.textContent = `Cannot compute stats: ${message}`;
+      const message = parseResult?.error?.message ?? t('Invalid JSON');
+      panel.textContent = t('Cannot compute stats: {0}', message);
       return;
     }
     try {
@@ -333,11 +334,11 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       const grid = document.createElement('div');
       grid.className = 'stats-grid';
       const tiles = [
-        ['Byte size', formatBytes(stats.byteSize)],
-        ['Lines', stats.lineCount],
-        ['Max depth', stats.maxDepth],
-        ['Total keys', stats.totalKeys],
-        ['Arrays', stats.arrayCount],
+        [t('Byte size'), formatBytes(stats.byteSize)],
+        [t('Lines'), stats.lineCount],
+        [t('Max depth'), stats.maxDepth],
+        [t('Total keys'), stats.totalKeys],
+        [t('Arrays'), stats.arrayCount],
       ];
       tiles.forEach(([label, value], index) => {
         const tile = document.createElement('div');
@@ -361,7 +362,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
 
       const histTitle = document.createElement('div');
       histTitle.className = 'stats-histogram__title';
-      histTitle.textContent = 'Type histogram';
+      histTitle.textContent = t('Type histogram');
       histogram.appendChild(histTitle);
 
       const list = document.createElement('div');
@@ -398,7 +399,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       histogram.appendChild(list);
       panel.appendChild(histogram);
     } catch (err) {
-      panel.textContent = `Cannot compute stats: ${err.message}`;
+      panel.textContent = t('Cannot compute stats: {0}', err.message);
     }
   }
 
@@ -413,7 +414,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       input.rows = 3;
       input.spellcheck = false;
       input.placeholder =
-        '{ age: { $gt: 30 }, "address.city": /lima/i }, { name: 1 }\n.sort({ age: -1 }).limit(20)\n\nor JSONPath: $..author';
+        t('{ age: { $gt: 30 }, "address.city": /lima/i }, { name: 1 }\n.sort({ age: -1 }).limit(20)\n\nor JSONPath: $..author');
       const summary = document.createElement('div');
       summary.className = 'query-summary';
       const results = document.createElement('div');
@@ -436,14 +437,14 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
             const matches = queryJson(parsed, expr);
             const shown = matches.slice(0, MAX_QUERY_RESULTS);
             summary.textContent =
-              shown.length < matches.length ? `${matches.length} matches (showing ${shown.length})` : `${matches.length} matches`;
+              shown.length < matches.length ? t('{0} matches (showing {1})', matches.length, shown.length) : t('{0} matches', matches.length);
             results.textContent = stringifyJson(
               shown.map((m) => ({ path: m.path, value: m.value })),
               2
             );
           }
         } catch (err) {
-          results.textContent = `Error: ${err.message}`;
+          results.textContent = t('Error: {0}', err.message);
         }
       };
       input.addEventListener('keydown', (e) => {
@@ -483,8 +484,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     const resultActions = document.createElement('div');
     resultActions.className = 'convert-actions';
     for (const [label, run] of [
-      ['Open in New Tab', () => onOpenText?.(result.text, result.kind)],
-      ['Copy', () => onCopyText?.(result.text)],
+      [t('Open in New Tab'), () => onOpenText?.(result.text, result.kind)],
+      [t('Copy'), () => onCopyText?.(result.text)],
     ]) {
       const btn = document.createElement('button');
       btn.className = 'tool-btn';
@@ -516,7 +517,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
         try {
           show({ text: convert(getText()), kind });
         } catch (err) {
-          onNotify?.(`Conversion failed: ${err.message}`, 'error');
+          onNotify?.(t('Conversion failed: {0}', err.message), 'error');
         }
       });
       buttons.appendChild(btn);
@@ -551,8 +552,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     input.className = 'query-input';
     input.spellcheck = false;
     input.placeholder = 'error   /time(d )?out/i   !debug';
-    input.title = 'Text, a /regular expression/, or ! first for the lines without it';
-    input.setAttribute('aria-label', 'Filter lines');
+    input.title = t('Text, a /regular expression/, or ! first for the lines without it');
+    input.setAttribute('aria-label', t('Filter lines'));
     const summary = document.createElement('div');
     summary.className = 'query-summary';
     const list = document.createElement('div');
@@ -563,8 +564,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       if (input.value === '') return;
       try {
         const { total, lines } = filterLines(filterSource.getText(), input.value, MAX_QUERY_RESULTS);
-        const count = `${total} ${total === 1 ? 'line' : 'lines'}`;
-        summary.textContent = lines.length < total ? `${count} (showing ${lines.length})` : count;
+        const count = t(total === 1 ? '{0} line' : '{0} lines', total);
+        summary.textContent = lines.length < total ? t('{0} (showing {1})', count, lines.length) : count;
         for (const { line, text } of lines) {
           const row = document.createElement('button');
           row.type = 'button';
@@ -577,7 +578,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
           list.appendChild(row);
         }
       } catch (err) {
-        summary.textContent = `Error: ${err.message}`;
+        summary.textContent = t('Error: {0}', err.message);
       }
     };
     input.addEventListener('input', debounce(run, 150));
@@ -595,10 +596,10 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     const panel = panels.diff;
     panel.replaceChildren();
     if (rows.length === 0) {
-      panel.textContent = 'Same variables and values.';
+      panel.textContent = t('Same variables and values.');
       return;
     }
-    const titles = { added: `Missing here, set in ${other}`, removed: `Not in ${other}`, changed: 'Different value' };
+    const titles = { added: t('Missing here, set in {0}', other), removed: t('Not in {0}', other), changed: t('Different value') };
     for (const [kind, title] of Object.entries(titles)) {
       const group = rows.filter((row) => row.kind === kind);
       if (group.length === 0) continue;
@@ -634,7 +635,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       const delta = diffJson(left, right);
       const changes = describeDiff(delta);
       if (changes.length === 0) {
-        panel.textContent = 'No differences.';
+        panel.textContent = t('No differences.');
         return;
       }
       const list = document.createElement('div');
@@ -656,7 +657,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
         } else if (change.kind === 'removed') {
           bodyEl.textContent = `- ${stringifyJson(change.oldValue)}`;
         } else if (change.kind === 'moved') {
-          bodyEl.textContent = `moved to index ${change.toIndex}`;
+          bodyEl.textContent = t('moved to index {0}', change.toIndex);
         } else {
           bodyEl.textContent = `${stringifyJson(change.oldValue)} → ${stringifyJson(change.newValue)}`;
         }
@@ -666,7 +667,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       }
       panel.appendChild(list);
     } catch (err) {
-      panel.textContent = `Cannot compute diff: ${err.message}`;
+      panel.textContent = t('Cannot compute diff: {0}', err.message);
     }
   }
 
@@ -677,7 +678,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
    */
   /** Nothing to compare with: say how instead of keeping the last diff. */
   function clearTextDiff() {
-    panels.diff.textContent = 'Nothing to compare yet. Click Diff in the bar above and pick the other document.';
+    panels.diff.textContent = t('Nothing to compare yet. Click Diff in the bar above and pick the other document.');
   }
 
   function renderTextDiff(leftText, rightText) {
@@ -685,12 +686,12 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     panel.innerHTML = '';
     const { hunks, added, removed } = unifiedDiff(leftText, rightText);
     if (hunks.length === 0) {
-      panel.textContent = 'No differences.';
+      panel.textContent = t('No differences.');
       return;
     }
     const summary = document.createElement('div');
     summary.className = 'text-diff__summary';
-    summary.textContent = `+${added} −${removed} lines`;
+    summary.textContent = t('+{0} −{1} lines', added, removed);
     panel.appendChild(summary);
     const pre = document.createElement('pre');
     pre.className = 'text-diff';
@@ -714,7 +715,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
    * @param {{ level: number, text: string, line: number }[]} headings
    * @param {(line: number, index: number) => void} onPick
    */
-  function renderOutline(headings, onPick, emptyText = 'No headings yet. Lines starting with # show up here.') {
+  function renderOutline(headings, onPick, emptyText = t('No headings yet. Lines starting with # show up here.')) {
     const panel = panels.outline;
     if (!panel) return;
     panel.innerHTML = '';
@@ -734,7 +735,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       button.className = `outline__item outline__item--h${heading.level}`;
       button.style.setProperty('--outline-level', String(heading.level - 1));
       button.textContent = heading.text;
-      button.title = `Line ${heading.line}`;
+      button.title = t('Line {0}', heading.line);
       button.addEventListener('click', () => onPick(heading.line, headings.indexOf(heading)));
       item.appendChild(button);
       list.appendChild(item);
