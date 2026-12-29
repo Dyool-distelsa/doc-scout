@@ -16,6 +16,19 @@ describe('renderMarkdown', () => {
     expect(html).not.toContain('<script');
   });
 
+  it('drops what could restyle or stand in for the app around the preview', () => {
+    const html = renderMarkdown(
+      '<style>body{display:none}</style>\n\n<div id="copy-btn" class="dropzone-overlay active" style="position:fixed">hi</div>'
+    );
+    expect(html).not.toMatch(/<style|display:none|id=|class=|style=/);
+    expect(html).toContain('hi');
+  });
+
+  it('keeps the HTML READMEs use', () => {
+    const html = renderMarkdown('<p align="center"><img src="https://x.y/a.png" width="20"></p>\n\n<details><summary>s</summary>t</details>');
+    for (const part of ['align="center"', 'width="20"', '<details>', '<summary>']) expect(html).toContain(part);
+  });
+
   it('drops javascript: links', () => {
     expect(renderMarkdown('[x](javascript:alert(1))')).not.toContain('javascript:');
   });

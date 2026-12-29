@@ -1,7 +1,7 @@
-import { stripBOM } from './jsonUtils.js';
+import { checkedJson, layoutJson } from './jsonText.js';
 
 /**
- * Parse and re-serialize JSON text with a configurable indent.
+ * Re-indent JSON text. Numbers, strings and keys stay exactly as written.
  * @param {string} text - raw JSON text (may include a BOM or CRLF newlines)
  * @param {{ indent?: 2 | 4 | 'tab' }} [options]
  * @returns {string} formatted JSON text
@@ -9,8 +9,5 @@ import { stripBOM } from './jsonUtils.js';
  */
 export function formatJson(text, options = {}) {
   const { indent = 2 } = options;
-  const cleaned = stripBOM(text);
-  const parsed = JSON.parse(cleaned);
-  const space = indent === 'tab' ? '\t' : indent;
-  return JSON.stringify(parsed, null, space);
+  return layoutJson(checkedJson(text), indent === 'tab' ? '\t' : ' '.repeat(indent));
 }

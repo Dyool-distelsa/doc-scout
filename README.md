@@ -4,7 +4,7 @@ A lightweight cross-platform (Windows and Linux) desktop JSON toolbox, built to 
 
 ## Release status
 
-See the [Releases page](https://github.com/Dyool-distelsa/json-scout/releases) for published versions and available Windows/Linux installers. The [v0.2.10 notes](docs/releases/v0.2.10.md) describe movable tabs and the split editor, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
+See the [Releases page](https://github.com/Dyool-distelsa/json-scout/releases) for published versions and available Windows/Linux installers. The [v0.2.11 notes](docs/releases/v0.2.11.md) describe safer saving, faster clicks and exact JSON tools, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
 
 ## Quick install
 
@@ -152,7 +152,7 @@ docs/                    User guides (docs/installation.md, docs/azure-key-vault
 
 ## Known limitations
 
-- Very large integers (beyond `Number.MAX_SAFE_INTEGER`) lose precision on format/minify/validate, the same way `JSON.parse`/`JSON.stringify` do natively. This is documented and tested rather than silently "fixed" with a lossless-number rewrite.
+- Format, minify, sort keys and paste keep every number exactly as written. The Tree, Query, Diff and Convert panels still read numbers as JavaScript does, so very large integers (beyond `Number.MAX_SAFE_INTEGER`) are rounded there.
 - The Windows binaries and installers are unsigned. Smart App Control or an enterprise policy may block them ("An Application Control policy has blocked this file"). Stop and obtain an administrator-approved per-app policy path if your organization permits it; do not turn off Smart App Control globally or use an arbitrary bypass. SmartScreen may warn; use **Run anyway** only for the explicitly approved asset.
 - The Explorer context-menu integration is Windows-only. Linux relies on the desktop entry installed by the deb/rpm/AppImage packages.
 - Browsers without Tauri get a degraded fallback (file input / download) instead of native dialogs; the desktop app is the supported target.
