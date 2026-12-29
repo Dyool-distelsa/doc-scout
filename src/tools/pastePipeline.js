@@ -1,6 +1,6 @@
 import { parseDocument } from './parseDocument.js';
 import { repairJson } from './repair.js';
-import { sortKeysDeep } from './sortKeys.js';
+import { sortKeysJson } from './sortKeys.js';
 import { formatJson } from './format.js';
 
 /**
@@ -26,6 +26,7 @@ export function processPastedJson(text, { indent = 2 } = {}) {
   }
 
   const steps = [];
+  let source = original;
   let parsed = parseDocument(original);
 
   if (!parsed.valid) {
@@ -39,11 +40,11 @@ export function processPastedJson(text, { indent = 2 } = {}) {
     if (!parsed.valid || parsed.value === null || typeof parsed.value !== 'object') {
       return { ok: false, text: original, error: 'The text is not JSON and could not be repaired.' };
     }
+    source = repairedText;
     steps.push('repaired');
   }
 
-  const sorted = sortKeysDeep(parsed.value);
-  const formatted = formatJson(JSON.stringify(sorted), { indent });
+  const formatted = formatJson(sortKeysJson(source), { indent });
   steps.push('sorted', 'formatted');
   return { ok: true, text: formatted, steps };
 }

@@ -41,8 +41,8 @@ describe('formatJson', () => {
     );
   });
 
-  it('keeps only the last value for duplicate keys, per the JSON spec behavior of JSON.parse', () => {
-    expect(formatJson('{"a":1,"a":2}')).toBe('{\n  "a": 2\n}');
+  it('keeps duplicate keys, so nothing disappears from the document', () => {
+    expect(formatJson('{"a":1,"a":2}')).toBe('{\n  "a": 1,\n  "a": 2\n}');
   });
 
   it('throws a SyntaxError on malformed input', () => {
@@ -53,10 +53,9 @@ describe('formatJson', () => {
     expect(() => formatJson('')).toThrow();
   });
 
-  it('deterministically round-trips large integers even though precision beyond 2^53 is lost (native JSON.parse limitation)', () => {
+  it('keeps integers beyond 2^53 exactly', () => {
     const out = formatJson('{"big":12345678901234567890}');
-    // Not exact to the source text -- documents the known lossy behavior.
-    expect(out).toBe('{\n  "big": 12345678901234567000\n}');
+    expect(out).toBe('{\n  "big": 12345678901234567890\n}');
   });
 
   it('preserves numeric precision within the safe integer range', () => {

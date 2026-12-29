@@ -59,7 +59,7 @@ import { minifyJson } from './tools/minify.js';
 import { validateJson } from './tools/validate.js';
 import { parseDocument } from './tools/parseDocument.js';
 import { repairJson } from './tools/repair.js';
-import { sortKeysDeep } from './tools/sortKeys.js';
+import { sortKeysJson } from './tools/sortKeys.js';
 import { processPastedJson } from './tools/pastePipeline.js';
 import { escapeString, unescapeString } from './tools/escape.js';
 import { utf8ByteLength, formatBytes, computeMinifySaving, computeFormatGrowth } from './tools/jsonUtils.js';
@@ -832,11 +832,7 @@ const handlers = {
     }),
   sortKeys: () =>
     withToastOnError(() => {
-      const parsed = JSON.parse(editor.getContent());
-      const sorted = sortKeysDeep(parsed);
-      setEditorContentAndFlush(
-        JSON.stringify(sorted, null, state.indent === 'tab' ? '\t' : state.indent)
-      );
+      setEditorContentAndFlush(formatJson(sortKeysJson(editor.getContent()), { indent: state.indent }));
       flashPrimaryEditor();
     }),
   escape: () =>
