@@ -127,4 +127,17 @@ describe('editor groups', () => {
     expect(docs.tabs().filter(t => t.id === only)).toHaveLength(1);
     docs.moveTab('missing', 1); expect(docs.tabs()).toHaveLength(3);
   });
+
+  it('does not re-announce the document when its group already has focus', () => {
+    const { docs, onActiveChange } = setup();
+    docs.newUntitled('one');
+    onActiveChange.mockClear();
+    docs.focusGroup(0);
+    docs.focusGroup(0);
+    expect(onActiveChange).not.toHaveBeenCalled();
+    docs.split();
+    onActiveChange.mockClear();
+    docs.focusGroup(0);
+    expect(onActiveChange).toHaveBeenCalledTimes(1);
+  });
 });

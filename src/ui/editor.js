@@ -275,6 +275,8 @@ export function createEditor(parent, options = {}) {
      * @param {import('./docKind.js').DocKind} kind
      */
     setKind: (kind) => {
+      // Reconfiguring re-parses the whole document, so not for the same kind.
+      if (view.state.facet(docKind) === kind) return;
       view.dispatch({ effects: languageCompartment.reconfigure(languageFor(kind)) });
     },
     /** The shown document's whole state, to stash while another is shown. */

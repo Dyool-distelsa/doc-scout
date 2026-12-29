@@ -39,6 +39,10 @@ function buildNode(value, key, segments) {
     // can inspect `node.children` one level at a time, only paying for
     // grandchildren once a node is actually expanded.
     let cachedChildren = null;
+    // Known without building them; not enumerable, as it only repeats `children`.
+    Object.defineProperty(node, 'childCount', {
+      value: type === 'object' ? Object.keys(value).length : value.length,
+    });
     Object.defineProperty(node, 'children', {
       enumerable: true,
       configurable: true,

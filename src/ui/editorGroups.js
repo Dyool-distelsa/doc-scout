@@ -30,6 +30,9 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
   const owner = (id) => groups.findIndex((group) => group.tabs().some((tab) => tab.id === id));
   function focusGroup(index) {
     if (index !== 0 && (!split || index !== 1)) return;
+    // Every click in an editor lands here: announcing the same document again
+    // would re-parse it and redraw every panel.
+    if (index === focused) return;
     focused = index;
     onActiveChange?.(current().active());
   }
