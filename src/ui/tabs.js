@@ -1,4 +1,4 @@
-import { isSupportedPath, kindForPath } from './docKind.js';
+import { isSupportedPath, kindForFile, kindForPath } from './docKind.js';
 
 /**
  * Open documents (editor tabs). Pure: every function returns a new state and
@@ -93,15 +93,16 @@ export function addUntitled(state, id, { dirty = false, activate = true, atEnd =
  * @param {TabsState} state
  * @param {string} id used only when a new tab is needed
  * @param {string} path
- * @param {{ fromVault?: boolean, vaultName?: string }} [options]
+ * @param {{ fromVault?: boolean, vaultName?: string, contents?: string }} [options]
+ *   `contents` tells the kind of a file whose extension does not
  * @returns {{ state: TabsState, tab: Tab, existed: boolean }}
  */
-export function openFileTab(state, id, path, { fromVault = false, vaultName, disk } = {}) {
+export function openFileTab(state, id, path, { fromVault = false, vaultName, disk, contents = '' } = {}) {
   const existing = findTabByPath(state, path);
   if (existing) {
     return { state: { ...state, activeId: existing.id }, tab: existing, existed: true };
   }
-  const tab = { id, path, title: baseName(path), dirty: false, fromVault, kind: kindForPath(path),
+  const tab = { id, path, title: baseName(path), dirty: false, fromVault, kind: kindForFile(path, contents),
     ...(disk ? { disk } : {}),
     ...(fromVault && vaultName ? { vaultName } : {}),
   };

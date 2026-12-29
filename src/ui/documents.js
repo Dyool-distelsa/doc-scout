@@ -13,7 +13,7 @@ import {
   cycle,
   reorderTab,
 } from './tabs.js';
-import { guessKind, kindForPath } from './docKind.js';
+import { guessKind, isSupportedPath, kindForPath } from './docKind.js';
 
 /** Quiet time after the last keystroke before an Untitled draft is written. */
 export const DRAFT_DELAY_MS = 500;
@@ -97,7 +97,7 @@ export function createDocuments({
   function show(id) {
     const previous = state.activeId;
     const tab = findTab(state, id);
-    if (previous !== id && tab?.path) {
+    if (previous !== id && isSupportedPath(tab?.path)) {
       state = updateTab(state, id, { kind: kindForPath(tab.path) });
     }
     if (id === compareId && previous !== null) {
@@ -244,9 +244,9 @@ export function createDocuments({
    */
   function openFile(path, contents, { fromVault = false, vaultName, replace = false, compare = false, disk } = {}) {
     const before = activeTab(state);
-    const opened = openFileTab(state, newId(), path, { fromVault, vaultName, disk });
-    const kind = opened.existed ? opened.tab.kind : kindForPath(path);
+    const opened = openFileTab(state, newId(), path, { fromVault, vaultName, disk, contents });
     const { tab, existed } = opened;
+    const { kind } = tab;
     if (compare) {
       if (tab.id === state.activeId) return false;
       if (!existed) {
@@ -470,7 +470,8 @@ export function createDocuments({
       if (!state.tabs.some((t) => moved(t.path))) return;
       for (const tab of state.tabs.filter((t) => moved(t.path))) {
         const path = to + tab.path.slice(from.length);
-        state = updateTab(state, tab.id, { path, title: baseName(path), kind: kindForPath(path) });
+        state = updateTab(state, tab.id, { path, title: baseName(path),
+          kind: isSupportedPath(path) ? kindForPath(path) : tab.kind });
       }
       render();
       onActiveChange(activeTab(state));

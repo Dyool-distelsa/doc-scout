@@ -113,6 +113,21 @@ describe('documents', () => {
     expect(onActiveChange).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'json' }));
   });
 
+  it('reads a file with another extension by its contents, and keeps that kind', () => {
+    const { docs } = setup();
+    docs.openFile('C:/x/notes.md.txt', '# Title');
+    const id = docs.active().id;
+    expect(docs.active().kind).toBe('markdown');
+    docs.openFile('C:/x/data.txt', '{"a":1}');
+    expect(docs.active().kind).toBe('json');
+    docs.activate(id);
+    expect(docs.active().kind).toBe('markdown');
+    docs.retarget('C:/x/notes.md.txt', 'C:/x/other.txt');
+    expect(docs.active().kind).toBe('markdown');
+    docs.retarget('C:/x/other.txt', 'C:/x/other.json');
+    expect(docs.active().kind).toBe('json');
+  });
+
   it('keeps each tab’s text when switching', () => {
     const { docs, editor } = setup();
     const first = docs.newUntitled();

@@ -4,6 +4,7 @@ import {
   dialogFilters,
   guessKind,
   isSupportedPath,
+  kindForFile,
   kindForPath,
   resolveMarkdownView,
 } from './docKind.js';
@@ -35,13 +36,40 @@ describe('guessKind', () => {
     expect(guessKind('')).toBe('json');
     expect(guessKind('  {"a": 1}')).toBe('json');
     expect(guessKind('[1, 2]')).toBe('json');
-    expect(guessKind('plain words')).toBe('json');
+    for (const text of ['[', '["a"](', '"a"', '"a": 1, "b": 2', '-1.5e3', 'null', '// note\n{"a":1}', 'cb({"a":1})', '{a:1']) {
+      expect(guessKind(text), text).toBe('json');
+    }
+  });
+
+  it('reads any other text as Markdown', () => {
+    for (const text of [
+      'plain words',
+      '[![CI](a.svg)](b)\n\ntext',
+      '[docs](https://x.y) first',
+      '[ref]: https://x.y',
+      '"Quoted" words',
+      '<p align="center">x</p>',
+      '| a | b |\n|---|---|',
+      '---\ntitle: x\n---\ntext',
+      '2026 was fine',
+    ]) {
+      expect(guessKind(text), text).toBe('markdown');
+    }
   });
 
   it('spots Markdown block syntax', () => {
     expect(guessKind('# Title\n\nBody')).toBe('markdown');
     expect(guessKind('Intro\n\n- one\n- two')).toBe('markdown');
     expect(guessKind('```js\nx\n```')).toBe('markdown');
+  });
+});
+
+describe('kindForFile', () => {
+  it('trusts a known extension and reads the contents otherwise', () => {
+    expect(kindForFile('a.json', '# Title')).toBe('json');
+    expect(kindForFile('a.md', '{"a":1}')).toBe('markdown');
+    expect(kindForFile('notes.md.txt', '# Title')).toBe('markdown');
+    expect(kindForFile('data.txt', '{"a":1}')).toBe('json');
   });
 });
 

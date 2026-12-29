@@ -35,16 +35,39 @@ export function isSupportedPath(path) {
 }
 
 /**
+ * The kind of a file being opened: its extension decides when it is one the
+ * app knows, its contents otherwise (`notes.md.txt`, a file with no extension).
+ * @param {string} path
+ * @param {string} contents
+ * @returns {DocKind}
+ */
+export function kindForFile(path, contents) {
+  return isSupportedPath(path) ? kindForPath(path) : guessKind(contents);
+}
+
+/** How JSON, or the broken JSON the repair step accepts, can start. */
+const JSON_STARTS = [
+  /^\{/,
+  // An array, but not a Markdown link, image link or reference.
+  /^\[(?!!\[|[^\]\n"{}]*\][([:])/,
+  // A string that is a key, an item or the whole text; not a quotation.
+  /^"(?:[^"\\\n]|\\.)*"\s*(?:[:,]|$)/,
+  /^(?:-?\d[\d.eE+-]*|true|false|null)\s*$/,
+  /^\/[/*]/,
+  // JSONP and Mongo shell values: `cb({`, `ObjectId("`.
+  /^[\w$.]+\s*\(\s*[[{"]/,
+];
+
+/**
  * A best guess at the kind of text with no file name (a restored draft, a
- * dropped or pasted document). JSON wins whenever the text could be JSON.
+ * dropped or pasted document). Text that does not start like JSON is Markdown,
+ * which plain text also is.
  * @param {string} text
  * @returns {DocKind}
  */
 export function guessKind(text) {
   const trimmed = String(text ?? '').trimStart();
-  if (trimmed === '' || /^[[{"]/.test(trimmed)) return 'json';
-  // A heading, list, quote or fence at the start of a line.
-  return /^(#{1,6}\s|[-*+]\s|>\s|```|\d+\.\s)/m.test(trimmed) ? 'markdown' : 'json';
+  return trimmed === '' || JSON_STARTS.some((start) => start.test(trimmed)) ? 'json' : 'markdown';
 }
 
 /** Short label of a kind for the toolbar and status bar. */

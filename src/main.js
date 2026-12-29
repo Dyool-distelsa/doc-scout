@@ -73,6 +73,7 @@ import {
   defaultFileName,
   dialogFilters,
   guessKind,
+  kindForFile,
   kindForPath,
   kindLabel,
   resolveMarkdownView,
@@ -645,10 +646,10 @@ const debouncedRefreshSecondaryPanels = debounce(
  * @returns {string | null}
  */
 function handlePaste(text) {
-  // Pasting a whole Markdown document into an empty Untitled JSON tab: switch
-  // the tab to Markdown rather than reporting it as broken JSON.
+  // Pasting a whole Markdown document into an Untitled JSON tab: switch the
+  // tab to Markdown rather than reporting it as broken JSON.
   const active = docs.active();
-  if (active?.path === null && editor.getContent() === '' && guessKind(text) === 'markdown') {
+  if (active?.path === null && guessKind(text) === 'markdown') {
     docs.setActiveKind('markdown');
     return null;
   }
@@ -989,7 +990,8 @@ function openFileFallback({ compare = false } = {}) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      docs.newUntitled(String(reader.result ?? ''), { compare, kind: kindForPath(file.name) });
+      const text = String(reader.result ?? '');
+      docs.newUntitled(text, { compare, kind: kindForFile(file.name, text) });
       toast.dismissToastsByVariant('error');
     };
     reader.readAsText(file);
@@ -1231,7 +1233,7 @@ initDragAndDrop(dropzoneOverlay, (path, contents, name) => {
   if (path) {
     loadFileFromDisk(path);
   } else if (contents !== null) {
-    docs.newUntitled(contents, name ? { kind: kindForPath(name) } : {});
+    docs.newUntitled(contents, name ? { kind: kindForFile(name, contents) } : {});
     toast.dismissToastsByVariant('error');
   }
 });
