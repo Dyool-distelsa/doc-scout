@@ -48,7 +48,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 Windows only. The main entry points are:
 
 - **Open with JSON Scout** on a `.json` file loads it on startup (CLI argv).
-- **Right-click a `.json` file → "Open in JSON Scout"**.
+- **Right-click a `.json`, `.md` or `.markdown` file → "Open in JSON Scout"**.
 - **Right-click a folder background → "JSON Scout here"** — scans the folder (and its subfolders) for `*.json` files and shows them as a tree in the Files panel.
 - **Right-click a folder → "JSON Scout here"**.
 
@@ -61,6 +61,8 @@ All of this is registered under `HKEY_CURRENT_USER` only — installing it never
 # Remove
 ./scripts/uninstall-context-menu.ps1
 ```
+
+Once installed, the entries follow the installed app: on startup it adds the ones an earlier version lacked and repoints any that launch another copy. Development builds leave them alone.
 
 A second click of any "Open in JSON Scout" / "JSON Scout here" entry reuses the already-running window instead of spawning a new process (via `tauri-plugin-single-instance`).
 

@@ -2,12 +2,15 @@
 /// manages. Kept separate from any registry I/O so the key paths can be
 /// unit tested without touching the real Windows registry.
 pub mod key_paths {
-    pub fn json_file_shell() -> String {
-        r"Software\Classes\SystemFileAssociations\.json\shell\JSONScout".to_string()
+    /// Extensions that get an "Open in JSON Scout" entry.
+    pub const FILE_EXTENSIONS: [&str; 3] = [".json", ".md", ".markdown"];
+
+    pub fn file_shell(extension: &str) -> String {
+        format!(r"Software\Classes\SystemFileAssociations\{}\shell\JSONScout", extension)
     }
 
-    pub fn json_file_command() -> String {
-        format!(r"{}\command", json_file_shell())
+    pub fn file_command(extension: &str) -> String {
+        format!(r"{}\command", file_shell(extension))
     }
 
     pub fn dir_background_shell() -> String {
@@ -26,9 +29,11 @@ pub mod key_paths {
         format!(r"{}\command", dir_shell())
     }
 
-    /// The three top-level `shell\JSONScout` keys this app installs.
-    pub fn all_shell_roots() -> [String; 3] {
-        [json_file_shell(), dir_background_shell(), dir_shell()]
+    /// Every top-level `shell\JSONScout` key this app installs.
+    pub fn all_shell_roots() -> Vec<String> {
+        let mut roots: Vec<String> = FILE_EXTENSIONS.iter().map(|ext| file_shell(ext)).collect();
+        roots.extend([dir_background_shell(), dir_shell()]);
+        roots
     }
 }
 
@@ -39,9 +44,19 @@ fn quoted_exe_command(exe_path: &str, arg_placeholder: &str) -> String {
     format!("\"{}\" \"{}\"", exe_path, arg_placeholder)
 }
 
+/// Whether `exe_path` is a cargo build output (`target\...\debug` or
+/// `target\...\release`) rather than an installed copy of the app.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn is_build_output(exe_path: &str) -> bool {
+    let mut folders: Vec<String> = exe_path.split(['\\', '/']).map(str::to_lowercase).collect();
+    folders.pop();
+    matches!(folders.last().map(String::as_str), Some("debug" | "release"))
+        && folders.iter().any(|folder| folder == "target")
+}
+
 #[cfg(windows)]
 mod registry {
-    use super::{key_paths, quoted_exe_command};
+    use super::{is_build_output, key_paths, quoted_exe_command};
     use winreg::enums::*;
     use winreg::RegKey;
 
@@ -52,14 +67,13 @@ mod registry {
     }
 
     fn install_entry(
+        hkcu: &RegKey,
+        exe: &str,
         shell_key: &str,
         command_key: &str,
         label: &str,
         arg_placeholder: &str,
     ) -> Result<(), String> {
-        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
-        let exe = exe_path()?;
-
         let (shell, _) = hkcu
             .create_subkey(shell_key)
             .map_err(|e| format!("Failed to create key '{}': {}", shell_key, e))?;
@@ -67,13 +81,13 @@ mod registry {
             .set_value("MUIVerb", &label)
             .map_err(|e| e.to_string())?;
         shell
-            .set_value("Icon", &exe)
+            .set_value("Icon", &exe.to_string())
             .map_err(|e| e.to_string())?;
 
         let (command, _) = hkcu
             .create_subkey(command_key)
             .map_err(|e| format!("Failed to create key '{}': {}", command_key, e))?;
-        let command_value = quoted_exe_command(&exe, arg_placeholder);
+        let command_value = quoted_exe_command(exe, arg_placeholder);
         command
             .set_value("", &command_value)
             .map_err(|e| e.to_string())?;
@@ -90,23 +104,33 @@ mod registry {
         }
     }
 
-    fn entry_exists(shell_key: &str) -> bool {
-        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    fn entry_exists(hkcu: &RegKey, shell_key: &str) -> bool {
         hkcu.open_subkey(shell_key).is_ok()
     }
 
     pub fn install() -> Result<(), String> {
-        // "Open in JSON Scout" on a right-clicked .json file: %1 expands
-        // to the clicked file's full path.
-        install_entry(
-            &key_paths::json_file_shell(),
-            &key_paths::json_file_command(),
-            "Open in JSON Scout",
-            "%1",
-        )?;
+        install_in(&RegKey::predef(HKEY_CURRENT_USER), &exe_path()?)
+    }
+
+    /// `hkcu` is the key the entries go under, so tests can use a scratch one.
+    fn install_in(hkcu: &RegKey, exe: &str) -> Result<(), String> {
+        // "Open in JSON Scout" on a right-clicked JSON or Markdown file: %1
+        // expands to the clicked file's full path.
+        for extension in key_paths::FILE_EXTENSIONS {
+            install_entry(
+                hkcu,
+                exe,
+                &key_paths::file_shell(extension),
+                &key_paths::file_command(extension),
+                "Open in JSON Scout",
+                "%1",
+            )?;
+        }
         // "JSON Scout here" on a folder background: %V expands to the
         // full path of the folder being viewed.
         install_entry(
+            hkcu,
+            exe,
             &key_paths::dir_background_shell(),
             &key_paths::dir_background_command(),
             "JSON Scout here",
@@ -115,6 +139,8 @@ mod registry {
         // "JSON Scout here" on a right-clicked folder: %1 expands to the
         // full path of the clicked folder.
         install_entry(
+            hkcu,
+            exe,
             &key_paths::dir_shell(),
             &key_paths::dir_command(),
             "JSON Scout here",
@@ -131,7 +157,98 @@ mod registry {
     }
 
     pub fn is_installed() -> bool {
-        key_paths::all_shell_roots().iter().all(|root| entry_exists(root))
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        key_paths::all_shell_roots().iter().all(|root| entry_exists(&hkcu, root))
+    }
+
+    /// Bring entries written by an earlier version, or by another copy of the
+    /// app, up to date. Does nothing unless the user installed them, and a
+    /// development build never takes them over.
+    pub fn refresh() -> Result<(), String> {
+        refresh_in(&RegKey::predef(HKEY_CURRENT_USER), &exe_path()?)
+    }
+
+    fn refresh_in(hkcu: &RegKey, exe: &str) -> Result<(), String> {
+        if is_build_output(exe) || !entry_exists(hkcu, &key_paths::file_shell(".json")) {
+            return Ok(());
+        }
+        let ours = format!("\"{}\" ", exe).to_lowercase();
+        let current = key_paths::all_shell_roots().iter().all(|root| {
+            hkcu.open_subkey(format!(r"{}\command", root))
+                .and_then(|key| key.get_value::<String, _>(""))
+                .is_ok_and(|command| command.to_lowercase().starts_with(&ours))
+        });
+        if current {
+            Ok(())
+        } else {
+            install_in(hkcu, exe)
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        const INSTALLED: &str = r"C:\Apps\JSON Scout\json-scout.exe";
+        const OLD_BUILD: &str = r"C:\src\target\release\json-scout.exe";
+
+        /// Run `check` on an empty scratch key, removed afterwards.
+        fn with_scratch(name: &str, check: impl FnOnce(&RegKey) + std::panic::UnwindSafe) {
+            let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+            let path = format!(r"Software\JSONScoutTests\{}-{}", name, std::process::id());
+            let (scratch, _) = hkcu.create_subkey(&path).unwrap();
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| check(&scratch)));
+            hkcu.delete_subkey_all(&path).unwrap();
+            // Only goes once the last test using it is done.
+            let _ = hkcu.delete_subkey(r"Software\JSONScoutTests");
+            if let Err(panic) = result {
+                std::panic::resume_unwind(panic);
+            }
+        }
+
+        fn command(root: &RegKey, shell_key: &str) -> Option<String> {
+            root.open_subkey(format!(r"{}\command", shell_key)).ok()?.get_value("").ok()
+        }
+
+        #[test]
+        fn refresh_adds_markdown_and_repoints_entries_of_another_copy() {
+            with_scratch("refresh", |root| {
+                // What an earlier version left: no Markdown, another executable.
+                install_in(root, OLD_BUILD).unwrap();
+                for extension in [".md", ".markdown"] {
+                    root.delete_subkey_all(key_paths::file_shell(extension)).unwrap();
+                }
+                refresh_in(root, INSTALLED).unwrap();
+                for extension in key_paths::FILE_EXTENSIONS {
+                    assert_eq!(
+                        command(root, &key_paths::file_shell(extension)),
+                        Some(format!("\"{}\" \"%1\"", INSTALLED))
+                    );
+                }
+                assert_eq!(
+                    command(root, &key_paths::dir_background_shell()),
+                    Some(format!("\"{}\" \"%V\"", INSTALLED))
+                );
+            });
+        }
+
+        #[test]
+        fn refresh_respects_a_menu_that_was_never_installed() {
+            with_scratch("absent", |root| {
+                refresh_in(root, INSTALLED).unwrap();
+                assert!(key_paths::all_shell_roots().iter().all(|key| !entry_exists(root, key)));
+            });
+        }
+
+        #[test]
+        fn refresh_from_a_development_build_changes_nothing() {
+            with_scratch("dev", |root| {
+                install_in(root, INSTALLED).unwrap();
+                refresh_in(root, OLD_BUILD).unwrap();
+                let json = command(root, &key_paths::file_shell(".json")).unwrap();
+                assert!(json.contains(INSTALLED));
+            });
+        }
     }
 }
 
@@ -148,21 +265,32 @@ mod registry {
     pub fn is_installed() -> bool {
         false
     }
+
+    pub fn refresh() -> Result<(), String> {
+        Ok(())
+    }
 }
 
-/// Install the three HKCU context-menu entries (no admin rights needed).
+/// Update already installed context-menu entries at startup (see `refresh`).
+pub fn refresh_context_menu() {
+    if let Err(e) = registry::refresh() {
+        eprintln!("Could not update the context-menu entries: {}", e);
+    }
+}
+
+/// Install the HKCU context-menu entries (no admin rights needed).
 #[tauri::command]
 pub fn install_context_menu() -> Result<(), String> {
     registry::install()
 }
 
-/// Remove the three HKCU context-menu entries, if present.
+/// Remove the HKCU context-menu entries, if present.
 #[tauri::command]
 pub fn uninstall_context_menu() -> Result<(), String> {
     registry::uninstall()
 }
 
-/// Whether all three context-menu entries are currently installed.
+/// Whether all context-menu entries are currently installed.
 #[tauri::command]
 pub fn is_context_menu_installed() -> bool {
     registry::is_installed()
@@ -173,17 +301,24 @@ mod tests {
     use super::key_paths;
 
     #[test]
-    fn json_file_shell_key_lives_under_system_file_associations_for_dot_json() {
+    fn file_shell_keys_live_under_system_file_associations_for_json_and_markdown() {
+        let keys = key_paths::FILE_EXTENSIONS.map(key_paths::file_shell);
         assert_eq!(
-            key_paths::json_file_shell(),
-            r"Software\Classes\SystemFileAssociations\.json\shell\JSONScout"
+            keys,
+            [
+                r"Software\Classes\SystemFileAssociations\.json\shell\JSONScout",
+                r"Software\Classes\SystemFileAssociations\.md\shell\JSONScout",
+                r"Software\Classes\SystemFileAssociations\.markdown\shell\JSONScout",
+            ]
         );
+        let roots = key_paths::all_shell_roots();
+        assert!(keys.iter().all(|key| roots.contains(key)));
     }
 
     #[test]
-    fn json_file_command_key_is_nested_under_the_shell_key() {
+    fn file_command_key_is_nested_under_the_shell_key() {
         assert_eq!(
-            key_paths::json_file_command(),
+            key_paths::file_command(".json"),
             r"Software\Classes\SystemFileAssociations\.json\shell\JSONScout\command"
         );
     }
@@ -221,11 +356,19 @@ mod tests {
     }
 
     #[test]
-    fn all_shell_roots_returns_three_distinct_keys() {
+    fn all_shell_roots_returns_distinct_keys() {
         let roots = key_paths::all_shell_roots();
-        assert_eq!(roots.len(), 3);
+        assert_eq!(roots.len(), 5);
         let unique: std::collections::HashSet<_> = roots.iter().collect();
-        assert_eq!(unique.len(), 3);
+        assert_eq!(unique.len(), 5);
+    }
+
+    #[test]
+    fn only_cargo_outputs_count_as_development_builds() {
+        assert!(super::is_build_output(r"C:\src\json-scout\src-tauri\target\release\json-scout.exe"));
+        assert!(super::is_build_output(r"C:\src\target\x86_64-pc-windows-msvc\debug\json-scout.exe"));
+        assert!(!super::is_build_output(r"C:\Users\me\AppData\Local\JSON Scout\json-scout.exe"));
+        assert!(!super::is_build_output(r"D:\target\JSON Scout\json-scout.exe"));
     }
 
     #[test]

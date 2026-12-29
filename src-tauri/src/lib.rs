@@ -59,6 +59,7 @@ pub fn run() {
         // Startup cleanup also covers a crash, which skips the exit hook above.
         .setup(|app| {
             vault::commands::cleanup_workspace(app.handle());
+            shell_integration::refresh_context_menu();
             Ok(())
         })
         .manage(StartupState(Mutex::new(initial_payload)))

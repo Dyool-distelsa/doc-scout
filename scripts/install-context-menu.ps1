@@ -7,9 +7,9 @@
 .DESCRIPTION
     This is a standalone fallback for the in-app "Install context menu"
     toggle (Settings panel), useful for scripted installs or when the
-    app itself cannot be launched yet. It adds three entries:
+    app itself cannot be launched yet. It adds these entries:
 
-      1. Right-click a .json file       -> "Open in JSON Scout"
+      1. Right-click a .json, .md or .markdown file -> "Open in JSON Scout"
       2. Right-click a folder background -> "JSON Scout here"
       3. Right-click a folder            -> "JSON Scout here"
 
@@ -56,8 +56,10 @@ function Install-ShellEntry {
     Write-Host "Installed: HKCU\$ShellKeyPath"
 }
 
-Install-ShellEntry -ShellKeyPath 'Software\Classes\SystemFileAssociations\.json\shell\JSONScout' `
-    -Label 'Open in JSON Scout' -ArgPlaceholder '%1'
+foreach ($extension in '.json', '.md', '.markdown') {
+    Install-ShellEntry -ShellKeyPath "Software\Classes\SystemFileAssociations\$extension\shell\JSONScout" `
+        -Label 'Open in JSON Scout' -ArgPlaceholder '%1'
+}
 
 Install-ShellEntry -ShellKeyPath 'Software\Classes\Directory\Background\shell\JSONScout' `
     -Label 'JSON Scout here' -ArgPlaceholder '%V'
