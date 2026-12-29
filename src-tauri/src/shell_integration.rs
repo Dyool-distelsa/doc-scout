@@ -304,6 +304,15 @@ mod tests {
     use super::key_paths;
 
     #[test]
+    fn the_uninstaller_removes_every_entry() {
+        let hooks = include_str!("../installer-hooks.nsh");
+        for root in key_paths::all_shell_roots() {
+            let key = root.strip_prefix(r"Software\Classes\").unwrap();
+            assert!(hooks.contains(&format!("RemoveExplorerEntry \"{key}\"")), "{key}");
+        }
+    }
+
+    #[test]
     fn file_shell_keys_live_under_system_file_associations_for_each_extension() {
         let keys = key_paths::FILE_EXTENSIONS.map(key_paths::file_shell);
         assert_eq!(

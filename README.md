@@ -2,7 +2,7 @@
 
 A lightweight cross-platform (Windows and Linux) desktop editor for the files you use every day: JSON, Markdown, YAML, `.env` and plain text. Its JSON tools replace "paste your JSON into a website" with a fast native app. On Windows it also integrates with the Explorer right-click menu.
 
-Doc Scout was called JSON Scout up to v0.2.11. It keeps using the same settings, drafts and app-data folder (`com.dyool.json-scout`), but installs as a separate program: push any Vault edits, **uninstall JSON Scout first**, then install Doc Scout.
+Doc Scout was called JSON Scout up to v0.2.11. It keeps using the same settings, drafts and app-data folder (`com.dyool.json-scout`), but installs as a separate program: push any Vault edits, **uninstall JSON Scout first** (leave "Delete the application data" unticked, or your drafts and settings go with it), then install Doc Scout.
 
 ## Release status
 
