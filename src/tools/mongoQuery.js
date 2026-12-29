@@ -403,38 +403,57 @@ function sortDocs(docs, sort) {
 function project(doc, projection) {
   if (!isPlainObject(doc)) return doc;
   const entries = Object.entries(projection);
-  const including = entries.some(([key, on]) => on && key !== '_id');
+  const including = entries.every(([, on]) => on) || entries.some(([key, on]) => on && key !== '_id');
   if (including) {
-    const out = {};
-    if (projection._id !== 0 && projection._id !== false && '_id' in doc) out._id = doc._id;
-    for (const [path, on] of entries) {
-      if (!on || path === '_id') continue;
-      const [value] = valuesAt(doc, path);
-      if (value !== undefined) setPath(out, path, value);
-    }
-    return out;
+    const keepId = projection._id === undefined || projection._id;
+    const id = keepId && '_id' in doc ? { _id: doc._id } : {};
+    const wanted = pathTree(entries.filter(([path, on]) => on && path !== '_id').map(([path]) => path));
+    return { ...id, ...pick(doc, wanted) };
   }
   const out = structuredClone(doc);
-  for (const [path] of entries) deletePath(out, path);
+  for (const [path, on] of entries) if (!on) deletePath(out, path.split('.'));
   return out;
 }
 
-function setPath(target, path, value) {
-  const parts = path.split('.');
-  let node = target;
-  for (const part of parts.slice(0, -1)) {
-    if (!isPlainObject(node[part])) node[part] = {};
-    node = node[part];
+/** Paths as nested names; `true` stands for everything below. */
+function pathTree(paths) {
+  const tree = Object.create(null);
+  for (const path of paths) {
+    const parts = path.split('.');
+    const last = parts.pop();
+    let node = tree;
+    for (const part of parts) {
+      if (node === true) break;
+      node[part] ??= Object.create(null);
+      node = node[part];
+    }
+    if (node !== true) node[last] = true;
   }
-  node[parts[parts.length - 1]] = value;
+  return tree;
 }
 
-function deletePath(target, path) {
-  const parts = path.split('.');
-  let node = target;
-  for (const part of parts.slice(0, -1)) {
-    if (!isPlainObject(node?.[part])) return;
-    node = node[part];
+/** The part of `value` that `tree` names, in every element of a list. */
+function pick(value, tree) {
+  if (tree === true) return value;
+  const names = Object.keys(tree);
+  if (Array.isArray(value)) {
+    const indexes = names.every((name) => /^\d+$/.test(name));
+    if (indexes) return names.filter((name) => name in value).map((name) => pick(value[name], tree[name]));
+    return value.map((item) => pick(item, tree)).filter((item) => item !== undefined);
   }
-  delete node[parts[parts.length - 1]];
+  if (!isPlainObject(value)) return undefined;
+  const out = {};
+  for (const name of names) {
+    const picked = Object.hasOwn(value, name) ? pick(value[name], tree[name]) : undefined;
+    if (picked !== undefined) out[name] = picked;
+  }
+  return out;
+}
+
+/** Remove a path, in every element of the lists on the way. */
+function deletePath(node, [part, ...rest]) {
+  if (Array.isArray(node)) for (const item of node) deletePath(item, [part, ...rest]);
+  else if (!isPlainObject(node)) return;
+  else if (rest.length === 0) delete node[part];
+  else deletePath(node[part], rest);
 }

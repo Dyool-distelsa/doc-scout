@@ -649,9 +649,8 @@ function refreshDerivedPanels(parseResult) {
   rightPanel.renderTree(text, resolvedParse);
   rightPanel.renderStats(text, resolvedParse);
   renderValueTools();
-  if (state.diffMode && secondaryEditor) {
-    rightPanel.renderDiff(text, secondaryEditor.getContent());
-  }
+  if (state.diffMode && secondaryEditor) rightPanel.renderDiff(text, secondaryEditor.getContent());
+  else rightPanel.clearTextDiff();
 }
 
 /**
@@ -827,7 +826,7 @@ function goToHeading(line, index) {
 
 // Links in the preview must not navigate the app window: web links open in
 // the browser, `#links` scroll to their heading and relative files are ignored.
-markdownPreview.addEventListener('click', async (event) => {
+const followPreviewLink = async (event) => {
   const link = event.target.closest?.('a[href]');
   if (!link) return;
   event.preventDefault();
@@ -846,6 +845,11 @@ markdownPreview.addEventListener('click', async (event) => {
     if (await copyText(href)) toast.showToast(t('Link copied: {0}', href), 'info');
     else toast.showToast(t('Could not open {0}', href), 'error');
   }
+};
+markdownPreview.addEventListener('click', followPreviewLink);
+// The middle button would open a window of the app.
+markdownPreview.addEventListener('auxclick', (event) => {
+  if (event.button === 1) followPreviewLink(event);
 });
 
 // Split view: the preview follows the source as it scrolls.
@@ -898,6 +902,9 @@ function handlePaste(text, { compare = false } = {}) {
   return result.text;
 }
 
+/** The tab the side panels are about. */
+let shownTabId;
+
 /**
  * Another document is shown (or the shown one was renamed by a save):
  * follow it in the title, status bar, sidebar and derived panels.
@@ -909,6 +916,8 @@ function onActiveDocumentChange(tab) {
   editor.setKind(state.kind);
   toolStrip.setMode(state.kind);
   rightPanel.setKind(state.kind);
+  if (tab?.id !== shownTabId) rightPanel.resetResults();
+  shownTabId = tab?.id;
   applyMarkdownView();
   updateFileName(state.currentPath, tab?.title);
   sidebar.setActive(state.currentPath);
@@ -1074,6 +1083,7 @@ function changeLines(change) {
 function applySecretsHidden() {
   for (const each of [primaryEditor, splitEditor, secondaryEditor]) each.setSecretsHidden(state.secretsHidden);
   toolStrip.setSecretsHidden(state.secretsHidden);
+  rightPanel.setSecretsHidden(state.secretsHidden);
 }
 
 const handlers = {

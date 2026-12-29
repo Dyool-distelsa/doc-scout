@@ -27,6 +27,9 @@ export function queryJson(data, expression) {
     throw new Error(t('JSONPath expression must be a non-empty string'));
   }
 
+  // The library refuses a document that is only `null`, `0`, `false` or `""`.
+  if (!data) return /^[$@]$/.test(expression.trim()) ? [{ path: '$', value: data }] : [];
+
   const matches = JSONPath({
     path: normalizeQuery(expression),
     json: data,

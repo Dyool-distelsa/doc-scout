@@ -1,10 +1,13 @@
 import { t } from '../i18n.js';
-import { markdownOutline } from './markdown.js';
+import { frontMatterLines, literalLines, markdownOutline } from './markdown.js';
 
 /** Edits to Markdown text: contents list, tables, links and task boxes. */
 
 const TOC_START = '<!-- toc -->';
 const TOC_END = '<!-- /toc -->';
+
+/** What a link label would read as a mark; an underscore inside a word is not one. */
+const LABEL_MARKS = /[[\]]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu;
 
 /**
  * Anchors GitHub gives to headings, in order; a repeated one gets `-1`, `-2`...
@@ -23,7 +26,7 @@ export function headingAnchors(headings) {
 
 /**
  * Write the list of contents, or refresh the one a previous call wrote. A new
- * one goes below the title. The title itself (a single level 1 heading) and
+ * one goes below the title, or below the front matter. The title itself (a single level 1 heading) and
  * headings below level 4 are left out.
  * @param {string} text
  * @returns {string}
@@ -37,35 +40,25 @@ export function updateContents(text) {
   const listed = headings.map((h, i) => ({ ...h, anchor: anchors[i] })).filter((h) => h.level <= 4 && h.line !== title?.line);
   if (listed.length === 0) throw new Error(t('There are no headings to list yet'));
   const top = Math.min(...listed.map((h) => h.level));
-  const list = listed.map((h) => `${'  '.repeat(h.level - top)}- [${h.text.replace(/[[\]]/g, '\\$&')}](#${h.anchor})`);
+  const list = listed.map((h) => `${'  '.repeat(h.level - top)}- [${h.text.replace(LABEL_MARKS, '\\$&')}](#${h.anchor})`);
   const block = [TOC_START, '', ...list, '', TOC_END].join('\n');
 
   const lines = text.split('\n');
-  const fenced = fencedLines(lines);
+  const fenced = literalLines(lines);
   const from = lines.findIndex((line, i) => !fenced[i] && line.trim() === TOC_START);
   const to = lines.findIndex((line, i) => i > from && !fenced[i] && line.trim() === TOC_END);
   if (from !== -1 && to !== -1) {
     lines.splice(from, to - from + 1, block);
     return lines.join('\n');
   }
-  if (!title) return `${block}\n\n${text}`;
+  const header = frontMatterLines(lines);
+  if (!title && header === 0) return `${block}\n\n${text}`;
   // A title underlined with `===` takes one line more.
-  const after = /^\s{0,3}#/.test(lines[title.line - 1]) ? title.line : title.line + 1;
+  const below = title && (/^\s{0,3}#/.test(lines[title.line - 1]) ? title.line : title.line + 1);
+  const after = below ?? header;
   const rest = lines.slice(after);
   while (rest.length > 0 && rest[0].trim() === '') rest.shift();
   return [...lines.slice(0, after), '', block, '', ...rest].join('\n');
-}
-
-/** For each line, whether it belongs to a fenced code block. */
-function fencedLines(lines) {
-  let fence = null;
-  return lines.map((line) => {
-    const marker = /^\s*(?:>\s*)*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (!marker) return fence !== null;
-    if (fence === null) fence = marker;
-    else if (marker[0] === fence[0] && marker.length >= fence.length) fence = null;
-    return true;
-  });
 }
 
 /** Cells of a table row, split at the pipes that are not escaped. */
@@ -80,7 +73,7 @@ const width = (text) => [...text].length;
 
 /** Aligned table lines. `aligns` holds the delimiter cells, such as `:--:`. */
 function tableLines(rows, aligns) {
-  const widths = aligns.map((_, c) => Math.max(3, ...rows.map((row) => width(row[c] ?? ''))));
+  const widths = aligns.map((_, c) => rows.reduce((most, row) => Math.max(most, width(row[c] ?? '')), 3));
   const write = (row) =>
     `| ${widths
       .map((size, c) => {
@@ -105,7 +98,7 @@ function tableLines(rows, aligns) {
  */
 export function formatTables(text) {
   const lines = text.split('\n');
-  const fenced = fencedLines(lines);
+  const fenced = literalLines(lines);
   const out = [];
   let tables = 0;
   for (let i = 0; i < lines.length; i += 1) {
@@ -118,6 +111,8 @@ export function formatTables(text) {
       continue;
     }
     const aligns = cells(next);
+    // Without it the table would leave the list it is in.
+    const indent = /^ */.exec(lines[i])[0];
     const rows = [cells(lines[i])];
     i += 2;
     while (i < lines.length && !fenced[i] && lines[i].includes('|') && lines[i].trim() !== '') {
@@ -127,8 +122,9 @@ export function formatTables(text) {
     i -= 1;
     tables += 1;
     // A longer row has cells no reader shows; dropping them would lose text.
-    if (rows.some((row) => row.length > aligns.length)) out.push(...lines.slice(i - rows.length, i + 1));
-    else out.push(...tableLines(rows, aligns));
+    const keep = rows.some((row) => row.length > aligns.length);
+    const written = keep ? lines.slice(i - rows.length, i + 1) : tableLines(rows, aligns).map((line) => indent + line);
+    for (const line of written) out.push(line);
   }
   return { text: out.join('\n'), tables };
 }
@@ -166,7 +162,7 @@ const TASK = /^(\s*(?:>\s*)*(?:[-*+]|\d+[.)])\s+\[)([ xX])(?=\]\s)/;
  */
 export function taskBoxes(text) {
   const lines = text.split('\n');
-  const fenced = fencedLines(lines);
+  const fenced = literalLines(lines);
   const boxes = [];
   let start = 0;
   lines.forEach((line, i) => {

@@ -1,4 +1,5 @@
 import YAML from 'yaml';
+import { t } from '../i18n.js';
 import { parseJson, stringifyJson } from './exactJson.js';
 import { stripBOM } from './jsonUtils.js';
 import { yamlValue } from './yamlDocument.js';
@@ -31,11 +32,17 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Two paths can end up with one name: `{ "a.b": 1, "a": { "b": 2 } }`. */
+function put(out, name, value) {
+  if (Object.hasOwn(out, name)) throw new Error(t('Two values would both be called {0}', name));
+  out[name] = value;
+}
+
 function flattenValue(value, prefix, out, separator) {
   if (isPlainObject(value)) {
     const keys = Object.keys(value);
     if (keys.length === 0) {
-      if (prefix !== '') out[prefix] = '';
+      if (prefix !== '') put(out, prefix, '');
       return;
     }
     for (const key of keys) {
@@ -45,7 +52,7 @@ function flattenValue(value, prefix, out, separator) {
   }
   if (Array.isArray(value)) {
     if (value.length === 0) {
-      if (prefix !== '') out[prefix] = '';
+      if (prefix !== '') put(out, prefix, '');
       return;
     }
     value.forEach((item, index) => {
@@ -53,7 +60,7 @@ function flattenValue(value, prefix, out, separator) {
     });
     return;
   }
-  out[prefix] = value;
+  put(out, prefix, value);
 }
 
 /**

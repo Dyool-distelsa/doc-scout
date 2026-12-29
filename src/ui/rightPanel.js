@@ -29,7 +29,14 @@ import { el } from './dom.js';
 import { createHelpButton } from './toolStrip.js';
 import { panelTool } from './toolCatalog.js';
 import { debounce } from './debounce.js';
+import { MASK } from './vaultPush.js';
 import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
+
+/** Most differences drawn; a change in every row of a large document would freeze the panel. */
+const MAX_DIFF_ROWS = 1000;
+
+/** The JSON of a `.env` with its values covered. */
+const maskJson = (text) => JSON.stringify(JSON.parse(text), (key, value) => (key === '' ? value : MASK), 2);
 
 /**
  * Wire up the right-hand tabbed panel: Tree / Query / Diff / Convert / Stats
@@ -123,12 +130,18 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     // Input of the previous document; the caller renders the new one next.
     pendingStats = null;
     pendingTree = null;
-    resetConvert();
+    resetResults();
     const applies = (t) => (t.dataset.kinds ?? 'json').split(' ').includes(kind);
     for (const tab of tabs) tab.hidden = !applies(tab);
     const preferred = tabs.find((t) => t.dataset.tab === lastTabByKind[kind] && applies(t));
     const next = preferred ?? (active && applies(active) ? active : tabs.find(applies));
     if (next) selectTab(next);
+  }
+
+  /** Another document is shown: results of the previous one must not pass for its own. */
+  function resetResults() {
+    resetQuery();
+    resetConvert();
   }
 
   /** Open the panel `name`, ready to type in when it has a field. */
@@ -406,6 +419,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
   }
 
   let queryPanelBuilt = false;
+  /** Clears the result, not the query. */
+  let resetQuery = () => {};
   /** @param {() => string} getText @param {(text: string) => *} [parse] reads the document's kind */
   function renderQuery(getText, parse = parseJson) {
     const panel = panels.query;
@@ -460,10 +475,17 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       panel.appendChild(summary);
       panel.appendChild(results);
       queryPanelBuilt = true;
+      resetQuery = () => {
+        summary.textContent = '';
+        results.textContent = '';
+      };
     }
   }
 
   let convertPanelBuilt = false;
+  let secretsHidden = false;
+  /** Draws the result again. */
+  let drawConvert = () => {};
   /** Clears the result and shows the conversions of the current kind. */
   let resetConvert = () => {};
   function renderConvert(getText) {
@@ -495,10 +517,14 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       btn.addEventListener('click', run);
       resultActions.appendChild(btn);
     }
+    drawConvert = () => {
+      const masked = secretsHidden && result?.source === 'env';
+      output.textContent = masked ? maskJson(result.text) : (result?.text ?? '');
+      resultActions.hidden = !result;
+    };
     const show = (next) => {
       result = next;
-      output.textContent = next?.text ?? '';
-      resultActions.hidden = !next;
+      drawConvert();
     };
 
     /** Source kind, label, conversion and the kind of the result. */
@@ -517,7 +543,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       btn.dataset.source = source;
       const run = () => {
         try {
-          show({ text: convert(getText()), kind });
+          show({ text: convert(getText()), kind, source });
         } catch (err) {
           onNotify?.(t('Conversion failed: {0}', err.message), 'error');
         }
@@ -533,6 +559,12 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       for (const btn of buttons.children) btn.hidden = btn.dataset.source !== currentKind;
     };
     resetConvert();
+  }
+
+  /** Whether the values that came from a `.env` are shown. */
+  function setSecretsHidden(hidden) {
+    secretsHidden = hidden;
+    drawConvert();
   }
 
   let filterInput = null;
@@ -643,7 +675,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       }
       const list = document.createElement('div');
       list.className = 'diff-list';
-      for (const change of changes) {
+      for (const change of changes.slice(0, MAX_DIFF_ROWS)) {
         const entry = document.createElement('div');
         const entryKind =
           change.kind === 'modified' ? 'modified' :
@@ -669,6 +701,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
         list.appendChild(entry);
       }
       panel.appendChild(list);
+      if (changes.length > MAX_DIFF_ROWS) panel.appendChild(el('p', undefined, t('{0} more not shown.', changes.length - MAX_DIFF_ROWS)));
     } catch (err) {
       panel.textContent = t('Cannot compute diff: {0}', err.message);
     }
@@ -746,5 +779,5 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     panel.appendChild(list);
   }
 
-  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, renderEnvDiff, clearTextDiff, renderOutline, renderFilter, setKind, showTab };
+  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, renderEnvDiff, clearTextDiff, renderOutline, renderFilter, setKind, showTab, resetResults, setSecretsHidden };
 }

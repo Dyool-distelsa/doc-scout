@@ -145,3 +145,31 @@ it('asks before Pull or Clear discard edits that were never saved', async () => 
   expect(tab('mine.json')).toBeDefined();
   expect(text()).toBe('{"s":1}  ');
 });
+
+it('forgets the results of the previous document', async () => {
+  const panel = (name) => document.querySelector(`.tab-panel[data-panel="${name}"]`);
+  await open('C:\\d\\first.json', '{"owner":"DOC-ONE"}');
+  const query = panel('query').querySelector('textarea');
+  query.value = 'owner';
+  query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  button('JSON → YAML', panel('convert')).click();
+  await wait();
+  expect(panel('query').textContent).toContain('DOC-ONE');
+  expect(panel('convert').textContent).toContain('DOC-ONE');
+  await open('C:\\d\\second.json', '{"b":2}');
+  expect(panel('query').textContent + panel('convert').textContent).not.toContain('DOC-ONE');
+  expect(query.value).toBe('owner');
+});
+
+it('Hide Values also covers a converted .env', async () => {
+  await open('C:\\d\\.env', 'PASSWORD=hunter2');
+  const panel = document.querySelector('.tab-panel[data-panel="convert"]');
+  button('.env → JSON', panel).click();
+  await wait();
+  const hidden = () => panel.textContent.includes('PASSWORD') && !panel.textContent.includes('hunter2');
+  const before = hidden();
+  document.querySelector('[data-action="toggleSecrets"]').click();
+  expect(hidden()).toBe(!before);
+  document.querySelector('[data-action="toggleSecrets"]').click();
+  expect(hidden()).toBe(before);
+});
