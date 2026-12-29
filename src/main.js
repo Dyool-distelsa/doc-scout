@@ -19,7 +19,8 @@ import {
   withKeptExtension,
   withMarkdownExtension,
 } from './ui/fileActions.js';
-import { promptName, confirmAction } from './ui/fileDialogs.js';
+import { promptName, confirmAction, askFileChanged } from './ui/fileDialogs.js';
+import { createSaver } from './ui/saveDocument.js';
 import { createLoadingOverlay } from './ui/loadingOverlay.js';
 import { createChangesPanel } from './ui/changesPanel.js';
 import { openChangeDiffDialog } from './ui/changeDiffDialog.js';
@@ -351,8 +352,7 @@ async function duplicateFile(path) {
   const dir = parentDir(path);
   const target = joinPath(dir, duplicateName(entryName(path), siblingNames(dir)));
   try {
-    const contents = await tauriInvoke('read_json_file', { path });
-    await tauriInvoke('create_json_file', { path: target, contents });
+    await tauriInvoke('duplicate_file', { from: path, to: target });
     await refreshFolder();
     toast.showToast(`Created ${entryName(target)}`, 'success');
   } catch (err) {
@@ -377,8 +377,10 @@ async function renameEntry(path, kind) {
   if (finalName === current) return;
   const target = joinPath(dir, finalName);
   try {
-    await tauriInvoke('rename_path', { from: path, to: target });
-    docs.retarget(path, target);
+    await saver.exclusive(async () => {
+      await tauriInvoke('rename_path', { from: path, to: target });
+      docs.retarget(path, target);
+    });
     if (kind === 'dir') sidebar.renameExpanded(path, target);
     await refreshFolder();
   } catch (err) {
@@ -434,10 +436,10 @@ async function transformFolder(dir, op) {
     const open = new Set(docs.tabs().map((t) => t.path));
     for (const path of paths) {
       if (open.has(path) && !failed.has(path)) {
-        docs.reloadClean(path, await tauriInvoke('read_json_file', { path }));
+        const { text, disk } = await tauriInvoke('open_document', { path });
+        docs.reloadClean(path, text, disk);
       }
     }
-    refreshDerivedPanels();
     await refreshFolder();
     const summary = bulkSummary(op, report, all.length - paths.length);
     toast.showToast(summary, report.failed.length ? 'info' : 'success');
@@ -895,6 +897,24 @@ for (const action of JSON_ONLY_ACTIONS) {
   };
 }
 
+const saver = createSaver({
+  docs,
+  invoke: tauriInvoke,
+  askPath: async (tab) => {
+    const { save } = await import('@tauri-apps/plugin-dialog');
+    return save({
+      defaultPath: tab.path ?? defaultFileName(tab.kind),
+      filters: dialogFilters(tab.kind),
+    });
+  },
+  askConflict: askFileChanged,
+  notify: (msg, kind) => toast.showToast(msg, kind),
+  onSaved: () => {
+    vaultPanel.refreshLocalStates();
+    changesPanel.refresh();
+  },
+});
+
 /**
  * Save the active document: in place when it is a file, otherwise (or with
  * `askPath`) through the native Save As dialog. An Untitled document that is
@@ -902,55 +922,14 @@ for (const action of JSON_ONLY_ACTIONS) {
  * @param {{ askPath?: boolean }} [options]
  * @returns {Promise<boolean>} whether it was saved
  */
-async function saveActiveDocument({ askPath = false } = {}) {
-  const text = editor.getContent();
-  if (state.currentPath && !askPath) {
-    try {
-      await tauriInvoke('write_json_file', { path: state.currentPath, contents: text });
-      docs.markSaved(state.currentPath);
-      toast.showToast('Saved.', 'success');
-      vaultPanel.refreshLocalStates();
-      changesPanel.refresh();
-      return true;
-    } catch (err) {
-      toast.showToast(`Save failed: ${err}`, 'error');
-      return false;
-    }
-  }
-  if (isTauriRuntime()) return saveAsNative(text);
+async function saveActiveDocument(options) {
+  if (isTauriRuntime()) return saver.save(options);
   // Degraded browser-only fallback (e.g. `vite dev` opened in a plain
   // tab): there is no real save target, so make a downloaded copy and
   // say so explicitly rather than silently pretending this saved.
-  downloadAsFile(text, defaultFileName(state.kind));
+  downloadAsFile(editor.getContent(), defaultFileName(state.kind));
   toast.showToast('Tauri unavailable — downloaded a copy instead of saving in place.', 'info');
   return false;
-}
-
-/**
- * Ask the user for a destination path via the native Save As dialog,
- * write to it, and adopt it as the active tab's file on success.
- * Resolves false (without a message) if the user cancels the dialog.
- * @param {string} text
- * @returns {Promise<boolean>}
- */
-async function saveAsNative(text) {
-  try {
-    const { save } = await import('@tauri-apps/plugin-dialog');
-    const path = await save({
-      defaultPath: state.currentPath ?? defaultFileName(state.kind),
-      filters: dialogFilters(state.kind),
-    });
-    if (!path) return false;
-    await tauriInvoke('write_json_file', { path, contents: text });
-    docs.markSaved(path);
-    toast.showToast('Saved.', 'success');
-    vaultPanel.refreshLocalStates();
-    changesPanel.refresh();
-    return true;
-  } catch (err) {
-    toast.showToast(`Save failed: ${err}`, 'error');
-    return false;
-  }
 }
 
 /**
@@ -1033,13 +1012,16 @@ function openFileFallback({ compare = false } = {}) {
 async function loadFileFromDisk(path, options = {}) {
   loadingOverlay.show(deriveDisplayFileName(path));
   try {
-    const contents = await tauriInvoke('read_json_file', { path });
+    const { text: contents, disk } = await tauriInvoke('open_document', { path });
     await loadingOverlay.step(`Parsing ${formatBytes(utf8ByteLength(contents))}…`);
-    if (!docs.openFile(path, contents, options)) {
+    if (!docs.openFile(path, contents, { ...options, disk })) {
       toast.showToast('That file is the active tab; pick another one to compare with.', 'info');
       return false;
     }
     toast.dismissToastsByVariant('error');
+    if (disk.lossy) {
+      toast.showToast(`${deriveDisplayFileName(path)} is not UTF-8 text; some characters could not be read.`, 'info');
+    }
     return true;
   } catch (err) {
     toast.showToast(`Could not open ${path}: ${err}`, 'error');

@@ -6,6 +6,9 @@ import { isMongoQuery, mongoFind } from '../tools/mongoQuery.js';
 /** Most query results drawn; a 100 MB document can match millions. */
 const MAX_QUERY_RESULTS = 500;
 
+/** Children of one tree node drawn at a time; the rest wait behind a button. */
+export const TREE_PAGE_SIZE = 200;
+
 function describeMongoCount(count, returned, shown) {
   const docs = `${count} document${count === 1 ? '' : 's'} matched`;
   if (shown < returned) return `${docs} (showing ${shown})`;
@@ -36,6 +39,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
   // re-placed on resize since tab widths are fluid.
   /** Stats input that arrived while the Stats tab was hidden. */
   let pendingStats = null;
+  /** The same for the Tree tab. */
+  let pendingTree = null;
 
   const indicator = document.createElement('span');
   indicator.className = 'tab-indicator';
@@ -64,6 +69,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
       pendingStats = null;
       renderStats(text, parseResult);
     }
+    if (tab.dataset.tab === 'tree' && pendingTree) renderTree(...pendingTree);
     placeIndicator();
   }
 
@@ -85,6 +91,9 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     const active = tabs.find((t) => t.classList.contains('active'));
     if (active) lastTabByKind[currentKind] = active.dataset.tab;
     currentKind = kind;
+    // Input of the previous document; the caller renders the new one next.
+    pendingStats = null;
+    pendingTree = null;
     const applies = (t) => (t.dataset.kinds ?? 'json').split(' ').includes(kind);
     for (const tab of tabs) tab.hidden = !applies(tab);
     const preferred = tabs.find((t) => t.dataset.tab === lastTabByKind[kind] && applies(t));
@@ -96,6 +105,22 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
   if (typeof ResizeObserver !== 'undefined') {
     // Also fires when the panel goes from collapsed (display:none) to visible.
     new ResizeObserver(placeIndicator).observe(tabsEl);
+  }
+
+  /** Draw one page of `children` from `start`, then a button for the rest. */
+  function appendChildPage(container, children, start) {
+    const end = Math.min(start + TREE_PAGE_SIZE, children.length);
+    for (let i = start; i < end; i += 1) container.appendChild(renderTreeNode(children[i]));
+    if (end === children.length) return;
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'tree-node__more';
+    more.textContent = `Show more (${children.length - end} left)`;
+    more.addEventListener('click', () => {
+      more.remove();
+      appendChildPage(container, children, end);
+    });
+    container.appendChild(more);
   }
 
   /**
@@ -116,7 +141,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     row.className = 'tree-node__row';
 
     const isContainer = node.type === 'object' || node.type === 'array';
-    const childCount = isContainer ? node.children.length : 0;
+    const childCount = isContainer ? node.childCount : 0;
 
     const toggle = document.createElement('span');
     toggle.className = 'tree-node__toggle';
@@ -156,9 +181,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     function buildChildrenDom() {
       childrenContainer = document.createElement('div');
       childrenContainer.className = 'tree-node__children';
-      for (const child of node.children) {
-        childrenContainer.appendChild(renderTreeNode(child));
-      }
+      appendChildPage(childrenContainer, node.children, 0);
       ensureGridWrap();
       gridWrap.appendChild(childrenContainer);
     }
@@ -218,6 +241,11 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
   function renderTree(text, parseResult) {
     const panel = panels.tree;
     panel.innerHTML = '';
+    if (!panel.classList.contains('active')) {
+      pendingTree = [text, parseResult];
+      return;
+    }
+    pendingTree = null;
     if (!text || text.trim() === '') {
       panel.textContent = 'Nothing to show yet.';
       return;

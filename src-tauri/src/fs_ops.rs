@@ -1,3 +1,4 @@
+use crate::document;
 use serde::Serialize;
 use std::fs;
 use std::io::Write;
@@ -59,11 +60,9 @@ pub struct JsonFileEntry {
     pub modified: Option<u64>,
 }
 
-/// Read a JSON file's contents as text, stripping a leading BOM if
-/// present and tolerating non-UTF-8 bytes via lossy decoding.
-#[tauri::command]
-pub fn read_json_file(path: String) -> Result<String, String> {
-    let size = fs::metadata(&path)
+/// Read a whole file, refusing one over [`MAX_READ_BYTES`].
+pub(crate) fn read_bytes(path: &str) -> Result<Vec<u8>, String> {
+    let size = fs::metadata(path)
         .map_err(|e| format!("Failed to read '{}': {}", path, e))?
         .len();
     if size > MAX_READ_BYTES {
@@ -73,31 +72,27 @@ pub fn read_json_file(path: String) -> Result<String, String> {
             format_bytes(MAX_READ_BYTES)
         ));
     }
-    let bytes = fs::read(&path).map_err(|e| format!("Failed to read '{}': {}", path, e))?;
-    let text = decode_lossy(bytes);
+    fs::read(path).map_err(|e| format!("Failed to read '{}': {}", path, e))
+}
+
+/// Read a JSON file's contents as text, stripping a leading BOM if
+/// present and tolerating non-UTF-8 bytes via lossy decoding.
+#[tauri::command(async)]
+pub fn read_json_file(path: String) -> Result<String, String> {
+    let text = decode_lossy(read_bytes(&path)?);
     Ok(strip_bom(&text).to_string())
 }
 
-/// Write text contents to a file, creating or overwriting it.
-///
-/// The write is atomic: contents go to a temporary file in the same
-/// directory as the target (same volume, so the rename below is
-/// atomic), are flushed and `sync_all`'d to disk, then the temp file
-/// is renamed over the target. If any step fails, the temp file is
-/// removed on a best-effort basis and the target is left untouched.
-#[tauri::command]
-pub fn write_json_file(path: String, contents: String) -> Result<(), String> {
-    write_json_file_atomic(&path, &contents)
-        .map_err(|e| format!("Failed to write '{}': {}", path, e))
-}
-
-fn write_json_file_atomic(path: &str, contents: &str) -> std::io::Result<()> {
-    write_file_atomic(Path::new(path), contents)
-}
-
 /// Atomic write of `contents` to `target` (temp file in the same directory,
-/// fsync, rename). Shared with the vault workspace store.
+/// fsync, rename). Shared with the vault workspace store and the drafts. If a
+/// step fails the temp file is removed and the target is left untouched.
 pub(crate) fn write_file_atomic(target: &Path, contents: &str) -> std::io::Result<()> {
+    write_bytes_atomic(target, contents.as_bytes()).map(|_| ())
+}
+
+/// [`write_file_atomic`] for bytes, returning the metadata of what was
+/// written (read before the rename, so never that of a later write).
+pub(crate) fn write_bytes_atomic(target: &Path, contents: &[u8]) -> std::io::Result<fs::Metadata> {
     let parent = target.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
     let file_name = target
         .file_name()
@@ -109,14 +104,15 @@ pub(crate) fn write_file_atomic(target: &Path, contents: &str) -> std::io::Resul
         .unwrap_or(0);
     let tmp_path = parent.join(format!("{}.{}.{}.tmp", file_name, std::process::id(), nanos));
 
-    let result = (|| -> std::io::Result<()> {
+    let result = (|| -> std::io::Result<fs::Metadata> {
         let mut file = fs::File::create(&tmp_path)?;
-        file.write_all(contents.as_bytes())?;
+        file.write_all(contents)?;
         file.flush()?;
         file.sync_all()?;
         drop(file);
+        let metadata = fs::metadata(&tmp_path)?;
         fs::rename(&tmp_path, target)?;
-        Ok(())
+        Ok(metadata)
     })();
 
     if result.is_err() {
@@ -262,7 +258,7 @@ fn scan_tree_level(dir: &Path, depth: usize, budget: &mut usize, truncated: &mut
 /// Recursively scan a folder for JSON and Markdown files (case-insensitive), keeping
 /// only the subfolders that lead to one. Hidden and dependency/build
 /// folders are skipped, and depth/entry limits keep huge trees bounded.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn scan_dir_tree(path: String) -> Result<DirTree, String> {
     let mut budget = MAX_TREE_ENTRIES;
     let mut truncated = false;
@@ -273,7 +269,7 @@ pub fn scan_dir_tree(path: String) -> Result<DirTree, String> {
 
 /// Create a new file with `contents`, refusing to replace one that exists.
 /// Backs "New JSON file" and "Duplicate" in the Files panel.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn create_json_file(path: String, contents: String) -> Result<(), String> {
     let mut file = fs::OpenOptions::new()
         .write(true)
@@ -284,10 +280,19 @@ pub fn create_json_file(path: String, contents: String) -> Result<(), String> {
         .map_err(|e| format!("Failed to write '{}': {}", path, e))
 }
 
+/// Copy a file byte for byte, refusing to replace one that exists.
+#[tauri::command(async)]
+pub fn duplicate_file(from: String, to: String) -> Result<(), String> {
+    let failed = |e: std::io::Error| format!("Failed to copy '{}': {}", from, e);
+    let mut source = fs::File::open(&from).map_err(failed)?;
+    let mut target = fs::OpenOptions::new().write(true).create_new(true).open(&to).map_err(failed)?;
+    std::io::copy(&mut source, &mut target).map(|_| ()).map_err(failed)
+}
+
 /// Rename (move) a file or folder, refusing to replace an existing entry.
 /// A change of letter case only (`a.json` -> `A.json`) is allowed, since on
 /// a case-insensitive file system the "existing" target is the source itself.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn rename_path(from: String, to: String) -> Result<(), String> {
     let same_entry = from.to_lowercase() == to.to_lowercase();
     if !same_entry && Path::new(&to).exists() {
@@ -321,18 +326,25 @@ fn transform_text(op: &str, text: &str) -> Result<String, String> {
 }
 
 /// Format, minify or sort the keys of each file in `paths`, in place.
-/// Scalars are kept exactly as written (no number rounding). A file that is
+/// Scalars are kept exactly as written (no number rounding), and so are the
+/// file's line endings and BOM. A file that is
 /// not valid JSON is left untouched and reported; the others still run.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn transform_json_files(paths: Vec<String>, op: String) -> Result<TransformReport, String> {
     let mut report = TransformReport::default();
     for path in paths {
-        let outcome = read_json_file(path.clone()).and_then(|text| {
-            let next = transform_text(&op, &text)?;
-            if next == text {
+        let outcome = document::open(&path).and_then(|opened| {
+            if opened.disk.lossy {
+                return Err("The file is not UTF-8 text".to_string());
+            }
+            // Compared as stored: line endings alone are not a change.
+            let next = transform_text(&op, &opened.text)?;
+            if next == opened.text.replace("\r\n", "\n") {
                 return Ok(false);
             }
-            write_json_file(path.clone(), next).map(|_| true)
+            document::save(&path, &next, opened.disk.format, Some(&opened.disk.stamp))?
+                .map(|_| true)
+                .ok_or_else(|| "The file changed while it was being updated".to_string())
         });
         match outcome {
             Ok(true) => report.changed += 1,
@@ -390,33 +402,33 @@ mod tests {
     }
 
     #[test]
-    fn write_json_file_writes_the_given_contents() {
+    fn write_file_atomic_writes_the_given_contents() {
         let dir = tempdir().unwrap();
         let file_path = dir.path().join("out.json");
 
-        write_json_file(file_path.to_string_lossy().to_string(), "{\"a\":1}".to_string()).unwrap();
+        write_file_atomic(&file_path, "{\"a\":1}").unwrap();
 
         let content = fs::read_to_string(&file_path).unwrap();
         assert_eq!(content, "{\"a\":1}");
     }
 
     #[test]
-    fn write_json_file_overwrites_an_existing_file() {
+    fn write_file_atomic_overwrites_an_existing_file() {
         let dir = tempdir().unwrap();
         let file_path = dir.path().join("out.json");
         fs::write(&file_path, "old").unwrap();
 
-        write_json_file(file_path.to_string_lossy().to_string(), "new".to_string()).unwrap();
+        write_file_atomic(&file_path, "new").unwrap();
 
         assert_eq!(fs::read_to_string(&file_path).unwrap(), "new");
     }
 
     #[test]
-    fn write_json_file_leaves_no_tmp_files_behind_after_success() {
+    fn write_file_atomic_leaves_no_tmp_files_behind_after_success() {
         let dir = tempdir().unwrap();
         let file_path = dir.path().join("out.json");
 
-        write_json_file(file_path.to_string_lossy().to_string(), "{\"a\":1}".to_string()).unwrap();
+        write_file_atomic(&file_path, "{\"a\":1}").unwrap();
 
         let tmp_files: Vec<_> = fs::read_dir(dir.path())
             .unwrap()
@@ -576,6 +588,38 @@ mod tests {
         let moved = dir.path().join("renamed");
         rename_path(s(&sub), s(&moved)).unwrap();
         assert!(moved.is_dir());
+    }
+
+    #[test]
+    fn transform_json_files_keeps_line_endings_and_bom_and_skips_non_utf8() {
+        let dir = tempdir().unwrap();
+        let crlf = dir.path().join("crlf.json");
+        let formatted = dir.path().join("formatted.json");
+        let latin = dir.path().join("latin.json");
+        fs::write(&crlf, "\u{FEFF}{\"a\":1,\r\n\"b\":2}\r\n").unwrap();
+        fs::write(&formatted, "{\r\n  \"a\": 1\r\n}\r\n").unwrap();
+        fs::write(&latin, b"{\"a\":\"\xF1\"}").unwrap();
+        let paths = [&crlf, &formatted, &latin].iter().map(|p| p.to_string_lossy().into_owned()).collect();
+
+        let report = transform_json_files(paths, "format".to_string()).unwrap();
+
+        assert_eq!((report.changed, report.unchanged, report.failed.len()), (1, 1, 1));
+        assert_eq!(
+            fs::read_to_string(&crlf).unwrap(),
+            "\u{FEFF}{\r\n  \"a\": 1,\r\n  \"b\": 2\r\n}\r\n"
+        );
+        assert_eq!(fs::read(&latin).unwrap(), b"{\"a\":\"\xF1\"}");
+    }
+
+    #[test]
+    fn duplicate_file_copies_the_exact_bytes_and_never_replaces() {
+        let dir = tempdir().unwrap();
+        let from = dir.path().join("a.json").to_string_lossy().into_owned();
+        let to = dir.path().join("b.json").to_string_lossy().into_owned();
+        fs::write(&from, b"\xEF\xBB\xBF{\r\n\xF1}").unwrap();
+        duplicate_file(from.clone(), to.clone()).unwrap();
+        assert_eq!(fs::read(&to).unwrap(), fs::read(&from).unwrap());
+        assert!(duplicate_file(from, to).is_err());
     }
 
     #[test]

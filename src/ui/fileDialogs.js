@@ -56,6 +56,29 @@ export function promptName({ title, label, initial = '', confirmLabel = 'OK', va
 }
 
 /**
+ * Ask what to do about a file that another program changed since it was
+ * opened. Closing the dialog cancels the save.
+ * @param {string} title
+ * @returns {Promise<'overwrite'|'reload'|'cancel'>}
+ */
+export function askFileChanged(title) {
+  return new Promise((resolve) => {
+    let choice = 'cancel';
+    const modal = openModal({ title: 'File changed on disk', tone: 'caution', onClose: () => resolve(choice) });
+    modal.body.appendChild(
+      el('p', undefined, `Another program changed ${title} after you opened it. Overwrite it with your version, or load the version on disk and lose your edits?`)
+    );
+    const pick = (value) => () => {
+      choice = value;
+      modal.close();
+    };
+    const cancel = button('Cancel', 'primary', () => modal.close());
+    modal.footer.append(button('Load from disk', 'danger', pick('reload')), button('Overwrite', 'danger', pick('overwrite')), cancel);
+    modal.focus(cancel);
+  });
+}
+
+/**
  * Ask to go ahead with an action. Resolves true when confirmed.
  * @param {{ title: string, message: string, confirmLabel: string }} options
  * @returns {Promise<boolean>}

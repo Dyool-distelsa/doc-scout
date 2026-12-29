@@ -134,7 +134,8 @@ src/                    Vanilla JS + Vite frontend
 src-tauri/              Rust backend (Tauri v2)
   src/main.rs            Entry point
   src/lib.rs              Tauri builder, command registration, single-instance + startup payload
-  src/fs_ops.rs           read_json_file / write_json_file / scan_dir_for_json
+  src/fs_ops.rs           folder scan, create, rename, duplicate, bulk format
+  src/document.rs         open_document / save_document (line endings, BOM, change detection)
   src/shell_integration.rs  HKCU context-menu registry commands
   src/cli.rs              argv -> startup payload ({ kind: "file"|"dir"|"none", path })
   icons/                  App icon set (generated via `npx tauri icon`)

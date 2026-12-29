@@ -238,12 +238,13 @@ export function createDocuments({
    * @param {string} contents
    * With `compare` the file is shown in the compare editor instead, beside the
    * active tab; it resolves false when that file is the active tab itself.
-   * @param {{ fromVault?: boolean, vaultName?: string, replace?: boolean, compare?: boolean }} [options]
+   * @param {{ fromVault?: boolean, vaultName?: string, replace?: boolean, compare?: boolean,
+   *   disk?: import('./saveDocument.js').Disk }} [options] `disk` describes the file `contents` came from
    * @returns {boolean}
    */
-  function openFile(path, contents, { fromVault = false, vaultName, replace = false, compare = false } = {}) {
+  function openFile(path, contents, { fromVault = false, vaultName, replace = false, compare = false, disk } = {}) {
     const before = activeTab(state);
-    const opened = openFileTab(state, newId(), path, { fromVault, vaultName });
+    const opened = openFileTab(state, newId(), path, { fromVault, vaultName, disk });
     const kind = opened.existed ? opened.tab.kind : kindForPath(path);
     const { tab, existed } = opened;
     if (compare) {
@@ -254,7 +255,7 @@ export function createDocuments({
       } else if (!tab.dirty || replace) {
         if (tab.id === compareId) compareEditor.setState(editor.createState(contents, kind));
         else stashed.set(tab.id, editor.createState(contents, kind));
-        state = updateTab(state, tab.id, { dirty: false, fromVault: tab.fromVault || fromVault,
+        state = updateTab(state, tab.id, { dirty: false, disk, fromVault: tab.fromVault || fromVault,
           ...(fromVault && vaultName ? { vaultName } : {}),
         });
       }
@@ -275,7 +276,7 @@ export function createDocuments({
         } else {
           stashed.set(tab.id, editor.createState(contents, kind));
         }
-        state = updateTab(state, tab.id, { dirty: false, fromVault: tab.fromVault || fromVault,
+        state = updateTab(state, tab.id, { dirty: false, disk, fromVault: tab.fromVault || fromVault,
           ...(fromVault && vaultName ? { vaultName } : {}),
         });
       }
@@ -326,6 +327,8 @@ export function createDocuments({
       if (choice === 'save') {
         show(id);
         if (!(await saveActive())) return false;
+        // Edited again while it was being saved: those edits are not on disk.
+        if (findTab(state, id)?.dirty) return false;
       }
     }
     drop(id);
@@ -383,8 +386,24 @@ export function createDocuments({
     render();
   }
 
+  /** Replace the contents of a tab with those of its file on disk. */
+  function reload(id, contents, disk) {
+    const tab = findTab(state, id);
+    if (!tab) return;
+    const next = editor.createState(contents, tab.kind);
+    if (id === state.activeId) editor.setState(next);
+    else if (id === compareId) compareEditor.setState(next);
+    else stashed.set(id, next);
+    state = updateTab(state, id, { dirty: false, disk });
+    render();
+    if (id === state.activeId) onActiveChange(activeTab(state));
+    else if (id === compareId) onCompareChange(findTab(state, id));
+  }
+
   return {
     newUntitled,
+    textOf,
+    reload,
     openFile,
     reorder(id, beforeId = null) {
       state = reorderTab(state, id, beforeId);
@@ -426,14 +445,21 @@ export function createDocuments({
       const next = cycle(state, step);
       if (next.activeId !== state.activeId) show(next.activeId);
     },
-    /** The active tab was saved to `path`. */
-    markSaved(path) {
-      const tab = activeTab(state);
+    /**
+     * A tab (the active one unless `id` names another) was saved to `path`.
+     * `text` is what was written: the tab stays unsaved if it was edited since.
+     * @param {string} path
+     * @param {{ id?: string, text?: string, disk?: import('./saveDocument.js').Disk }} [saved]
+     */
+    markSaved(path, { id = state.activeId, text, disk } = {}) {
+      const tab = findTab(state, id);
       if (!tab) return;
-      if (tab.path === null) forgetDraft(tab.id);
-      state = markSaved(state, tab.id, path);
+      if (tab.path === null) forgetDraft(id);
+      state = markSaved(state, id, path);
+      state = updateTab(state, id, { disk, dirty: text !== undefined && textOf(id) !== text });
       render();
-      onActiveChange(activeTab(state));
+      if (id === state.activeId) onActiveChange(activeTab(state));
+      else if (id === compareId) onCompareChange(findTab(state, id));
     },
     /**
      * A file or folder was renamed on disk: tabs of `from` (or of files
@@ -450,13 +476,9 @@ export function createDocuments({
       onActiveChange(activeTab(state));
     },
     /** `path` changed on disk: a clean tab of it shows `contents`, without being activated. */
-    reloadClean(path, contents) {
+    reloadClean(path, contents, disk) {
       const tab = state.tabs.find((t) => t.path === path);
-      if (!tab || tab.dirty) return;
-      const next = editor.createState(contents, tab.kind);
-      if (tab.id === state.activeId) editor.setState(next);
-      else if (tab.id === compareId) compareEditor.setState(next);
-      else stashed.set(tab.id, next);
+      if (tab && !tab.dirty) reload(tab.id, contents, disk);
     },
     /**
      * Show the active document as another kind (JSON or Markdown). Its text,

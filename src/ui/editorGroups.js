@@ -30,6 +30,9 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
   const owner = (id) => groups.findIndex((group) => group.tabs().some((tab) => tab.id === id));
   function focusGroup(index) {
     if (index !== 0 && (!split || index !== 1)) return;
+    // Every click in an editor lands here: announcing the same document again
+    // would re-parse it and redraw every panel.
+    if (index === focused) return;
     focused = index;
     onActiveChange?.(current().active());
   }
@@ -106,7 +109,13 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
     reorder: (id, before) => current().reorder(id, before),
     cycle: (step) => current().cycle(step),
     markEdited: ({ group = focused, ...options } = {}) => groups[group].markEdited(options),
-    markSaved: (path) => current().markSaved(path),
+    /** With `saved.id`, that tab in whichever group holds it now. */
+    markSaved(path, saved = {}) {
+      const index = saved.id === undefined ? focused : owner(saved.id);
+      if (index >= 0) groups[index].markSaved(path, saved);
+    },
+    textOf: (id) => groups[owner(id)]?.textOf(id) ?? '',
+    reload(id, contents, disk) { groups[owner(id)]?.reload(id, contents, disk); },
     setActiveKind: (kind) => current().setActiveKind(kind),
     setCompare(id) { if (id !== null) join(); groups[0].setCompare(id); },
     requestClose,
@@ -127,6 +136,6 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
     },
     unsavedFiles: () => groups.flatMap((group) => group.unsavedFiles()),
     retarget: (from, to) => groups.forEach((group) => group.retarget(from, to)),
-    reloadClean: (path, contents) => groups.forEach((group) => group.reloadClean(path, contents)),
+    reloadClean: (path, contents, disk) => groups.forEach((group) => group.reloadClean(path, contents, disk)),
   };
 }
