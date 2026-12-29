@@ -75,6 +75,13 @@ export function createDocuments({
     return stashed.get(id)?.doc.toString() ?? '';
   }
 
+  /** Characters in a tab, without building its text. */
+  function lengthOf(id) {
+    if (id === state.activeId) return editor.getState().doc.length;
+    if (id === compareId) return compareEditor.getState().doc.length;
+    return stashed.get(id)?.doc.length ?? 0;
+  }
+
   /**
    * Show `id` in the compare editor (null leaves Diff mode). The tab that was
    * there goes back to the stash; the active tab cannot be compared with itself.
@@ -429,6 +436,7 @@ export function createDocuments({
       if (tab.path === null && tab.dirty) scheduleDraft(tab.id);
     },
     markEdited,
+    lengthOf,
     requestClose,
     closeMany,
     restore,

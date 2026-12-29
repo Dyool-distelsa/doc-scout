@@ -20,6 +20,9 @@ function scan() {
         visit(node.arguments[0], true);
         return visit(node.arguments.slice(1), false);
       }
+      if (node.type === 'CallExpression' && node.callee.name === 'translate') {
+        return visit(node.arguments[1], true);
+      }
       if (node.type === 'ConditionalExpression' && inT) return visit([node.consequent, node.alternate], true);
       if (node.type === 'Literal' && typeof node.value === 'string') {
         strings.add(node.value);

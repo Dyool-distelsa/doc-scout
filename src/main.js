@@ -1,4 +1,4 @@
-import { t, translatePage } from './i18n.js';
+import { language, resolveLanguage, t, translate, translatePage } from './i18n.js';
 import { initTheme, toggleTheme } from './ui/theme.js';
 import { initMotion } from './ui/motion.js';
 import { createEditor } from './ui/editor.js';
@@ -24,6 +24,7 @@ import { promptName, confirmAction, askFileChanged } from './ui/fileDialogs.js';
 import { createSaver } from './ui/saveDocument.js';
 import { createBrandMark } from './ui/brandMark.js';
 import { createLoadingOverlay } from './ui/loadingOverlay.js';
+import { createBusyWork } from './ui/busyWork.js';
 import { createChangesPanel } from './ui/changesPanel.js';
 import { openChangeDiffDialog } from './ui/changeDiffDialog.js';
 import { initRightPanel } from './ui/rightPanel.js';
@@ -31,7 +32,7 @@ import { initDragAndDrop } from './ui/dragdrop.js';
 import { openSettingsDialog, openHelpDialog } from './ui/appDialogs.js';
 import { createVaultPanel } from './ui/vaultPanel.js';
 import { createEnvironmentIndicator } from './ui/environmentIndicator.js';
-import { installCloseGuard } from './ui/closeGuard.js';
+import { askBeforeLeaving, installCloseGuard } from './ui/closeGuard.js';
 import { createTabStrip, askSaveChanges } from './ui/tabStrip.js';
 import { createEditorGroups } from './ui/editorGroups.js';
 import { compareChoices, fileChoices, tabChoices, openComparePicker } from './ui/comparePicker.js';
@@ -186,7 +187,11 @@ function makeStrip(index, element) {
   const focus = () => docs.focusGroup(index);
   element.addEventListener('pointerdown', focus);
   return createTabStrip(element, {
-    onActivate: (id) => docs.activate(id),
+    onActivate: (id) =>
+      busyWork.run(
+        { length: docs.lengthOf(id), name: findTab({ tabs: docs.tabs() }, id)?.title ?? '', step: t('Opening…') },
+        () => docs.activate(id)
+      ),
     onClose: (id) => docs.requestClose(id),
     onNew: () => { focus(); docs.newUntitled(); },
     onMove: (id, beforeId) => {
@@ -297,7 +302,11 @@ const rightPanel = initRightPanel({
     if (await copyText(text)) toast.showToast(t('Copied.'), 'success');
     else toast.showToast(t('Could not copy to clipboard.'), 'error');
   },
-  onOpenText: (text, kind) => docs.newUntitled(text, { kind }),
+  onOpenText: (text, kind) =>
+    busyWork.run({ length: text.length, name: docs.active()?.title ?? '', step: t('Opening…') }, () => {
+      docs.newUntitled(text, { kind });
+    }),
+  runBusy,
 });
 
 
@@ -319,19 +328,59 @@ const vaultPanel = createVaultPanel(document.getElementById('sidebar-vault'), {
 // unpushed edits. Independent of the Vault plugin switch: the files exist either way.
 if (isTauriRuntime()) {
   installCloseGuard({
-    invoke: tauriInvoke,
+    ...leaving(),
     getWindow: async () => (await import('@tauri-apps/api/window')).getCurrentWindow(),
     notify: (msg, kind) => toast.showToast(msg, kind),
+  });
+}
+
+/** What has to be looked at before the window goes away. */
+function leaving() {
+  return {
+    invoke: tauriInvoke,
     // Untitled drafts are kept, not lost; only edited files are asked about.
     getUnsavedFiles: () => docs.unsavedFiles(),
     beforeClose: () => docs.flushDrafts(),
+  };
+}
+
+/**
+ * A new language was picked: offer the restart it needs, in that language.
+ * @param {import('./i18n.js').LanguagePreference} preference
+ */
+async function offerRestart(preference) {
+  const next = resolveLanguage(preference);
+  if (next === language) return;
+  const restart = await confirmAction({
+    title: translate(next, 'Restart Doc Scout?'),
+    message: translate(next, 'The new language needs a restart. Your unsaved drafts come back; the files you have open are closed.'),
+    confirmLabel: translate(next, 'Restart now'),
+    cancelLabel: translate(next, 'Later'),
   });
+  if (!restart) return;
+  if (!isTauriRuntime()) {
+    window.location.reload();
+    return;
+  }
+  const answer = await askBeforeLeaving({ ...leaving(), verb: t('Restart'), confirmLabel: t('Discard and restart') });
+  if (answer === 'keep') return;
+  try {
+    await tauriInvoke('restart_app');
+  } catch (err) {
+    toast.showToast(t('Could not restart: {0}', err), 'error');
+  }
 }
 window.addEventListener('beforeunload', () => {
   docs.flushDrafts();
 });
 
 const loadingOverlay = createLoadingOverlay();
+const busyWork = createBusyWork(loadingOverlay);
+
+/** Run work on the active document, under the loading animation if it is large. */
+function runBusy(step, work) {
+  return busyWork.run({ length: editor.getState().doc.length, name: docs.active()?.title ?? '', step }, work);
+}
 
 /**
  * Right-click menu of a file or folder in the Files tree (`target` is 'file'
@@ -1086,7 +1135,7 @@ const handlers = {
     else toast.showToast(t('Opening a folder needs the desktop app.'), 'info');
   },
   saveAs: () => saveActiveDocument({ askPath: true }),
-  settings: () => openSettingsDialog((msg, kind) => toast.showToast(msg, kind)),
+  settings: () => openSettingsDialog((msg, kind) => toast.showToast(msg, kind), { onLanguageChange: offerRestart }),
   help: () =>
     openHelpDialog({
       isTauri: isTauriRuntime(),
@@ -1106,6 +1155,26 @@ const handlers = {
   modeChange: (kind) => docs.setActiveKind(kind),
   markdownViewChange: (view) => setMarkdownView(view),
 };
+
+/** What each tool that goes over the whole document says while it runs. */
+const BUSY_STEPS = {
+  format: t('Formatting…'),
+  minify: t('Minifying…'),
+  validate: t('Checking…'),
+  repair: t('Repairing…'),
+  sortKeys: t('Sorting…'),
+  escape: t('Converting…'),
+  unescape: t('Converting…'),
+  contents: t('Updating…'),
+  sortLines: t('Sorting…'),
+  uniqueLines: t('Updating…'),
+  removeBlankLines: t('Updating…'),
+  trimLineEnds: t('Updating…'),
+};
+for (const [action, step] of Object.entries(BUSY_STEPS)) {
+  const run = handlers[action];
+  handlers[action] = () => runBusy(step, run);
+}
 
 for (const [action, kinds] of Object.entries(ACTION_KINDS)) {
   const run = handlers[action];
@@ -1480,7 +1549,7 @@ window.addEventListener('keydown', (e) => {
   if (!action || !shortcutActions[action]) return;
   // Swallow the browser default even on auto-repeat, but only run once.
   e.preventDefault();
-  if (shouldFireShortcut(e)) shortcutActions[action]();
+  if (shouldFireShortcut(e) && !busyWork.isBusy()) shortcutActions[action]();
 });
 
 // Startup payload: CLI-launched file/dir, or a second-instance re-invoke.

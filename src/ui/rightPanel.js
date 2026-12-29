@@ -37,11 +37,13 @@ import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
  * document kinds it applies to; see `setKind`).
  * @param {{ tabsEl: HTMLElement, panelsEl: HTMLElement, onCopyPath: (path: string) => void, onNotify: (msg: string, kind?: string) => void,
  *   onCopyText?: (text: string) => void, onOpenText?: (text: string, kind: string) => void,
- *   hintEl?: HTMLElement, onHelp?: () => void }} refs
+ *   hintEl?: HTMLElement, onHelp?: () => void,
+ *   runBusy?: (step: string, work: () => void) => void }} refs
+ *   `runBusy` runs work that can take long, saying what it is (`step`);
  *   `hintEl` says what the open panel does, next to a "?" that calls `onHelp`;
  *   `onOpenText` shows a converted document in a tab of its own
  */
-export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyText, onOpenText, hintEl, onHelp }) {
+export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyText, onOpenText, hintEl, onHelp, runBusy = (step, work) => work() }) {
   const tabs = [...tabsEl.querySelectorAll('.tab')];
   const panels = {};
   for (const panel of panelsEl.querySelectorAll('.tab-panel')) {
@@ -451,7 +453,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
         // Enter runs; Shift+Enter adds a line for a longer query.
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
-          run();
+          runBusy(t('Searching…'), run);
         }
       });
       panel.appendChild(input);
@@ -513,13 +515,14 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
       btn.className = 'tool-btn';
       btn.textContent = label;
       btn.dataset.source = source;
-      btn.addEventListener('click', () => {
+      const run = () => {
         try {
           show({ text: convert(getText()), kind });
         } catch (err) {
           onNotify?.(t('Conversion failed: {0}', err.message), 'error');
         }
-      });
+      };
+      btn.addEventListener('click', () => runBusy(t('Converting…'), run));
       buttons.appendChild(btn);
     }
 

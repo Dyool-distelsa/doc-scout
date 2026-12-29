@@ -19,9 +19,12 @@ function openPanelDialog(title, fill) {
   return modal;
 }
 
-/** @param {(message: string, kind?: string) => void} notify */
-export function openSettingsDialog(notify) {
-  return openPanelDialog(t('Settings'), (body) => createSettingsPanel(body, notify));
+/**
+ * @param {(message: string, kind?: string) => void} notify
+ * @param {Parameters<typeof createSettingsPanel>[2]} [options]
+ */
+export function openSettingsDialog(notify, options) {
+  return openPanelDialog(t('Settings'), (body) => createSettingsPanel(body, notify, options));
 }
 
 /**

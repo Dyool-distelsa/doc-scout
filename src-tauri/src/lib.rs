@@ -21,6 +21,13 @@ fn get_startup_payload(state: tauri::State<StartupState>) -> cli::StartupPayload
     state.0.lock().unwrap().clone()
 }
 
+/// Start the app again, for a setting that is only read at startup. The
+/// frontend has already asked about anything that would be lost.
+#[tauri::command]
+fn restart_app(app: tauri::AppHandle) {
+    app.request_restart();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
@@ -68,6 +75,7 @@ pub fn run() {
         .manage(vault::preview_gate::PreviewGate::default())
         .invoke_handler(tauri::generate_handler![
             get_startup_payload,
+            restart_app,
             fs_ops::read_json_file,
             fs_ops::duplicate_file,
             document::open_document,

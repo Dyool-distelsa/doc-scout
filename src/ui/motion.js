@@ -3,12 +3,12 @@ const STORAGE_KEY = 'json-scout.motion';
 /** @typedef {'system'|'always'} MotionPreference */
 
 /**
- * 'system' (the default) follows the OS setting that turns animations off;
- * 'always' plays them anyway, because the user asked for it in Settings.
+ * 'always' (the default) plays the animations even when the OS has them
+ * turned off; 'system' follows the OS, for who picks it in Settings.
  * @returns {MotionPreference}
  */
 export function getMotionPreference() {
-  return document.documentElement.dataset.motion === 'always' ? 'always' : 'system';
+  return document.documentElement.dataset.motion === 'system' ? 'system' : 'always';
 }
 
 /** Apply and persist the preference. @param {MotionPreference} preference */
@@ -26,9 +26,9 @@ export function initMotion() {
   try {
     stored = localStorage.getItem(STORAGE_KEY);
   } catch {
-    // Same as above: fall back to the system setting.
+    // Same as above: fall back to the default.
   }
-  document.documentElement.dataset.motion = stored === 'always' ? 'always' : 'system';
+  document.documentElement.dataset.motion = stored === 'system' ? 'system' : 'always';
 }
 
 /** Whether the OS asks for no animations. */

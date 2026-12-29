@@ -27,7 +27,7 @@ export function promptName({ title, label, initial = '', confirmLabel = t('OK'),
     modal.body.append(field, errorEl);
 
     const ok = button(confirmLabel, 'primary', submit);
-    const cancel = button(t('Cancel'), '', () => modal.close());
+    const cancel = button(t('Cancel'), 'vault-btn', () => modal.close());
     modal.footer.append(cancel, ok);
 
     function check() {
@@ -81,10 +81,10 @@ export function askFileChanged(title) {
 
 /**
  * Ask to go ahead with an action. Resolves true when confirmed.
- * @param {{ title: string, message: string, confirmLabel: string }} options
+ * @param {{ title: string, message: string, confirmLabel: string, cancelLabel?: string }} options
  * @returns {Promise<boolean>}
  */
-export function confirmAction({ title, message, confirmLabel }) {
+export function confirmAction({ title, message, confirmLabel, cancelLabel = t('Cancel') }) {
   return new Promise((resolve) => {
     let confirmed = false;
     const modal = openModal({ title, tone: 'caution', onClose: () => resolve(confirmed) });
@@ -93,7 +93,7 @@ export function confirmAction({ title, message, confirmLabel }) {
       confirmed = true;
       modal.close();
     });
-    modal.footer.append(button(t('Cancel'), '', () => modal.close()), ok);
+    modal.footer.append(button(cancelLabel, 'vault-btn', () => modal.close()), ok);
     modal.focus(ok);
   });
 }

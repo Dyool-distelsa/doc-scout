@@ -14,27 +14,27 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('follows the system until Settings says otherwise, and remembers the choice', () => {
+it('animates until Settings says to follow the system, and remembers the choice', () => {
   setSystem(true);
   initMotion();
-  expect(motionReduced()).toBe(true);
+  expect(motionReduced()).toBe(false);
 
   const container = document.createElement('div');
   createSettingsPanel(container);
   const select = container.querySelector('[aria-label="Animations"]');
-  expect(select.value).toBe('system');
+  expect(select.value).toBe('always');
   expect(container.textContent).toContain('turned off');
-  select.value = 'always';
-  select.dispatchEvent(new Event('change'));
-  expect(motionReduced()).toBe(false);
-
-  delete document.documentElement.dataset.motion;
-  initMotion();
-  expect(motionReduced()).toBe(false);
-
   select.value = 'system';
   select.dispatchEvent(new Event('change'));
   expect(motionReduced()).toBe(true);
+
+  delete document.documentElement.dataset.motion;
+  initMotion();
+  expect(motionReduced()).toBe(true);
+
+  select.value = 'always';
+  select.dispatchEvent(new Event('change'));
+  expect(motionReduced()).toBe(false);
 });
 
 it('does not animate less when the system allows animations', () => {

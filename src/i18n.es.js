@@ -86,6 +86,14 @@ export const ES = {
     'Este ajuste no se pudo guardar y se perderá al reiniciar.',
   'Drop a file to open it': 'Suelta un archivo para abrirlo',
   'Reading file…': 'Leyendo el archivo…',
+  'Opening…': 'Abriendo…',
+  'Formatting…': 'Formateando…',
+  'Minifying…': 'Minificando…',
+  'Repairing…': 'Reparando…',
+  'Sorting…': 'Ordenando…',
+  'Updating…': 'Actualizando…',
+  'Converting…': 'Convirtiendo…',
+  'Searching…': 'Buscando…',
   'Could not keep a recoverable copy of {0}: {1}': 'No se pudo guardar una copia recuperable de {0}: {1}',
   'Could not restore unsaved documents: {0}': 'No se pudieron recuperar los documentos sin guardar: {0}',
   '{0} is not UTF-8 text, so saving over it would damage it. Use Save As to write a UTF-8 copy.':
@@ -294,6 +302,14 @@ export const ES = {
   // Settings and plugins
   Settings: 'Ajustes',
   'The change applies the next time you open Doc Scout.': 'El cambio se aplica la próxima vez que abras Doc Scout.',
+  'Restart Doc Scout?': '¿Reiniciar Doc Scout?',
+  'The new language needs a restart. Your unsaved drafts come back; the files you have open are closed.':
+    'El nuevo idioma necesita un reinicio. Tus borradores sin guardar vuelven a aparecer; los archivos que tienes abiertos se cierran.',
+  'Restart now': 'Reiniciar ahora',
+  Later: 'Más tarde',
+  Restart: 'Reiniciar',
+  'Discard and restart': 'Descartar y reiniciar',
+  'Could not restart: {0}': 'No se pudo reiniciar: {0}',
   Animations: 'Animaciones',
   'Animations are turned off in your system settings. "Always on" plays them in Doc Scout anyway.':
     'Las animaciones están apagadas en tu sistema. "Siempre activas" las muestra en Doc Scout de todos modos.',

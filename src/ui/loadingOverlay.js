@@ -3,11 +3,12 @@ import { createBrandMark } from './brandMark.js';
 import { el } from './dom.js';
 
 /**
- * Full-window "opening a file" overlay: the app mark hopping with
- * its needle spinning, the file name and the current step. It fades in after a short delay (in CSS), so small files
- * that open instantly never flash it. Animations use only transform and
- * opacity, so they keep running while the main thread parses a large file.
- * @returns {{ show: (name: string) => void, step: (text: string) => Promise<void>, hide: () => void }}
+ * Full-window "working on it" overlay, for opening a file or changing a large
+ * document: the app mark hopping with its needle spinning, the file name and
+ * the current step. It fades in after a short delay (in CSS), so work that
+ * ends at once never flashes it. Animations use only transform and opacity, so
+ * they keep running while the main thread is busy.
+ * @returns {{ show: (name: string, step?: string) => void, step: (text: string) => Promise<void>, hide: () => void }}
  */
 export function createLoadingOverlay() {
   const root = el('div', 'loading-overlay');
@@ -33,10 +34,10 @@ export function createLoadingOverlay() {
   let depth = 0;
 
   return {
-    show(name) {
+    show(name, step = t('Reading file…')) {
       depth += 1;
       nameEl.textContent = name;
-      stepEl.textContent = t('Reading file…');
+      stepEl.textContent = step;
       root.hidden = false;
     },
     /** Change the step text and let it paint before blocking work starts. */

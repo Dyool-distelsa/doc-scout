@@ -114,6 +114,7 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
       const index = saved.id === undefined ? focused : owner(saved.id);
       if (index >= 0) groups[index].markSaved(path, saved);
     },
+    lengthOf: (id) => groups[owner(id)]?.lengthOf(id) ?? 0,
     textOf: (id) => groups[owner(id)]?.textOf(id) ?? '',
     reload(id, contents, disk) { groups[owner(id)]?.reload(id, contents, disk); },
     setActiveKind: (kind) => current().setActiveKind(kind),

@@ -3,7 +3,7 @@ import { applyMotion, getMotionPreference, systemReducesMotion } from './motion.
 import { supportsContextMenu } from './runtime.js';
 
 /** Row that picks the language of the app, from the next start on. */
-function createLanguageRow(onNotify) {
+function createLanguageRow(onNotify, onLanguageChange) {
   const row = document.createElement('div');
   row.className = 'settings-row';
   const labelWrap = document.createElement('div');
@@ -21,7 +21,7 @@ function createLanguageRow(onNotify) {
   select.value = getLanguagePreference();
   select.addEventListener('change', () => {
     const saved = saveLanguagePreference(select.value);
-    if (saved) onNotify?.(t('The change applies the next time you open Doc Scout.'), 'info');
+    if (saved) onLanguageChange?.(select.value);
     else onNotify?.(t('This setting could not be saved and will reset on restart.'), 'error');
   });
   row.append(labelWrap, select);
@@ -44,7 +44,7 @@ function createMotionRow() {
   labelWrap.append(label, desc);
   const select = document.createElement('select');
   select.setAttribute('aria-label', t('Animations'));
-  select.append(new Option(t('Follow system'), 'system'), new Option(t('Always on'), 'always'));
+  select.append(new Option(t('Always on'), 'always'), new Option(t('Follow system'), 'system'));
   select.value = getMotionPreference();
   select.addEventListener('change', () => applyMotion(select.value));
   row.append(labelWrap, select);
@@ -60,8 +60,10 @@ function createMotionRow() {
  * browser preview).
  * @param {HTMLElement} container
  * @param {(message: string, kind?: 'error'|'info') => void} onNotify
+ * @param {{ onLanguageChange?: (preference: import('../i18n.js').LanguagePreference) => void }} [options]
+ *   called once a new language is saved, to offer the restart it needs
  */
-export function createSettingsPanel(container, onNotify) {
+export function createSettingsPanel(container, onNotify, { onLanguageChange } = {}) {
   container.innerHTML = '';
 
   const row = document.createElement('div');
@@ -91,7 +93,7 @@ export function createSettingsPanel(container, onNotify) {
 
   row.appendChild(labelWrap);
   row.appendChild(button);
-  container.append(createLanguageRow(onNotify), createMotionRow(), row);
+  container.append(createLanguageRow(onNotify, onLanguageChange), createMotionRow(), row);
 
   let installed = false;
 

@@ -133,6 +133,51 @@ export function askDiscardOnClose(
 }
 
 /**
+ * Check what leaving would lose, and ask when there is something. A check that
+ * does not answer within `checkTimeoutMs` counts as failed (the generic question).
+ * @param {{
+ *   invoke: (command: string, args?: object) => Promise<any>,
+ *   checkTimeoutMs?: number,
+ *   getUnsavedFiles?: () => string[],
+ *   beforeClose?: () => Promise<void>,
+ *   verb?: string,
+ *   confirmLabel?: string,
+ * }} deps see `installCloseGuard`; `verb` and `confirmLabel` word the question
+ * @returns {Promise<'nothing'|'discard'|'keep'>} nothing to lose, or the answer
+ */
+export async function askBeforeLeaving({
+  invoke,
+  checkTimeoutMs = CHECK_TIMEOUT_MS,
+  getUnsavedFiles = () => [],
+  beforeClose,
+  verb,
+  confirmLabel,
+}) {
+  if (beforeClose) {
+    try {
+      await withTimeout(beforeClose(), checkTimeoutMs);
+    } catch {
+      // Best effort: a failed flush must not trap the window.
+    }
+  }
+  let outcome;
+  try {
+    outcome = await withTimeout(invoke('vault_local_changes'), checkTimeoutMs);
+  } catch (err) {
+    outcome = err;
+  }
+  let unsavedFiles = [];
+  try {
+    unsavedFiles = getUnsavedFiles();
+  } catch {
+    unsavedFiles = [];
+  }
+  const decision = closeDecision(outcome, { verb, unsavedFiles });
+  if (decision.action === 'close') return 'nothing';
+  return (await askDiscardOnClose(decision, { confirmLabel })) ? 'discard' : 'keep';
+}
+
+/**
  * Intercept the main window's close request. Without unpushed edits the close
  * goes ahead untouched; with them (or when that cannot be checked) the user is
  * asked, and only "Discard and close" destroys the window (the Rust side then
@@ -177,32 +222,12 @@ export async function installCloseGuard({
       }
       prompting = true;
       try {
-        if (beforeClose) {
-          try {
-            await withTimeout(beforeClose(), checkTimeoutMs);
-          } catch {
-            // Best effort: a failed flush must not trap the window.
-          }
-        }
-        let outcome;
-        try {
-          outcome = await withTimeout(invoke('vault_local_changes'), checkTimeoutMs);
-        } catch (err) {
-          outcome = err;
-        }
-        let unsavedFiles = [];
-        try {
-          unsavedFiles = getUnsavedFiles();
-        } catch {
-          unsavedFiles = [];
-        }
-        const decision = closeDecision(outcome, { unsavedFiles });
-        if (decision.action === 'close') return;
-        const discard = await askDiscardOnClose(decision);
+        const answer = await askBeforeLeaving({ invoke, checkTimeoutMs, getUnsavedFiles, beforeClose });
+        if (answer === 'nothing') return;
         // Hold the close ourselves, so that the window API does not destroy
         // it a second time after we did.
         event.preventDefault();
-        if (discard) {
+        if (answer === 'discard') {
           try {
             await win.destroy();
           } catch {

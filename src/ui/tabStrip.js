@@ -223,7 +223,7 @@ export function askSaveChanges(title) {
       answer('discard');
       modal.close();
     });
-    const cancel = button(t('Cancel'), '', () => modal.close());
+    const cancel = button(t('Cancel'), 'vault-btn', () => modal.close());
     modal.footer.append(discard, cancel, save);
     modal.focus(save);
   });
