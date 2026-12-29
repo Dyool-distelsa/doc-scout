@@ -33,7 +33,7 @@ const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
  * @returns {number} 0 when there is none
  */
 export function frontMatterLines(lines) {
-  if (!/^---\s*$/.test(lines[0] ?? '') || !/^[^\s:][^:]*:(\s|$)/.test(lines[1] ?? '')) return 0;
+  if (!/^---\s*$/.test(lines[0] ?? '') || !/^[^\s:#][^:]*:(\s|$)/.test(lines[1] ?? '')) return 0;
   return lines.findIndex((line, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(line)) + 1;
 }
 
@@ -47,16 +47,21 @@ export function literalLines(lines) {
   const header = frontMatterLines(lines);
   /** @type {{ marker: string, quoted: boolean }|null} */
   let fence = null;
+  let inList = false;
   return lines.map((line, i) => {
     if (i < header) return true;
     const quoted = /^\s*>/.test(line);
     // A quote that ends takes its open block with it.
     if (fence?.quoted && !quoted) fence = null;
-    const [, marker, rest] = /^\s*(?:>\s*)*(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    const [, indent, marker, rest] = /^(\s*)(?:>\s*)*(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
     if (fence !== null) {
-      if (marker?.[0] === fence.marker[0] && marker.length >= fence.marker.length && rest.trim() === '') fence = null;
+      if (quoted === fence.quoted && marker?.[0] === fence.marker[0] && marker.length >= fence.marker.length && rest.trim() === '') fence = null;
       return true;
     }
+    if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) inList = true;
+    else if (/^\S/.test(line)) inList = false;
+    // Outside a list, four spaces are a code block of their own.
+    if (indent?.length > 3 && !inList) return false;
     // Backticks closed on the same line are inline code.
     if (!marker || (marker[0] === '`' && rest.includes('`'))) return false;
     fence = { marker, quoted };

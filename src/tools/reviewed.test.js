@@ -25,6 +25,7 @@ describe('Markdown', () => {
     expect(updateContents(text)).toBe('---\ntitle: Hello\n---\n\n<!-- toc -->\n\n- [A](#a)\n\n<!-- /toc -->\n\n## A');
     expect(renderMarkdown(text).match(/<h2/g)).toHaveLength(1);
     expect(names('---\n\nA\n\n---\n\n# B')).toEqual(['B']);
+    expect(names('---\n# Part: one\n\n## Visible\n\n---')).toEqual(['Part: one', 'Visible']);
   });
 
   it('keeps underscores that are part of a name', () => {
@@ -36,6 +37,9 @@ describe('Markdown', () => {
     expect(names('```npm install```\n\n## After')).toEqual(['After']);
     expect(names('```\n```js\n# no\n```\n# yes')).toEqual(['yes']);
     expect(names('> ```\n> code\n\n# After')).toEqual(['After']);
+    expect(names('```md\n> ```\n# no\n```\n# yes')).toEqual(['yes']);
+    expect(names('Example:\n\n    ```\n\n## Real')).toEqual(['Real']);
+    expect(names('10. Step\n\n    ```\n# no\n    ```\n\n## Real')).toEqual(['Real']);
   });
 
   it('drops what would take the window elsewhere', () => {

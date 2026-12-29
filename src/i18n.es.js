@@ -608,6 +608,8 @@ export const ES = {
   '{0} · {1} of {2} secrets': '{0} · {1} de {2} secretos',
   'Clear pulled secrets': 'Limpiar los secretos traídos',
   'Discard and clear': 'Descartar y limpiar',
+  'Pulled "{0}", but its open tab was edited meanwhile and keeps your edits.':
+    'Se trajo "{0}", pero su pestaña se editó mientras tanto y conserva tus cambios.',
   'Pulled "{0}" from {1}.': 'Se trajo "{0}" de {1}.',
   'No changes to push': 'No hay cambios que subir',
   Development: 'Desarrollo',

@@ -575,7 +575,11 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
 
   /** Whether an open tab holds edits of this secret that were never saved. */
   const hasUnsavedEdits = (item) =>
-    getUnsavedSecrets().some(({ vault, title }) => vault === state.vault && title.startsWith(`${item.name}.`));
+    getUnsavedSecrets().some(
+      ({ vault, title }) =>
+        // Azure ignores the case of both names.
+        vault?.toLowerCase() === state.vault?.toLowerCase() && title.toLowerCase().startsWith(`${item.name.toLowerCase()}.`)
+    );
 
   /**
    * Entry point for a click on Pull. A secret with local edits, saved or still
@@ -624,6 +628,11 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       const current = state.items.find((entry) => entry.name === item.name);
       if (current) current.localState = 'clean';
       state.itemsGen += 1;
+      // Typed while it was being pulled: saving that tab asks which version to keep.
+      if (!confirmed && hasUnsavedEdits(item)) {
+        notify?.(t('Pulled "{0}", but its open tab was edited meanwhile and keeps your edits.', item.name), 'info');
+        return;
+      }
       const opened = await openFile(result.path, { vaultName: vault });
       if (opened !== false) notify?.(t('Pulled "{0}" from {1}.', item.name, vault), 'success');
     } catch (err) {

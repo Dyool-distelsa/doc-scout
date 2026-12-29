@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 /** A panel wired to a fake backend that is signed in. */
-function setup({ items = [], openFile = vi.fn(async () => true), onVaultChanged = vi.fn() } = {}) {
+function setup({ items = [], openFile = vi.fn(async () => true), onVaultChanged = vi.fn(), getUnsavedSecrets } = {}) {
   const fake = createFakeInvoke();
   fake.on('vault_status', IDENTITY);
   fake.on('vault_list', () => items);
@@ -47,6 +47,7 @@ function setup({ items = [], openFile = vi.fn(async () => true), onVaultChanged 
     notify,
     isTauri: true,
     onVaultChanged,
+    getUnsavedSecrets,
   });
   return { fake, panel, notify, openFile, onVaultChanged };
 }
@@ -149,6 +150,31 @@ describe('vault panel: Load resets only the panel', () => {
 });
 
 describe('vault panel: pull over local edits', () => {
+  it('asks when an open tab has unsaved edits, whatever the case of the vault name', async () => {
+    const getUnsavedSecrets = () => [{ vault: 'kv-dev', title: 'cfg.json', path: 'C:\\ws\\kv-dev\\cfg.json' }];
+    const ctx = setup({ items: [item('cfg', 'clean')], getUnsavedSecrets });
+    await openVault(ctx, 'KV-DEV');
+    pullButton('cfg').click();
+    await settle();
+    expect(confirmBox()).not.toBeNull();
+    expect(ctx.fake.callsOf('vault_pull')).toHaveLength(0);
+  });
+
+  it('leaves alone a tab edited while the secret was being pulled', async () => {
+    const unsaved = [];
+    const ctx = setup({ items: [item('cfg', 'clean')], getUnsavedSecrets: () => unsaved });
+    ctx.fake.on('vault_pull', () => {
+      unsaved.push({ vault: 'kv-dev', title: 'cfg.json', path: 'x' });
+      return PULL_RESULT;
+    });
+    await openVault(ctx);
+    pullButton('cfg').click();
+    await settle();
+    expect(ctx.fake.callsOf('vault_pull')).toHaveLength(1);
+    expect(ctx.openFile).not.toHaveBeenCalled();
+    expect(ctx.notify).toHaveBeenCalledWith(expect.stringContaining('keeps your edits'), 'info');
+  });
+
   it('asks before pulling a modified secret and does not call vault_pull until confirmed', async () => {
     const ctx = setup({ items: [item('cfg', 'modified')] });
     await openVault(ctx);
