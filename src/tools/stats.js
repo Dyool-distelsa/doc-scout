@@ -1,3 +1,4 @@
+import { parseJson } from './exactJson.js';
 import { stripBOM, utf8ByteLength } from './jsonUtils.js';
 
 /**
@@ -7,6 +8,7 @@ import { stripBOM, utf8ByteLength } from './jsonUtils.js';
 function typeOf(value) {
   if (value === null) return 'null';
   if (Array.isArray(value)) return 'array';
+  if (typeof value === 'bigint') return 'number'; // see exactJson.js
   return typeof value; // 'string' | 'number' | 'boolean' | 'object'
 }
 
@@ -80,7 +82,7 @@ function computeStatsCore(parsed, cleaned) {
  */
 export function computeStats(text) {
   const cleaned = stripBOM(text ?? '');
-  const parsed = JSON.parse(cleaned);
+  const parsed = parseJson(cleaned);
   return computeStatsCore(parsed, cleaned);
 }
 

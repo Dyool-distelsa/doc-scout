@@ -1,4 +1,14 @@
-import { diff as jsondiffpatchDiff } from 'jsondiffpatch';
+import { DiffPatcher } from 'jsondiffpatch';
+
+const patcher = new DiffPatcher();
+
+/** The library knows no BigInt (a long number, see exactJson.js) and would find no change. */
+function bigIntDiffFilter(context) {
+  if (typeof context.left !== 'bigint' || typeof context.right !== 'bigint' || context.left === context.right) return;
+  context.setResult([context.left, context.right]).exit();
+}
+bigIntDiffFilter.filterName = 'bigint';
+patcher.processor.pipe('diff').before('trivial', bigIntDiffFilter);
 
 /**
  * Compute a structural jsondiffpatch delta between two already-parsed
@@ -8,7 +18,7 @@ import { diff as jsondiffpatchDiff } from 'jsondiffpatch';
  * @returns {object|undefined} a jsondiffpatch delta, or undefined if equal
  */
 export function diffJson(left, right) {
-  return jsondiffpatchDiff(left, right);
+  return patcher.diff(left, right);
 }
 
 function describeNode(delta, path) {

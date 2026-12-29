@@ -1,3 +1,5 @@
+import { isNumeric, toExactNumber } from './exactJson.js';
+
 /**
  * MongoDB-style queries over a parsed JSON value, for the Query panel:
  *
@@ -179,7 +181,7 @@ function relaxedParser(text) {
     const number = /^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(text.slice(i));
     if (number) {
       i += number[0].length;
-      return Number(number[0]);
+      return toExactNumber(number[0]);
     }
     const word = /^[A-Za-z_$][\w$]*/.exec(text.slice(i));
     if (word) {
@@ -331,7 +333,7 @@ function matchField(values, condition) {
           (v) => Array.isArray(v) && v.some((item) => (isOperatorObject(arg) ? matchField([item], arg) : isPlainObject(item) && matches(item, arg)))
         );
       case '$type':
-        return expand(values).some((v) => typeName(v) === arg || (arg === 'number' && typeof v === 'number'));
+        return expand(values).some((v) => typeName(v) === arg || (arg === 'number' && isNumeric(v)));
       case '$not':
         return !matchField(values, arg);
       default:
@@ -343,13 +345,14 @@ function matchField(values, condition) {
 function typeName(v) {
   if (v === null) return 'null';
   if (Array.isArray(v)) return 'array';
+  if (typeof v === 'bigint') return 'int';
   if (typeof v === 'number') return Number.isInteger(v) ? 'int' : 'double';
   if (typeof v === 'boolean') return 'bool';
   return typeof v;
 }
 
 function compareOp(op, a, b) {
-  const comparable = (typeof a === 'number' && typeof b === 'number') || (typeof a === 'string' && typeof b === 'string');
+  const comparable = (isNumeric(a) && isNumeric(b)) || (typeof a === 'string' && typeof b === 'string');
   if (!comparable) return false;
   if (op === '$gt') return a > b;
   if (op === '$gte') return a >= b;
@@ -359,6 +362,8 @@ function compareOp(op, a, b) {
 
 function equals(a, b) {
   if (a === b) return true;
+  // A long number is a BigInt, which `===` never matches with a number.
+  if (isNumeric(a) && isNumeric(b)) return a == b;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   const ka = Object.keys(a);
@@ -376,8 +381,8 @@ function sortKey(doc, path) {
 }
 
 function compareValues(a, b) {
-  const ta = a === null ? 'null' : Array.isArray(a) ? 'array' : typeof a;
-  const tb = b === null ? 'null' : Array.isArray(b) ? 'array' : typeof b;
+  const ta = a === null ? 'null' : Array.isArray(a) ? 'array' : isNumeric(a) ? 'number' : typeof a;
+  const tb = b === null ? 'null' : Array.isArray(b) ? 'array' : isNumeric(b) ? 'number' : typeof b;
   if (ta !== tb) return (TYPE_ORDER[ta] ?? 9) - (TYPE_ORDER[tb] ?? 9);
   if (ta === 'number' || ta === 'string' || ta === 'boolean') return a < b ? -1 : a > b ? 1 : 0;
   return 0;

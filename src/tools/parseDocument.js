@@ -1,3 +1,4 @@
+import { parseJson } from './exactJson.js';
 import { stripBOM, getLineColumn } from './jsonUtils.js';
 import { parseJsonStrict, JsonSyntaxError } from './jsonParser.js';
 
@@ -29,7 +30,7 @@ function parseUncached(text) {
     // The engine's native parser is many times faster than the strict one
     // and accepts exactly valid JSON; the strict parser only runs to locate
     // and explain an error.
-    return { valid: true, value: JSON.parse(cleaned) };
+    return { valid: true, value: parseJson(cleaned) };
   } catch {
     // Fall through to the strict parser for a precise message.
   }

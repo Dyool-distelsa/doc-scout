@@ -1,3 +1,4 @@
+import { formatJson } from '../tools/format.js';
 import { el, button } from './dom.js';
 import { openModal } from './modal.js';
 import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
@@ -22,7 +23,7 @@ function comparableTexts(baseText, workingText) {
   const oneLine = (text) => text.trim() !== '' && !text.trim().includes('\n');
   if (!oneLine(baseText) && !oneLine(workingText)) return { base: baseText, working: workingText, formatted: false };
   try {
-    const pretty = (text) => (text.trim() === '' ? '' : JSON.stringify(JSON.parse(text), null, 2));
+    const pretty = (text) => (text.trim() === '' ? '' : formatJson(text));
     return { base: pretty(baseText), working: pretty(workingText), formatted: true };
   } catch {
     return { base: baseText, working: workingText, formatted: false };

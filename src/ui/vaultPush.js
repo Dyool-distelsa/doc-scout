@@ -5,6 +5,7 @@
  * tested in vaultPush.test.js.
  */
 
+import { parseJson as parseExactJson, stringifyJson } from '../tools/exactJson.js';
 import { diffJson, describeDiff } from '../tools/diff.js';
 
 /** What stands in for a value until the user asks to see it. A fixed length, so it says nothing about the value. */
@@ -82,7 +83,7 @@ function shorten(text) {
 }
 
 function displayValue(value) {
-  const text = JSON.stringify(value);
+  const text = stringifyJson(value);
   return text === undefined ? '' : shorten(text);
 }
 
@@ -99,7 +100,7 @@ function cell(value) {
 function parseJson(text) {
   if (typeof text !== 'string') return { ok: false };
   try {
-    return { ok: true, value: JSON.parse(text) };
+    return { ok: true, value: parseExactJson(text) };
   } catch {
     return { ok: false };
   }
@@ -113,7 +114,7 @@ const KIND_OF_DIFF = { added: 'added', removed: 'removed', modified: 'changed', 
 
 /**
  * The key-level differences between two JSON texts, built on `diffJson`. The
- * values are for display only (a parsed number loses its exact spelling);
+ * values are for display only (a parsed number may be spelled differently);
  * what is pushed is decided by the backend.
  * @param {string} fromText
  * @param {string} toText

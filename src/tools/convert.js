@@ -1,4 +1,5 @@
 import YAML from 'yaml';
+import { mayHaveLongIntegers, parseJson, stringifyJson } from './exactJson.js';
 import { stripBOM } from './jsonUtils.js';
 
 /**
@@ -9,7 +10,7 @@ import { stripBOM } from './jsonUtils.js';
  */
 export function jsonToYaml(text, options = {}) {
   const cleaned = stripBOM(text ?? '');
-  const parsed = JSON.parse(cleaned);
+  const parsed = parseJson(cleaned);
   return YAML.stringify(parsed, { indent: options.indent ?? 2 });
 }
 
@@ -21,10 +22,10 @@ export function jsonToYaml(text, options = {}) {
  */
 export function yamlToJson(text, options = {}) {
   const cleaned = stripBOM(text ?? '');
-  const parsed = YAML.parse(cleaned);
+  const parsed = YAML.parse(cleaned, { intAsBigInt: mayHaveLongIntegers(cleaned) });
   const { indent = 2 } = options;
   const space = indent === 'tab' ? '\t' : indent;
-  return JSON.stringify(parsed, null, space);
+  return stringifyJson(parsed, space);
 }
 
 function isPlainObject(value) {
@@ -71,7 +72,7 @@ export function flattenObject(obj) {
 
 function csvEscape(value) {
   if (value === undefined || value === null) return '';
-  const str = typeof value === 'string' ? value : JSON.stringify(value);
+  const str = typeof value === 'string' ? value : stringifyJson(value);
   if (/["\r\n,]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -87,7 +88,7 @@ function csvEscape(value) {
  */
 export function jsonToCsv(text) {
   const cleaned = stripBOM(text ?? '');
-  const parsed = JSON.parse(cleaned);
+  const parsed = parseJson(cleaned);
   const rows = Array.isArray(parsed) ? parsed : [parsed];
   const flatRows = rows.map((row) => flattenObject(isPlainObject(row) ? row : { value: row }));
 

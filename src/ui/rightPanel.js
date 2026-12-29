@@ -1,3 +1,4 @@
+import { parseJson, stringifyJson } from '../tools/exactJson.js';
 import { buildTree } from '../tools/tree.js';
 import { computeStatsFromValue } from '../tools/stats.js';
 import { queryJson } from '../tools/query.js';
@@ -205,7 +206,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     if (!isContainer) {
       const valueEl = document.createElement('span');
       valueEl.className = 'tree-node__value';
-      valueEl.textContent = JSON.stringify(node.value);
+      valueEl.textContent = stringifyJson(node.value);
       row.appendChild(valueEl);
     } else if (childCount > 0) {
       row.addEventListener('click', (e) => {
@@ -389,20 +390,19 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
           return;
         }
         try {
-          const parsed = JSON.parse(getText());
+          const parsed = parseJson(getText());
           if (isMongoQuery(expr)) {
             const { results: docs, count } = mongoFind(parsed, expr);
             const shown = docs.slice(0, MAX_QUERY_RESULTS);
             summary.textContent = describeMongoCount(count, docs.length, shown.length);
-            results.textContent = shown.map((d) => `// ${d.path}\n${JSON.stringify(d.value, null, 2)}`).join('\n\n');
+            results.textContent = shown.map((d) => `// ${d.path}\n${stringifyJson(d.value, 2)}`).join('\n\n');
           } else {
             const matches = queryJson(parsed, expr);
             const shown = matches.slice(0, MAX_QUERY_RESULTS);
             summary.textContent =
               shown.length < matches.length ? `${matches.length} matches (showing ${shown.length})` : `${matches.length} matches`;
-            results.textContent = JSON.stringify(
+            results.textContent = stringifyJson(
               shown.map((m) => ({ path: m.path, value: m.value })),
-              null,
               2
             );
           }
@@ -469,8 +469,8 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     const panel = panels.diff;
     panel.innerHTML = '';
     try {
-      const left = JSON.parse(leftText || 'null');
-      const right = JSON.parse(rightText || 'null');
+      const left = parseJson(leftText || 'null');
+      const right = parseJson(rightText || 'null');
       const delta = diffJson(left, right);
       const changes = describeDiff(delta);
       if (changes.length === 0) {
@@ -492,13 +492,13 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
         pathEl.textContent = change.path;
         const bodyEl = document.createElement('span');
         if (change.kind === 'added') {
-          bodyEl.textContent = `+ ${JSON.stringify(change.newValue)}`;
+          bodyEl.textContent = `+ ${stringifyJson(change.newValue)}`;
         } else if (change.kind === 'removed') {
-          bodyEl.textContent = `- ${JSON.stringify(change.oldValue)}`;
+          bodyEl.textContent = `- ${stringifyJson(change.oldValue)}`;
         } else if (change.kind === 'moved') {
           bodyEl.textContent = `moved to index ${change.toIndex}`;
         } else {
-          bodyEl.textContent = `${JSON.stringify(change.oldValue)} → ${JSON.stringify(change.newValue)}`;
+          bodyEl.textContent = `${stringifyJson(change.oldValue)} → ${stringifyJson(change.newValue)}`;
         }
         entry.appendChild(pathEl);
         entry.appendChild(bodyEl);
