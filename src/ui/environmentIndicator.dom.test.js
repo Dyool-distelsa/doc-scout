@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEnvironmentIndicator } from './environmentIndicator.js';
 
 function setup(options = {}) {
-  document.title = 'JSON Scout';
+  document.title = 'Doc Scout';
   const container = document.createElement('div');
   document.body.append(container);
   return { container, indicator: createEnvironmentIndicator(container, options) };
@@ -29,10 +29,10 @@ describe('vault environment chrome', () => {
 
   it('starts neutral, with an explicit no-vault label and unchanged title', () => {
     const { container } = setup();
-    expect(container.textContent).toContain('JSON Scout');
+    expect(container.textContent).toContain('Doc Scout');
     expect(container.textContent).toContain('No vault');
     expect(document.documentElement.dataset.vaultEnvironment).toBe('none');
-    expect(document.title).toBe('JSON Scout');
+    expect(document.title).toBe('Doc Scout');
   });
 
   it.each([
@@ -50,20 +50,20 @@ describe('vault environment chrome', () => {
     expect(container.title).toContain(vault);
     expect(container.title).toContain('inferred');
     expect(document.documentElement.dataset.vaultEnvironment).toBe(environment);
-    expect(document.title).toBe(`[Vault: ${label}] JSON Scout`);
+    expect(document.title).toBe(`[Vault: ${label}] Doc Scout`);
   });
 
   it('keeps the file title when switching environments and clears stale production state', () => {
     const { indicator, container } = setup();
-    indicator.setDocumentTitle('config.json — JSON Scout');
+    indicator.setDocumentTitle('config.json — Doc Scout');
     indicator.setVault('kv-prod');
-    expect(document.title).toBe('[Vault: PROD] config.json — JSON Scout');
-    indicator.setDocumentTitle('notes.md — JSON Scout');
-    expect(document.title).toBe('[Vault: PROD] notes.md — JSON Scout');
+    expect(document.title).toBe('[Vault: PROD] config.json — Doc Scout');
+    indicator.setDocumentTitle('notes.md — Doc Scout');
+    expect(document.title).toBe('[Vault: PROD] notes.md — Doc Scout');
     indicator.setVault('kv-qa');
-    expect(document.title).toBe('[Vault: QA] notes.md — JSON Scout');
+    expect(document.title).toBe('[Vault: QA] notes.md — Doc Scout');
     indicator.setVault(null);
-    expect(document.title).toBe('notes.md — JSON Scout');
+    expect(document.title).toBe('notes.md — Doc Scout');
     expect(container.textContent).toContain('No vault');
     expect(document.documentElement.dataset.vaultEnvironment).toBe('none');
   });
@@ -73,10 +73,10 @@ describe('vault environment chrome', () => {
     const setWindowTitle = vi.fn().mockRejectedValueOnce(new Error('unavailable')).mockResolvedValue();
     const { indicator } = setup({ setWindowTitle, onTitleError });
     indicator.setVault('kv-prod');
-    indicator.setDocumentTitle('config.json — JSON Scout');
-    await vi.waitFor(() => expect(setWindowTitle).toHaveBeenLastCalledWith('[Vault: PROD] config.json — JSON Scout'));
+    indicator.setDocumentTitle('config.json — Doc Scout');
+    await vi.waitFor(() => expect(setWindowTitle).toHaveBeenLastCalledWith('[Vault: PROD] config.json — Doc Scout'));
     expect(setWindowTitle.mock.calls.map(([title]) => title)).toEqual([
-      'JSON Scout', '[Vault: PROD] JSON Scout', '[Vault: PROD] config.json — JSON Scout',
+      'Doc Scout', '[Vault: PROD] Doc Scout', '[Vault: PROD] config.json — Doc Scout',
     ]);
     expect(onTitleError).toHaveBeenCalledTimes(1);
   });

@@ -23,14 +23,14 @@ export function createSettingsPanel(container, onNotify) {
   const desc = document.createElement('div');
   desc.className = 'settings-row__desc';
   desc.textContent =
-    'Adds "Open in JSON Scout" to the files it opens and "JSON Scout here" to folders, under HKCU (no admin rights required).';
+    'Adds "Open in Doc Scout" to the files it opens and "Doc Scout here" to folders, under HKCU (no admin rights required).';
   labelWrap.appendChild(label);
   labelWrap.appendChild(desc);
 
   const windowsSupported = supportsContextMenu(navigator.userAgent);
   if (!windowsSupported) {
     desc.textContent =
-      'The Explorer context-menu integration is only available on Windows. On Linux, the .deb, .rpm and AppImage installs register JSON Scout as a JSON handler, so "Open with" works in the file manager.';
+      'The Explorer context-menu integration is only available on Windows. On Linux, the .deb, .rpm and AppImage installs register Doc Scout as a JSON handler, so "Open with" works in the file manager.';
   }
 
   const button = document.createElement('button');

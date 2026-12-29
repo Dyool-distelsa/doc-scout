@@ -1,8 +1,8 @@
 {
-  "name": "json-scout",
+  "name": "doc-scout",
   "private": true,
   "version": "0.2.11",
-  "description": "A lightweight cross-platform desktop JSON toolbox.",
+  "description": "A lightweight cross-platform desktop editor for JSON, Markdown, YAML, .env and text files.",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,8 +1,11 @@
 /// Pure string-building helpers for the HKCU registry keys this app
 /// manages. Kept separate from any registry I/O so the key paths can be
 /// unit tested without touching the real Windows registry.
+///
+/// The keys keep the app's former name, JSON Scout, so that an upgrade updates
+/// the entries it left instead of adding a second set.
 pub mod key_paths {
-    /// Extensions that get an "Open in JSON Scout" entry.
+    /// Extensions that get an "Open in Doc Scout" entry.
     pub const FILE_EXTENSIONS: [&str; 7] = [".json", ".md", ".markdown", ".yaml", ".yml", ".env", ".txt"];
 
     pub fn file_shell(extension: &str) -> String {
@@ -114,7 +117,7 @@ mod registry {
 
     /// `hkcu` is the key the entries go under, so tests can use a scratch one.
     fn install_in(hkcu: &RegKey, exe: &str) -> Result<(), String> {
-        // "Open in JSON Scout" on a right-clicked file: %1 expands to the
+        // "Open in Doc Scout" on a right-clicked file: %1 expands to the
         // clicked file's full path.
         for extension in key_paths::FILE_EXTENSIONS {
             install_entry(
@@ -122,28 +125,28 @@ mod registry {
                 exe,
                 &key_paths::file_shell(extension),
                 &key_paths::file_command(extension),
-                "Open in JSON Scout",
+                "Open in Doc Scout",
                 "%1",
             )?;
         }
-        // "JSON Scout here" on a folder background: %V expands to the
+        // "Doc Scout here" on a folder background: %V expands to the
         // full path of the folder being viewed.
         install_entry(
             hkcu,
             exe,
             &key_paths::dir_background_shell(),
             &key_paths::dir_background_command(),
-            "JSON Scout here",
+            "Doc Scout here",
             "%V",
         )?;
-        // "JSON Scout here" on a right-clicked folder: %1 expands to the
+        // "Doc Scout here" on a right-clicked folder: %1 expands to the
         // full path of the clicked folder.
         install_entry(
             hkcu,
             exe,
             &key_paths::dir_shell(),
             &key_paths::dir_command(),
-            "JSON Scout here",
+            "Doc Scout here",
             "%1",
         )?;
         Ok(())
@@ -189,8 +192,8 @@ mod registry {
     mod tests {
         use super::*;
 
-        const INSTALLED: &str = r"C:\Apps\JSON Scout\json-scout.exe";
-        const OLD_BUILD: &str = r"C:\src\target\release\json-scout.exe";
+        const INSTALLED: &str = r"C:\Apps\Doc Scout\doc-scout.exe";
+        const OLD_BUILD: &str = r"C:\src\target\release\doc-scout.exe";
 
         /// Run `check` on an empty scratch key, removed afterwards.
         fn with_scratch(name: &str, check: impl FnOnce(&RegKey) + std::panic::UnwindSafe) {
@@ -365,10 +368,10 @@ mod tests {
 
     #[test]
     fn only_cargo_outputs_count_as_development_builds() {
-        assert!(super::is_build_output(r"C:\src\json-scout\src-tauri\target\release\json-scout.exe"));
-        assert!(super::is_build_output(r"C:\src\target\x86_64-pc-windows-msvc\debug\json-scout.exe"));
-        assert!(!super::is_build_output(r"C:\Users\me\AppData\Local\JSON Scout\json-scout.exe"));
-        assert!(!super::is_build_output(r"D:\target\JSON Scout\json-scout.exe"));
+        assert!(super::is_build_output(r"C:\src\doc-scout\src-tauri\target\release\doc-scout.exe"));
+        assert!(super::is_build_output(r"C:\src\target\x86_64-pc-windows-msvc\debug\doc-scout.exe"));
+        assert!(!super::is_build_output(r"C:\Users\me\AppData\Local\Doc Scout\doc-scout.exe"));
+        assert!(!super::is_build_output(r"D:\target\Doc Scout\doc-scout.exe"));
     }
 
     #[test]
@@ -382,8 +385,8 @@ mod tests {
     #[test]
     fn quoted_exe_command_quotes_both_the_exe_path_and_the_placeholder() {
         assert_eq!(
-            super::quoted_exe_command("C:\\Program Files\\json-scout.exe", "%1"),
-            "\"C:\\Program Files\\json-scout.exe\" \"%1\""
+            super::quoted_exe_command("C:\\Program Files\\doc-scout.exe", "%1"),
+            "\"C:\\Program Files\\doc-scout.exe\" \"%1\""
         );
     }
 }

@@ -1,14 +1,16 @@
-# JSON Scout
+# Doc Scout
 
 A lightweight cross-platform (Windows and Linux) desktop editor for the files you use every day: JSON, Markdown, YAML, `.env` and plain text. Its JSON tools replace "paste your JSON into a website" with a fast native app. On Windows it also integrates with the Explorer right-click menu.
 
+Doc Scout was called JSON Scout up to v0.2.11. It keeps using the same settings, drafts and app-data folder (`com.dyool.json-scout`), but installs as a separate program: push any Vault edits, **uninstall JSON Scout first**, then install Doc Scout.
+
 ## Release status
 
-See the [Releases page](https://github.com/Dyool-distelsa/json-scout/releases) for published versions and available Windows/Linux installers. The [v0.2.11 notes](docs/releases/v0.2.11.md) describe safer saving, faster clicks and exact JSON tools, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
+See the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) for published versions and available Windows/Linux installers. The [v0.2.11 notes](docs/releases/v0.2.11.md) describe safer saving, faster clicks and exact JSON tools, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
 
 ## Quick install
 
-Use the [canonical installation and Azure Key Vault runbook](docs/installation.md) for exact release approval, architecture checks, hashes, install/update/uninstall steps, and agent stop conditions. Download only an asset visibly present in the approved [Releases page](https://github.com/Dyool-distelsa/json-scout/releases); the prepared `v0.2.4` notes are not a download link.
+Use the [canonical installation and Azure Key Vault runbook](docs/installation.md) for exact release approval, architecture checks, hashes, install/update/uninstall steps, and agent stop conditions. Download only an asset visibly present in the approved [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases); the prepared `v0.2.4` notes are not a download link.
 
 | Platform | Runtime artifacts | Status |
 | --- | --- | --- |
@@ -49,16 +51,16 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 
 Windows only. The main entry points are:
 
-- **Open with JSON Scout** on a `.json` file loads it on startup (CLI argv).
-- **Right-click a `.json`, `.md`, `.markdown`, `.yaml`, `.yml`, `.env` or `.txt` file → "Open in JSON Scout"**.
-- **Right-click a folder background → "JSON Scout here"** — scans the folder (and its subfolders) for the files the app opens and shows them as a tree in the Files panel.
-- **Right-click a folder → "JSON Scout here"**.
+- **Open with Doc Scout** on a `.json` file loads it on startup (CLI argv).
+- **Right-click a `.json`, `.md`, `.markdown`, `.yaml`, `.yml`, `.env` or `.txt` file → "Open in Doc Scout"**.
+- **Right-click a folder background → "Doc Scout here"** — scans the folder (and its subfolders) for the files the app opens and shows them as a tree in the Files panel.
+- **Right-click a folder → "Doc Scout here"**.
 
 All of this is registered under `HKEY_CURRENT_USER` only — installing it never requires administrator rights. You can toggle it from the in-app **Settings** tab (backed by Rust `winreg` commands: `install_context_menu` / `uninstall_context_menu` / `is_context_menu_installed`), or run the standalone scripts directly:
 
 ```powershell
 # Install (defaults to the release build output; pass -ExePath for a different location)
-./scripts/install-context-menu.ps1 -ExePath "C:\Program Files\JSON Scout\json-scout.exe"
+./scripts/install-context-menu.ps1 -ExePath "C:\Program Files\Doc Scout\doc-scout.exe"
 
 # Remove
 ./scripts/uninstall-context-menu.ps1
@@ -66,7 +68,7 @@ All of this is registered under `HKEY_CURRENT_USER` only — installing it never
 
 Once installed, the entries follow the installed app: on startup it adds the ones an earlier version lacked and repoints any that launch another copy. Development builds leave them alone.
 
-A second click of any "Open in JSON Scout" / "JSON Scout here" entry reuses the already-running window instead of spawning a new process (via `tauri-plugin-single-instance`).
+A second click of any "Open in Doc Scout" / "Doc Scout here" entry reuses the already-running window instead of spawning a new process (via `tauri-plugin-single-instance`).
 
 ## Azure Key Vault plugin (optional)
 

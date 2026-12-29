@@ -15,7 +15,7 @@ import { environmentOf } from './environmentIndicator.js';
  * @returns {{ render: (state: import('./tabs.js').TabsState, compareId?: string|null) => void }}
  *   `compareId` marks the tab shown in the compare pane (Diff mode).
  */
-export const TAB_DRAG_TYPE = 'application/x-json-scout-tab';
+export const TAB_DRAG_TYPE = 'application/x-doc-scout-tab';
 const stripMoves = new WeakMap();
 
 export function createTabStrip(container, { onActivate, onClose, onNew, onContextMenu, onMove, onSplit, onJoin, onMoveOther }) {

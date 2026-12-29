@@ -319,7 +319,7 @@ describe('vault diagnostics', () => {
   it('uses actual newlines in reports and never emits literal backslash-n separators', () => {
     const report = diagnosticReport(normalizeDiagnostic(error), '0.2.2');
 
-    expect(report).toContain('JSON Scout vault diagnostic\nApp version: 0.2.2');
+    expect(report).toContain('Doc Scout vault diagnostic\nApp version: 0.2.2');
     expect(report).toContain('Operation: secret_list\nReason: forbidden');
     expect(report).not.toContain(String.raw`\n`);
   });

@@ -28,7 +28,7 @@ it('supports drag/drop and keyboard reorder while retaining activate and close',
   const tabs = [...container.querySelectorAll('[role=tab]')];
   expect(tabs[0].draggable).toBe(true);
   const data = new Map();
-  const dataTransfer = { setData: (k,v) => data.set(k,v), getData: k => data.get(k), types: ['application/x-json-scout-tab'] };
+  const dataTransfer = { setData: (k,v) => data.set(k,v), getData: k => data.get(k), types: ['application/x-doc-scout-tab'] };
   const drag = new Event('dragstart', { bubbles: true }); Object.defineProperty(drag, 'dataTransfer', { value: dataTransfer });
   tabs[0].dispatchEvent(drag);
   const drop = new Event('drop', { bubbles: true, cancelable: true }); Object.defineProperty(drop, 'dataTransfer', { value: dataTransfer });

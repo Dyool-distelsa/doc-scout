@@ -54,7 +54,7 @@ jobs:
             id=$(gh api "$api" -X POST \
               -f tag_name="$TAG" \
               -f target_commitish="$GITHUB_SHA" \
-              -f name="JSON Scout $TAG" \
+              -f name="Doc Scout $TAG" \
               -f body="See the Install section of the README for installation instructions." \
               -F draft=true \
               -F prerelease="$PRERELEASE" \

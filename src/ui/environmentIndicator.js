@@ -28,7 +28,7 @@ export function createEnvironmentIndicator(container, { setWindowTitle, onTitleE
   logo.append(dot);
   const name = document.createElement('span');
   name.className = 'environment-brand__name';
-  name.textContent = 'JSON Scout';
+  name.textContent = 'Doc Scout';
   const badge = document.createElement('span');
   badge.className = 'environment-badge';
   badge.setAttribute('role', 'status');

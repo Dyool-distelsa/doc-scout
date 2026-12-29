@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Removes JSON Scout's Windows Explorer context-menu entries from
+    Removes Doc Scout's Windows Explorer context-menu entries from
     HKEY_CURRENT_USER.
 
 .DESCRIPTION

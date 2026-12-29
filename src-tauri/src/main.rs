@@ -3,5 +3,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    json_scout_lib::run();
+    doc_scout_lib::run();
 }

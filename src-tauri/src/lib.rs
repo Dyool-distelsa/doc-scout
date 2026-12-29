@@ -95,5 +95,5 @@ pub fn run() {
             vault::commands::vault_local_changes,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running json-scout");
+        .expect("error while running doc-scout");
 }

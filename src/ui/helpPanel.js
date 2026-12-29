@@ -2,7 +2,7 @@ import { el, button } from './dom.js';
 import { readBuildInfo } from './buildTag.js';
 import { SHORTCUTS, formatShortcut, detectMac } from './shortcuts.js';
 
-export const REPO_URL = 'https://github.com/Dyool-distelsa/json-scout';
+export const REPO_URL = 'https://github.com/Dyool-distelsa/doc-scout';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const AUTHOR = 'Dylan Yool';
 
@@ -62,7 +62,7 @@ export function createHelpPanel(container, { isTauri, notify }) {
   }
 
   // About
-  const about = section('JSON Scout');
+  const about = section('Doc Scout');
   about.appendChild(
     el('p', 'help-text', 'A fast desktop JSON viewer and editor with optional Azure Key Vault sync.')
   );

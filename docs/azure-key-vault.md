@@ -1,8 +1,8 @@
 # Azure Key Vault plugin
 
-The Azure Key Vault plugin lets you pull a secret from an Azure Key Vault into the JSON Scout editor, edit it, review exactly what changed, and push the result back as a new version of the secret.
+The Azure Key Vault plugin lets you pull a secret from an Azure Key Vault into the Doc Scout editor, edit it, review exactly what changed, and push the result back as a new version of the secret.
 
-This guide covers everything you need after downloading an approved release from the [Releases page](https://github.com/Dyool-distelsa/json-scout/releases): requirements, sign-in, daily use and troubleshooting. For exact release, architecture, hash, update and uninstall gates, use the [canonical installation runbook](installation.md).
+This guide covers everything you need after downloading an approved release from the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases): requirements, sign-in, daily use and troubleshooting. For exact release, architecture, hash, update and uninstall gates, use the [canonical installation runbook](installation.md).
 
 > **Before closing or updating:** startup and main-window close clear `vault-sync`, including saved but unpushed edits. Push explicitly or use **File > Save As** to make a protected copy manually first. The plugin never exports secrets automatically; protect backups with OS access controls and do not log secret values.
 
@@ -32,13 +32,13 @@ It does not:
 | Azure account | A user-approved account, tenant and default subscription that can read (and, to push, write) secrets. See [Azure permissions](#azure-permissions). |
 | Network | List, pull and push require the user's configured network route, firewall rules and any private-endpoint access. |
 
-How the app finds the CLI: on non-Windows systems it starts `az` through `PATH`. On Windows it first looks for a validated Azure CLI ZIP runtime so redirected JSON stays UTF-8; otherwise it keeps the existing `az.cmd` `PATH` fallback. If you installed or changed the CLI while JSON Scout was running, open a fresh terminal for `PATH` checks and restart the app.
+How the app finds the CLI: on non-Windows systems it starts `az` through `PATH`. On Windows it first looks for a validated Azure CLI ZIP runtime so redirected JSON stays UTF-8; otherwise it keeps the existing `az.cmd` `PATH` fallback. If you installed or changed the CLI while Doc Scout was running, open a fresh terminal for `PATH` checks and restart the app.
 
 End-user installs do not need Node.js or Rust. Do not silently install either as a fallback for a missing CLI or a failed release install.
 
 ### Windows ZIP runtime and UTF-8 output
 
-The Windows Azure CLI ZIP is supported from any extraction folder. When its layout can be paired safely, JSON Scout invokes the bundled interpreter directly with:
+The Windows Azure CLI ZIP is supported from any extraction folder. When its layout can be paired safely, Doc Scout invokes the bundled interpreter directly with:
 
 ```text
 python.exe -X utf8 -I -B -m azure.cli <the original az arguments>
@@ -71,7 +71,7 @@ az --version
 
 ## Azure permissions
 
-Access to a vault is decided by your organisation, not by JSON Scout. The plugin needs these operations on **secrets**:
+Access to a vault is decided by your organisation, not by Doc Scout. The plugin needs these operations on **secrets**:
 
 | Task | Needed permission |
 | --- | --- |
@@ -83,7 +83,7 @@ Key Vaults use one of two permission models. Ask your Azure administrator which 
 - **Azure RBAC**: the built-in role **Key Vault Secrets User** allows reading. **Key Vault Secrets Officer** allows reading and writing.
 - **Vault access policy**: the secret permissions **Get**, **List** and **Set**.
 
-Management-plane **Reader** alone is not enough for secret data-plane access. Ask the administrator to grant the narrow role or policy needed; JSON Scout never assigns broad roles automatically.
+Management-plane **Reader** alone is not enough for secret data-plane access. Ask the administrator to grant the narrow role or policy needed; Doc Scout never assigns broad roles automatically.
 
 Secret listing exposes secret names. Do not run it automatically as a smoke test or dump its output. If the user explicitly approves a local access check, run the command below in a user-controlled terminal, review the names locally, and share none by default:
 
@@ -144,7 +144,7 @@ Once the secrets appear, use **Search secrets** to filter by name (case-insensit
 
 ### Recognize the loaded environment
 
-The header shows a persistent **Vault · DEV / QA / STG / PROD** badge beside the JSON Scout mark, a matching dot on the logo, a thin colored top edge, and a `[Vault: …]` prefix in the window title. Scrollbar thumbs, including the editor's, use the loaded environment's color. DEV is blue, QA/STG amber, and PROD coral/red, in both themes. With no vault loaded, the logo dot and scrollbars return to neutral. The text remains visible independently of color and toolbar scrolling.
+The header shows a persistent **Vault · DEV / QA / STG / PROD** badge beside the Doc Scout mark, a matching dot on the logo, a thin colored top edge, and a `[Vault: …]` prefix in the window title. Scrollbar thumbs, including the editor's, use the loaded environment's color. DEV is blue, QA/STG amber, and PROD coral/red, in both themes. With no vault loaded, the logo dot and scrollbars return to neutral. The text remains visible independently of color and toolbar scrolling.
 
 The logo makes a brief entrance tilt/settle when the app starts; it does not loop or flash. The existing system reduced-motion preference disables that movement.
 
@@ -177,7 +177,7 @@ If the row is `modified`, pulling would discard your edits, so the row asks firs
 
 Edit the content in the editor and save with **Ctrl+S** (or **File > Save**). The file is saved to the working copy, and the row changes to `modified`. A **Push** button appears next to **Pull**. If the badge does not change straight away, click back into the app window. The list re-checks the files from disk when the window regains focus.
 
-You can use any JSON Scout tool on the content. Remember that the pushed value is the saved file, so save after using Format, Minify or Sort keys.
+You can use any Doc Scout tool on the content. Remember that the pushed value is the saved file, so save after using Format, Minify or Sort keys.
 
 ### 5. Review and push
 
@@ -287,7 +287,7 @@ The text in the first column is what the app shows. Some messages come from the 
 | Not signed in to Azure. Run `az login` and retry. The panel shows **Sign in to Azure**. | No Azure CLI session, or it expired. | Click **Sign in to Azure**, or run `az login` in a terminal. |
 | Your Azure session has ended. Sign in again to continue. | The session ended while the panel was open. | Sign in again. Your local files are kept. |
 | Sign-in was not completed. Try again. / Sign-in did not finish in time. Try again. | You closed the browser window, or sign-in took longer than 5 minutes. | Click **Sign in to Azure** again, or use `az login` in a terminal. |
-| Azure CLI (az) not found. Install it, make sure it is on your PATH, then retry. / The Azure CLI (az) is required for Azure Key Vault. | The app could not start `az` (`az.cmd` on Windows). | Install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), confirm `az --version` works in a new terminal, restart JSON Scout, and click **Check again**. |
+| Azure CLI (az) not found. Install it, make sure it is on your PATH, then retry. / The Azure CLI (az) is required for Azure Key Vault. | The app could not start `az` (`az.cmd` on Windows). | Install the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), confirm `az --version` works in a new terminal, restart Doc Scout, and click **Check again**. |
 | You do not have access to read or write this vault or secret. | Your account lacks list, get or set on secrets, or a firewall blocks you. | With explicit user approval, check permissions using the command in [Azure permissions](#azure-permissions); never dump the returned names. Ask your Azure administrator. |
 | The vault or secret was not found. | Wrong vault name, wrong subscription, or the secret no longer exists. | Check the spelling. With explicit approval, inspect minimal account metadata safely, then use `az account set --subscription` if needed. Do not log or paste the output. |
 | The Azure CLI took too long to respond. Retry in a moment. | An `az` call took more than 60 seconds (network or firewall). | Check your connection and retry. |
@@ -298,13 +298,13 @@ The text in the first column is what the app shows. Some messages come from the 
 | The working copy is not valid JSON (line N, column M). Fix it and try again. | The saved JSON has a syntax error at that position. | Fix it in the editor (the lint gutter helps), save, and push again. |
 | The JSON repeats a key in the same object (at line N...). Remove or rename the duplicates, then preview again. | An object has the same key twice. JSON allows it, but the pushed value would be ambiguous. | Remove or rename the duplicate keys, save, and push again. |
 | This secret has no local working copy. Pull it before pushing. | The working copy was deleted or the pull never finished. | Pull the secret again. |
-| `<operation> failed: Azure command failed.` | The Azure CLI command failed and the backend could not classify the cause into a more specific safe reason. | Use the **Last diagnostic** report in the Vault panel. If needed, run the matching command in a terminal yourself; JSON Scout does not copy the CLI output into the report. |
+| `<operation> failed: Azure command failed.` | The Azure CLI command failed and the backend could not classify the cause into a more specific safe reason. | Use the **Last diagnostic** report in the Vault panel. If needed, run the matching command in a terminal yourself; Doc Scout does not copy the CLI output into the report. |
 | Could not understand the response from the Azure CLI. | `az` returned unexpected output. | Update the Azure CLI and retry. |
 | File system error: ... | The app could not read or write its working folder. | Check disk space and permissions on the folder in [Where the files live](#where-the-files-live). If the message says the secret was pushed but the local copy could not be updated, pull it again before editing. |
 
 ## FAQ
 
-**Does it work offline?** Azure listing, pulling and pushing need network access. A pulled working copy can be reviewed or edited locally during an outage, but it cannot be refreshed or pushed until access returns. This is not a universal offline claim for the rest of JSON Scout.
+**Does it work offline?** Azure listing, pulling and pushing need network access. A pulled working copy can be reviewed or edited locally during an outage, but it cannot be refreshed or pushed until access returns. This is not a universal offline claim for the rest of Doc Scout.
 
 **Can I use several vaults?** Yes. Load one vault name at a time. Recent vaults are one click away, and each vault has its own working folder.
 

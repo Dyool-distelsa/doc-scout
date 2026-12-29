@@ -63,14 +63,14 @@ mod tests {
 
     #[test]
     fn returns_none_payload_for_no_arguments() {
-        let payload = parse_argv(&["json-scout.exe".to_string()]);
+        let payload = parse_argv(&["doc-scout.exe".to_string()]);
         assert_eq!(payload.kind, PayloadKind::None);
         assert_eq!(payload.path, None);
     }
 
     #[test]
     fn returns_none_payload_when_only_flags_are_present() {
-        let payload = parse_argv(&["json-scout.exe".to_string(), "--flag".to_string()]);
+        let payload = parse_argv(&["doc-scout.exe".to_string(), "--flag".to_string()]);
         assert_eq!(payload.kind, PayloadKind::None);
     }
 
@@ -81,7 +81,7 @@ mod tests {
         fs::write(&file_path, "{}").unwrap();
 
         let payload = parse_argv(&[
-            "json-scout.exe".to_string(),
+            "doc-scout.exe".to_string(),
             file_path.to_string_lossy().to_string(),
         ]);
         assert_eq!(payload.kind, PayloadKind::File);
@@ -93,7 +93,7 @@ mod tests {
         let dir = tempdir().unwrap();
 
         let payload = parse_argv(&[
-            "json-scout.exe".to_string(),
+            "doc-scout.exe".to_string(),
             dir.path().to_string_lossy().to_string(),
         ]);
         assert_eq!(payload.kind, PayloadKind::Dir);
@@ -102,7 +102,7 @@ mod tests {
     #[test]
     fn ignores_a_nonexistent_path_argument() {
         let payload = parse_argv(&[
-            "json-scout.exe".to_string(),
+            "doc-scout.exe".to_string(),
             "Z:\\this\\path\\does\\not\\exist.json".to_string(),
         ]);
         assert_eq!(payload.kind, PayloadKind::None);
@@ -115,7 +115,7 @@ mod tests {
         fs::write(&file_path, "{}").unwrap();
 
         let payload = parse_argv(&[
-            "json-scout.exe".to_string(),
+            "doc-scout.exe".to_string(),
             "--updated".to_string(),
             file_path.to_string_lossy().to_string(),
         ]);

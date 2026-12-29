@@ -502,7 +502,7 @@ async function tauriInvoke(command, args) {
  */
 function updateFileName(path, untitledTitle = 'Untitled') {
   const name = path ? deriveDisplayFileName(path) : untitledTitle;
-  environmentIndicator.setDocumentTitle(path ? `${name} — JSON Scout` : `JSON Scout — ${untitledTitle}`);
+  environmentIndicator.setDocumentTitle(path ? `${name} — Doc Scout` : `Doc Scout — ${untitledTitle}`);
   statusBar.setFileName(name);
 }
 

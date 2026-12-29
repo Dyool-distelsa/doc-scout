@@ -147,7 +147,7 @@ function safeReportVersion(version) {
 export function diagnosticReport(diagnostic, appVersion) {
   const safe = normalizedDiagnostic(diagnostic);
   if (!safe) return '';
-  const lines = ['JSON Scout vault diagnostic'];
+  const lines = ['Doc Scout vault diagnostic'];
   const version = safeReportVersion(appVersion);
   if (version) lines.push(`App version: ${version}`);
   lines.push(`Operation: ${safe.operation}`, `Reason: ${safe.reason}`);
