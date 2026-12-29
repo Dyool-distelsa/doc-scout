@@ -15,9 +15,7 @@ import {
   nameProblem,
   namesIn,
   parentDir,
-  withJsonExtension,
   withKeptExtension,
-  withMarkdownExtension,
 } from './ui/fileActions.js';
 import { promptName, confirmAction, askFileChanged } from './ui/fileDialogs.js';
 import { createSaver } from './ui/saveDocument.js';
@@ -56,6 +54,8 @@ import {
 
 import { formatJson } from './tools/format.js';
 import { minifyJson } from './tools/minify.js';
+import { parseEnv } from './tools/env.js';
+import { inspectYaml } from './tools/yamlDocument.js';
 import { validateJson } from './tools/validate.js';
 import { parseDocument } from './tools/parseDocument.js';
 import { repairJson } from './tools/repair.js';
@@ -73,8 +73,11 @@ import {
   defaultFileName,
   dialogFilters,
   guessKind,
+  ACCEPTED_FILES,
   kindForFile,
-  kindForPath,
+  kindFromName,
+  saveFilters,
+  withKindExtension,
   kindLabel,
   resolveMarkdownView,
 } from './ui/docKind.js';
@@ -392,7 +395,7 @@ async function renameEntry(path, kind) {
 /** @param {import('./ui/docKind.js').DocKind} kind */
 async function newFile(dir, kind = state.kind) {
   const taken = siblingNames(dir);
-  const withExtension = kind === 'markdown' ? withMarkdownExtension : withJsonExtension;
+  const withExtension = (value) => withKindExtension(value, kind);
   const name = await promptName({
     title: `New ${kindLabel(kind)} file`,
     label: `File name in ${entryName(dir)}`,
@@ -405,7 +408,7 @@ async function newFile(dir, kind = state.kind) {
   const target = joinPath(dir, withExtension(name));
   try {
     const title = entryName(target).replace(/\.(md|markdown)$/i, '');
-    const contents = kind === 'markdown' ? `# ${title}\n` : '{}\n';
+    const contents = { json: '{}\n', markdown: `# ${title}\n` }[kind] ?? '';
     await tauriInvoke('create_json_file', { path: target, contents });
     await refreshFolder();
     await loadFileFromDisk(target);
@@ -417,7 +420,7 @@ async function newFile(dir, kind = state.kind) {
 /** Format, minify or sort the keys of every JSON file under `dir`. */
 async function transformFolder(dir, op) {
   const node = fileTree && findDir(fileTree.root, dir);
-  const all = node ? filesUnder(node).filter((p) => kindForPath(p) === 'json') : [];
+  const all = node ? filesUnder(node).filter((p) => kindFromName(p) === 'json') : [];
   // A file with unsaved edits in a tab is left alone: saving would undo it.
   const unsaved = new Set(docs.unsavedFiles());
   const paths = all.filter((p) => !unsaved.has(p));
@@ -525,6 +528,10 @@ function refreshDerivedPanels(parseResult) {
     refreshMarkdownPanels(text);
     return;
   }
+  if (state.kind !== 'json') {
+    refreshTextPanels(text);
+    return;
+  }
   const resolvedParse = parseResult ?? parseDocument(text);
   rightPanel.renderTree(text, resolvedParse);
   rightPanel.renderStats(text, resolvedParse);
@@ -545,10 +552,17 @@ function refreshDerivedPanels(parseResult) {
 function computeDerivedState() {
   const text = editor.getContent();
   if (state.kind === 'markdown') {
-    statusBar.setMarkdown(markdownStats(text).words);
+    statusBar.setSummary(countLabel('Markdown', markdownStats(text).words, 'word'));
     statusBar.setByteSize(utf8ByteLength(text));
     const { elapsed } = runTiming(() => refreshMarkdownPanels(text));
     statusBar.setParseTime(elapsed);
+    return;
+  }
+  if (state.kind !== 'json') {
+    statusBar.setByteSize(utf8ByteLength(text));
+    const { elapsed } = runTiming(() => refreshTextPanels(text));
+    statusBar.setParseTime(elapsed);
+    refreshTextStatus(text);
     return;
   }
   const { result: parseResult, elapsed } = runTiming(() => parseDocument(text));
@@ -556,6 +570,43 @@ function computeDerivedState() {
   statusBar.setByteSize(utf8ByteLength(text));
   statusBar.setParseTime(elapsed);
   refreshDerivedPanels(parseResult);
+}
+
+// --- YAML, .env and plain text documents -----------------------------------
+/** "Markdown · 3 words" */
+function countLabel(label, count, noun) {
+  return `${label} · ${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** Outline (when the kind has one) and, in Diff mode, the line diff. */
+function refreshTextPanels(text) {
+  if (state.kind === 'yaml') {
+    rightPanel.renderOutline(inspectYaml(text).outline, goToHeading, 'No keys yet.');
+  } else if (state.kind === 'env') {
+    const variables = parseEnv(text).entries.map(({ key, line }) => ({ level: 1, text: key, line }));
+    rightPanel.renderOutline(variables, goToHeading, 'No variables yet. Lines such as NAME=value show up here.');
+  }
+  refreshTextDiff(text);
+}
+
+function refreshTextDiff(text) {
+  if (state.diffMode) rightPanel.renderTextDiff(text, secondaryEditor.getContent());
+  else rightPanel.clearTextDiff();
+}
+
+function refreshTextStatus(text) {
+  if (state.kind === 'yaml') {
+    const { error, checked } = inspectYaml(text);
+    if (checked) statusBar.setValid(!error, error?.message);
+    else statusBar.setSummary('YAML · too large to check');
+  } else if (state.kind === 'env') {
+    const { entries, problems } = parseEnv(text);
+    const error = problems.find((problem) => problem.severity === 'error');
+    if (error) statusBar.setValid(false, `line ${error.line}: ${error.message}`);
+    else statusBar.setSummary(countLabel(kindLabel('env'), entries.length, 'variable'));
+  } else {
+    statusBar.setSummary(countLabel('Text', markdownStats(text).words, 'word'));
+  }
 }
 
 // --- Markdown documents ----------------------------------------------------
@@ -579,7 +630,7 @@ function applyMarkdownView() {
 function refreshMarkdownPanels(text) {
   rightPanel.renderOutline(markdownOutline(text), goToHeading);
   if (previewShown()) markdownPreview.innerHTML = renderMarkdown(text);
-  if (state.diffMode) rightPanel.renderTextDiff(text, secondaryEditor.getContent());
+  refreshTextDiff(text);
 }
 
 /** An Outline entry was picked: reveal that heading where the user is reading. */
@@ -646,11 +697,12 @@ const debouncedRefreshSecondaryPanels = debounce(
  * @returns {string | null}
  */
 function handlePaste(text) {
-  // Pasting a whole Markdown document into an Untitled JSON tab: switch the
-  // tab to Markdown rather than reporting it as broken JSON.
+  // Pasting a whole document of another kind into an Untitled JSON tab: switch
+  // the tab to that kind rather than reporting it as broken JSON.
   const active = docs.active();
-  if (active?.path === null && guessKind(text) === 'markdown') {
-    docs.setActiveKind('markdown');
+  const kind = guessKind(text);
+  if (active?.path === null && kind !== 'json') {
+    docs.setActiveKind(kind);
     return null;
   }
   const result = processPastedJson(text, { indent: state.indent });
@@ -901,7 +953,7 @@ const saver = createSaver({
     const { save } = await import('@tauri-apps/plugin-dialog');
     return save({
       defaultPath: tab.path ?? defaultFileName(tab.kind),
-      filters: dialogFilters(tab.kind),
+      filters: saveFilters(tab.kind),
     });
   },
   askConflict: askFileChanged,
@@ -930,7 +982,7 @@ async function saveActiveDocument(options) {
 }
 
 /**
- * Open a native file picker restricted to .json files and load the
+ * Open a native file picker and load the
  * selection through the existing `loadFileFromDisk` path. Silently
  * does nothing if the user cancels the dialog.
  */
@@ -950,7 +1002,7 @@ async function openFileNative() {
 }
 
 /**
- * Pick a folder with the native dialog and show its JSON files as a tree in
+ * Pick a folder with the native dialog and show its files as a tree in
  * the Files panel. Does nothing if the user cancels.
  */
 async function openFolderNative() {
@@ -965,8 +1017,7 @@ async function openFolderNative() {
 }
 
 function downloadAsFile(text, filename) {
-  const type = kindForPath(filename) === 'markdown' ? 'text/markdown' : 'application/json';
-  const blob = new Blob([text], { type });
+  const blob = new Blob([text], { type: 'text/plain' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -984,7 +1035,7 @@ function downloadAsFile(text, filename) {
 function openFileFallback({ compare = false } = {}) {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.json,application/json,.md,.markdown,text/markdown';
+  input.accept = ACCEPTED_FILES;
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     if (!file) return;
@@ -1226,7 +1277,7 @@ window.addEventListener('focus', () => {
 
 const dropzoneOverlay = document.createElement('div');
 dropzoneOverlay.className = 'dropzone-overlay';
-dropzoneOverlay.textContent = 'Drop a .json or .md file to open it';
+dropzoneOverlay.textContent = 'Drop a file to open it';
 document.body.appendChild(dropzoneOverlay);
 
 initDragAndDrop(dropzoneOverlay, (path, contents, name) => {

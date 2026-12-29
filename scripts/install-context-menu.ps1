@@ -9,7 +9,7 @@
     toggle (Settings panel), useful for scripted installs or when the
     app itself cannot be launched yet. It adds these entries:
 
-      1. Right-click a .json, .md or .markdown file -> "Open in JSON Scout"
+      1. Right-click a file it opens (.json, .md, .yaml, .env, .txt) -> "Open in JSON Scout"
       2. Right-click a folder background -> "JSON Scout here"
       3. Right-click a folder            -> "JSON Scout here"
 
@@ -56,7 +56,7 @@ function Install-ShellEntry {
     Write-Host "Installed: HKCU\$ShellKeyPath"
 }
 
-foreach ($extension in '.json', '.md', '.markdown') {
+foreach ($extension in '.json', '.md', '.markdown', '.yaml', '.yml', '.env', '.txt') {
     Install-ShellEntry -ShellKeyPath "Software\Classes\SystemFileAssociations\$extension\shell\JSONScout" `
         -Label 'Open in JSON Scout' -ArgPlaceholder '%1'
 }

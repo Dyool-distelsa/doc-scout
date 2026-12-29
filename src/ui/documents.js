@@ -13,7 +13,7 @@ import {
   cycle,
   reorderTab,
 } from './tabs.js';
-import { guessKind, isSupportedPath, kindForPath } from './docKind.js';
+import { guessKind, kindFromName } from './docKind.js';
 
 /** Quiet time after the last keystroke before an Untitled draft is written. */
 export const DRAFT_DELAY_MS = 500;
@@ -97,9 +97,8 @@ export function createDocuments({
   function show(id) {
     const previous = state.activeId;
     const tab = findTab(state, id);
-    if (previous !== id && isSupportedPath(tab?.path)) {
-      state = updateTab(state, id, { kind: kindForPath(tab.path) });
-    }
+    const named = kindFromName(tab?.path);
+    if (previous !== id && named) state = updateTab(state, id, { kind: named });
     if (id === compareId && previous !== null) {
       // The compared tab becomes the active one: the two panes swap.
       const shown = editor.getState();
@@ -471,7 +470,7 @@ export function createDocuments({
       for (const tab of state.tabs.filter((t) => moved(t.path))) {
         const path = to + tab.path.slice(from.length);
         state = updateTab(state, tab.id, { path, title: baseName(path),
-          kind: isSupportedPath(path) ? kindForPath(path) : tab.kind });
+          kind: kindFromName(path) ?? tab.kind });
       }
       render();
       onActiveChange(activeTab(state));
@@ -482,7 +481,7 @@ export function createDocuments({
       if (tab && !tab.dirty) reload(tab.id, contents, disk);
     },
     /**
-     * Show the active document as another kind (JSON or Markdown). Its text,
+     * Show the active document as another kind. Its text,
      * undo history and selection stay as they are.
      * @param {import('./docKind.js').DocKind} kind
      */

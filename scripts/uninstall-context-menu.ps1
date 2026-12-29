@@ -15,6 +15,10 @@ $shellKeys = @(
     'Software\Classes\SystemFileAssociations\.json\shell\JSONScout',
     'Software\Classes\SystemFileAssociations\.md\shell\JSONScout',
     'Software\Classes\SystemFileAssociations\.markdown\shell\JSONScout',
+    'Software\Classes\SystemFileAssociations\.yaml\shell\JSONScout',
+    'Software\Classes\SystemFileAssociations\.yml\shell\JSONScout',
+    'Software\Classes\SystemFileAssociations\.env\shell\JSONScout',
+    'Software\Classes\SystemFileAssociations\.txt\shell\JSONScout',
     'Software\Classes\Directory\Background\shell\JSONScout',
     'Software\Classes\Directory\shell\JSONScout'
 )

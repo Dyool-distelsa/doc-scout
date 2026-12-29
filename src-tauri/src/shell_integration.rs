@@ -3,7 +3,7 @@
 /// unit tested without touching the real Windows registry.
 pub mod key_paths {
     /// Extensions that get an "Open in JSON Scout" entry.
-    pub const FILE_EXTENSIONS: [&str; 3] = [".json", ".md", ".markdown"];
+    pub const FILE_EXTENSIONS: [&str; 7] = [".json", ".md", ".markdown", ".yaml", ".yml", ".env", ".txt"];
 
     pub fn file_shell(extension: &str) -> String {
         format!(r"Software\Classes\SystemFileAssociations\{}\shell\JSONScout", extension)
@@ -114,8 +114,8 @@ mod registry {
 
     /// `hkcu` is the key the entries go under, so tests can use a scratch one.
     fn install_in(hkcu: &RegKey, exe: &str) -> Result<(), String> {
-        // "Open in JSON Scout" on a right-clicked JSON or Markdown file: %1
-        // expands to the clicked file's full path.
+        // "Open in JSON Scout" on a right-clicked file: %1 expands to the
+        // clicked file's full path.
         for extension in key_paths::FILE_EXTENSIONS {
             install_entry(
                 hkcu,
@@ -301,10 +301,10 @@ mod tests {
     use super::key_paths;
 
     #[test]
-    fn file_shell_keys_live_under_system_file_associations_for_json_and_markdown() {
+    fn file_shell_keys_live_under_system_file_associations_for_each_extension() {
         let keys = key_paths::FILE_EXTENSIONS.map(key_paths::file_shell);
         assert_eq!(
-            keys,
+            keys[..3],
             [
                 r"Software\Classes\SystemFileAssociations\.json\shell\JSONScout",
                 r"Software\Classes\SystemFileAssociations\.md\shell\JSONScout",
@@ -358,9 +358,9 @@ mod tests {
     #[test]
     fn all_shell_roots_returns_distinct_keys() {
         let roots = key_paths::all_shell_roots();
-        assert_eq!(roots.len(), 5);
+        assert_eq!(roots.len(), 9);
         let unique: std::collections::HashSet<_> = roots.iter().collect();
-        assert_eq!(unique.len(), 5);
+        assert_eq!(unique.len(), 9);
     }
 
     #[test]

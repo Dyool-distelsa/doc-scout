@@ -390,13 +390,6 @@ textarea {
   display: none;
 }
 
-.toolbar__label {
-  font-size: var(--text-xs);
-  color: var(--color-text-dim);
-  margin-right: var(--space-2);
-  user-select: none;
-}
-
 /* Ghost buttons: quiet by default, soft tint on hover. Also used inside the
    right panel (convert actions), so not scoped to .toolbar. */
 button.tool-btn {

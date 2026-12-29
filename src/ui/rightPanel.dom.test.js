@@ -47,3 +47,16 @@ describe('tree panel', () => {
     expect(rows()).toBe(3);
   });
 });
+
+describe('panel tabs per document kind', () => {
+  it('comes back to the tab picked for a kind after a kind that lacks it', () => {
+    document.body.innerHTML = `
+      <nav id="tabs"><button class="tab active" data-tab="tree"></button><button class="tab" data-tab="diff" data-kinds="json text"></button></nav>
+      <div id="panels"><div class="tab-panel active" data-panel="tree"></div><div class="tab-panel" data-panel="diff"></div></div>`;
+    const panel = initRightPanel({ tabsEl: document.getElementById('tabs'), panelsEl: document.getElementById('panels') });
+    panel.setKind('text');
+    expect(tab('diff').classList.contains('active')).toBe(true);
+    panel.setKind('json');
+    expect(tab('tree').classList.contains('active')).toBe(true);
+  });
+});

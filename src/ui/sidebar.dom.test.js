@@ -100,7 +100,7 @@ describe('createSidebar', () => {
 
   it('says when the folder has no JSON files or was cut short', () => {
     sidebar.setTree({ truncated: true, root: { name: 'empty', path: 'C:\\empty', dirs: [], files: [] } });
-    expect(container.textContent).toContain('No JSON files in this folder');
+    expect(container.textContent).toContain('No files to open in this folder');
     expect(container.textContent).toContain('only part of it is shown');
   });
 });

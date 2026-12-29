@@ -23,7 +23,7 @@ export function createSettingsPanel(container, onNotify) {
   const desc = document.createElement('div');
   desc.className = 'settings-row__desc';
   desc.textContent =
-    'Adds "Open in JSON Scout" to JSON and Markdown files and "JSON Scout here" to folders, under HKCU (no admin rights required).';
+    'Adds "Open in JSON Scout" to the files it opens and "JSON Scout here" to folders, under HKCU (no admin rights required).';
   labelWrap.appendChild(label);
   labelWrap.appendChild(desc);
 

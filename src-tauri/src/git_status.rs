@@ -145,7 +145,7 @@ mod tests {
 
     #[test]
     fn parses_porcelain_entries_keeping_only_documents() {
-        let out = b" M sub/a.json\0?? sub/new.JSON\0D  sub/gone.json\0R  sub/to.json\0sub/from.json\0 M sub/readme.md\0 M sub/notes.txt\0UU sub/c.json\0A  sub/added.json\0";
+        let out = b" M sub/a.json\0?? sub/new.JSON\0D  sub/gone.json\0R  sub/to.json\0sub/from.json\0 M sub/readme.md\0 M sub/photo.png\0UU sub/c.json\0A  sub/added.json\0";
         let changes: Vec<(String, ChangeKind, Option<String>)> = parse_porcelain(out, "sub/")
             .into_iter()
             .map(|e| (e.relative, e.kind, e.head))

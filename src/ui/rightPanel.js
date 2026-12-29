@@ -97,7 +97,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     const applies = (t) => (t.dataset.kinds ?? 'json').split(' ').includes(kind);
     for (const tab of tabs) tab.hidden = !applies(tab);
     const preferred = tabs.find((t) => t.dataset.tab === lastTabByKind[kind] && applies(t));
-    const next = active && applies(active) ? active : preferred ?? tabs.find(applies);
+    const next = preferred ?? (active && applies(active) ? active : tabs.find(applies));
     if (next) selectTab(next);
   }
 
@@ -515,6 +515,11 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
    * @param {string} leftText
    * @param {string} rightText
    */
+  /** Nothing to compare with: say how instead of keeping the last diff. */
+  function clearTextDiff() {
+    panels.diff.textContent = 'Use Diff in the toolbar to compare this document with another one.';
+  }
+
   function renderTextDiff(leftText, rightText) {
     const panel = panels.diff;
     panel.innerHTML = '';
@@ -549,14 +554,14 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
    * @param {{ level: number, text: string, line: number }[]} headings
    * @param {(line: number, index: number) => void} onPick
    */
-  function renderOutline(headings, onPick) {
+  function renderOutline(headings, onPick, emptyText = 'No headings yet. Lines starting with # show up here.') {
     const panel = panels.outline;
     if (!panel) return;
     panel.innerHTML = '';
     if (headings.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'outline__empty';
-      empty.textContent = 'No headings yet. Lines starting with # show up here.';
+      empty.textContent = emptyText;
       panel.appendChild(empty);
       return;
     }
@@ -577,5 +582,5 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify }) {
     panel.appendChild(list);
   }
 
-  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, renderOutline, setKind };
+  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, clearTextDiff, renderOutline, setKind };
 }

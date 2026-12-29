@@ -10,6 +10,7 @@ import {
 } from '@codemirror/view';
 import { json } from '@codemirror/lang-json';
 import { markdown } from '@codemirror/lang-markdown';
+import { yaml } from '@codemirror/lang-yaml';
 import {
   foldGutter,
   foldKeymap,
@@ -17,18 +18,21 @@ import {
   syntaxHighlighting,
   HighlightStyle,
   bracketMatching,
+  StreamLanguage,
 } from '@codemirror/language';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 import { linter, lintGutter } from '@codemirror/lint';
 import { validateJson } from '../tools/validate.js';
+import { parseEnv } from '../tools/env.js';
+import { inspectYaml } from '../tools/yamlDocument.js';
 import { resolveLineColumnOffset } from './editorPosition.js';
 import { shouldProcessPaste } from './pasteRules.js';
 
 const themeCompartment = new Compartment();
 const readOnlyCompartment = new Compartment();
-/** Per-document language: JSON (with its linter) or Markdown. */
+/** Per-document language, with its linter when it has one. */
 const languageCompartment = new Compartment();
 
 /** The kind of the document a state holds (see ui/docKind.js). */
@@ -36,9 +40,51 @@ const docKind = Facet.define({ combine: (values) => values[0] ?? 'json' });
 
 /** @param {import('./docKind.js').DocKind} kind */
 function languageFor(kind) {
-  if (kind === 'markdown') return [docKind.of('markdown'), markdown()];
+  if (kind === 'markdown') return [docKind.of(kind), markdown()];
+  if (kind === 'yaml') return [docKind.of(kind), lintGutter(), linter(yamlLintSource), yaml()];
+  if (kind === 'env') return [docKind.of(kind), lintGutter(), linter(envLintSource), envLanguage];
+  if (kind === 'text') return docKind.of(kind);
   return [docKind.of('json'), lintGutter(), linter(jsonLintSource), json()];
 }
+
+/** `.env` highlighting: comments, names, `=` and values with their `${...}`. */
+const envLanguage = StreamLanguage.define({
+  name: 'env',
+  startState: () => ({ inValue: false, quote: null }),
+  token(stream, state) {
+    if (stream.sol() && !state.quote) state.inValue = false;
+    if (!state.inValue) {
+      if (stream.eatSpace()) return null;
+      if (stream.peek() === '#') {
+        stream.skipToEnd();
+        return 'comment';
+      }
+      if (stream.match(/^export(?=\s)/)) return 'keyword';
+      if (stream.match(/^[A-Za-z_][\w.-]*(?=\s*=)/)) return 'propertyName';
+      if (stream.match(/^=\s*/)) {
+        state.inValue = true;
+        const quote = stream.peek();
+        if (quote && '"\'`'.includes(quote)) {
+          stream.next();
+          state.quote = quote;
+        }
+        return 'punctuation';
+      }
+      stream.skipToEnd();
+      return null;
+    }
+    if (stream.match(/^\$\{[^}]*\}/)) return 'number';
+    if (!state.quote && stream.match(/^\s+#.*/)) return 'comment';
+    const ch = stream.next();
+    if (ch === '\\' && state.quote === '"') stream.next();
+    else if (ch === state.quote) {
+      state.quote = null;
+      return 'punctuation';
+    }
+    return 'string';
+  },
+  languageData: { commentTokens: { line: '#' } },
+});
 
 /**
  * Editor palette. The base values (bg, bgAlt, text, dim, accent) MUST stay in
@@ -119,7 +165,8 @@ function buildHighlight(p) {
     { tag: t.propertyName, color: p.key },
     { tag: t.string, color: p.string },
     { tag: t.number, color: p.number },
-    { tag: [t.bool, t.null], color: p.keyword },
+    { tag: [t.bool, t.null, t.keyword], color: p.keyword },
+    { tag: t.comment, color: p.dim, fontStyle: 'italic' },
     { tag: [t.punctuation, t.separator, t.brace, t.squareBracket], color: p.punctuation },
     // Markdown
     { tag: t.heading, color: p.key, fontWeight: '600' },
@@ -146,21 +193,32 @@ function jsonLintSource(view) {
   const result = validateJson(text);
   if (result.valid) return [];
 
-  const { line, column, message } = result.error;
-  const doc = view.state.doc;
+  return [diagnosticAt(view.state.doc, result.error)];
+}
+
+/** Lint source for YAML: its first syntax error. */
+function yamlLintSource(view) {
+  const { error } = inspectYaml(view.state.doc.toString());
+  return error ? [diagnosticAt(view.state.doc, error)] : [];
+}
+
+/** Lint source for `.env`: whole lines, as its problems have no column. */
+function envLintSource(view) {
+  const { doc } = view.state;
+  return parseEnv(doc.toString()).problems.map(({ line, severity, message }) => {
+    const { from, to } = doc.line(Math.min(line, doc.lines));
+    return { from, to, severity, message };
+  });
+}
+
+/** One character of error at a 1-based line and column. */
+function diagnosticAt(doc, { line, column, message }) {
   const clampedLine = Math.min(Math.max(line, 1), doc.lines);
   const lineInfo = doc.line(clampedLine);
   const from = Math.min(lineInfo.from + Math.max(column - 1, 0), lineInfo.to);
   const to = Math.min(from + 1, lineInfo.to);
 
-  return [
-    {
-      from,
-      to: from === to ? from : to,
-      severity: 'error',
-      message,
-    },
-  ];
+  return { from, to, severity: 'error', message };
 }
 
 /**
@@ -188,7 +246,7 @@ const updateListener = EditorView.updateListener.of((update) => {
 const pasteHandler = EditorView.domEventHandlers({
   paste(event, view) {
     const onPaste = viewCallbacks.get(view)?.onPaste;
-    // The paste pipeline repairs and formats JSON: Markdown pastes as typed.
+    // The paste pipeline repairs and formats JSON: any other kind pastes as typed.
     if (typeof onPaste !== 'function' || view.state.readOnly || view.state.facet(docKind) !== 'json') {
       return false;
     }
@@ -213,7 +271,7 @@ const pasteHandler = EditorView.domEventHandlers({
 });
 
 /**
- * Create a CodeMirror 6 editor for JSON or Markdown documents.
+ * Create a CodeMirror 6 editor for the document kinds of docKind.js.
  * @param {HTMLElement} parent
  * @param {{ doc?: string, theme?: 'dark'|'light', readOnly?: boolean, onChange?: () => void,
  *   onPaste?: (text: string) => string | null }} [options]

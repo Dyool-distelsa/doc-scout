@@ -4,6 +4,11 @@
  * in main.js; these are unit tested.
  */
 
+import { kindFromName, withKindExtension } from './docKind.js';
+
+/** Extensions kept when a file is copied or renamed. */
+const KNOWN_EXTENSION = /\.(json|md|markdown|yaml|yml|env|txt|log)$/i;
+
 /** Characters Windows refuses in a file or folder name. */
 const INVALID_NAME = /[\\/:*?"<>|]/;
 
@@ -47,34 +52,28 @@ export function entryName(path) {
  */
 export function duplicateName(name, taken) {
   const lower = new Set(taken.map((n) => n.toLowerCase()));
-  const ext = /\.(json|md|markdown)$/i.exec(name)?.[0] ?? '';
+  // `.env` and `.env.local` are all extension: the copy goes at the end.
+  const ext = /^\.env/i.test(name) ? '' : KNOWN_EXTENSION.exec(name)?.[0] ?? '';
   const dot = name.length - ext.length;
   const stem = name.slice(0, dot);
   for (let n = 1; ; n += 1) {
-    const candidate = `${stem} copy${n === 1 ? '' : ` ${n}`}${ext}`;
+    const candidate = /^\.env/i.test(name)
+      ? `${name}.copy${n === 1 ? '' : n}`
+      : `${stem} copy${n === 1 ? '' : ` ${n}`}${ext}`;
     if (!lower.has(candidate.toLowerCase())) return candidate;
   }
 }
 
-/** `name` with a `.json` extension added when it has none. */
-export function withJsonExtension(name) {
-  return name.toLowerCase().endsWith('.json') ? name : `${name}.json`;
-}
-
-/** `name` with a `.md` extension added when it has no Markdown one. */
-export function withMarkdownExtension(name) {
-  return /\.(md|markdown)$/i.test(name) ? name : `${name}.md`;
-}
-
 /**
- * The name a renamed file ends up with: a JSON or Markdown extension typed by
- * the user is kept, otherwise the file keeps the extension it had.
+ * The name a renamed file ends up with: a known extension typed by the user is
+ * kept, otherwise the file keeps the extension it had.
  * @param {string} name typed name
  * @param {string} current the file's present name
  */
 export function withKeptExtension(name, current) {
-  if (/\.(json|md|markdown)$/i.test(name)) return name;
-  return /\.(md|markdown)$/i.test(current) ? withMarkdownExtension(name) : withJsonExtension(name);
+  if (KNOWN_EXTENSION.test(name) || kindFromName(name)) return name;
+  const extension = KNOWN_EXTENSION.exec(current)?.[0];
+  return extension ? name + extension.toLowerCase() : withKindExtension(name, kindFromName(current) ?? 'json');
 }
 
 /**
@@ -109,7 +108,7 @@ export function findDir(dir, path) {
 }
 
 /**
- * Every file (JSON or Markdown) under `dir`, at any depth.
+ * Every listed file under `dir`, at any depth.
  * @param {import('./sidebar.js').TreeDir} dir
  * @returns {string[]}
  */
@@ -118,8 +117,8 @@ export function filesUnder(dir) {
 }
 
 /**
- * The names already used in `dir` (its subfolders and JSON files). Files
- * that are not JSON are not in the tree; the disk still refuses those.
+ * The names already used in `dir` (its subfolders and listed files). Files
+ * the app does not open are not in the tree; the disk still refuses those.
  * @param {import('./sidebar.js').TreeDir} dir
  */
 export function namesIn(dir) {

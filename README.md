@@ -1,6 +1,6 @@
 # JSON Scout
 
-A lightweight cross-platform (Windows and Linux) desktop JSON toolbox, built to replace "paste your JSON into a website" with a fast native app. On Windows it also integrates with the Explorer right-click menu.
+A lightweight cross-platform (Windows and Linux) desktop editor for the files you use every day: JSON, Markdown, YAML, `.env` and plain text. Its JSON tools replace "paste your JSON into a website" with a fast native app. On Windows it also integrates with the Explorer right-click menu.
 
 ## Release status
 
@@ -22,6 +22,8 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 
 ## Features
 
+- **Opens** JSON, Markdown, YAML, `.env` (and `.env.*`), `.txt` and `.log` files. The kind follows the file name, or the contents when the name does not settle it, and can be changed in the toolbar
+- **YAML and `.env` checks**: syntax errors, repeated variables and unclosed quotes are marked in the editor, and the Outline lists the keys or variables
 - **Format** JSON with configurable indent (2 spaces, 4 spaces, or tab)
 - **Minify**
 - **Validate** with precise line/column error reporting, shown in the editor's lint gutter
@@ -34,8 +36,8 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **Escape / Unescape** JSON string content
 - **Stats**: byte size, line count, max depth, total keys, array count, type histogram
 - **File menu** grouping Open, Open Folder, Save and Save As (keyboard accessible: arrow keys, Escape, outside click); native dialogs via `tauri-plugin-dialog`, and Save writes atomically back to the opened file
-- **Open Folder** shows every `*.json` file under the chosen folder as a collapsible tree in the Files panel (subfolders without JSON, hidden folders and `node_modules`/`target`/`dist`/`build` are left out); right-click a file there to **Open** it or **Compare with active tab** in Diff mode
-- **Changes** panel under the Files tree lists the opened folder's `*.json` files that git reports as modified, added, deleted, renamed, untracked or in conflict (shown only when the folder is inside a git repository); it refreshes on save and when the window regains focus. Click an entry (or right-click → **Show Changes**) to see what changed since the last commit, key by key like the Vault push review but with the values shown
+- **Open Folder** shows every file the app opens under the chosen folder as a collapsible tree in the Files panel (subfolders without any, hidden folders and `node_modules`/`target`/`dist`/`build` are left out); right-click a file there to **Open** it or **Compare with active tab** in Diff mode
+- **Changes** panel under the Files tree lists the opened folder's files that git reports as modified, added, deleted, renamed, untracked or in conflict (shown only when the folder is inside a git repository); it refreshes on save and when the window regains focus. Click an entry (or right-click → **Show Changes**) to see what changed since the last commit, key by key like the Vault push review but with the values shown
 - **Tab menu**: right-click a tab header to **Close**, **Close All**, **Close to the Right** or **Close to the Left** (each tab with unsaved work still asks first)
 - **Movable tabs and split editor**: drag a tab to reorder it (or Alt+Shift+Left/Right with a tab focused). Use **Split editor** to open a second panel with its own tabs and drag tabs between the two panels to read two documents side by side; toolbar actions apply to the focused panel
 - **Auto-clean on paste**: pasting into an empty editor, or over a selection that covers the whole document, validates, repairs, sorts keys and formats the text using the current indent. Text that cannot be repaired is pasted as-is with a notice; pasting a fragment into existing content stays a plain paste
@@ -48,8 +50,8 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 Windows only. The main entry points are:
 
 - **Open with JSON Scout** on a `.json` file loads it on startup (CLI argv).
-- **Right-click a `.json`, `.md` or `.markdown` file → "Open in JSON Scout"**.
-- **Right-click a folder background → "JSON Scout here"** — scans the folder (and its subfolders) for `*.json` files and shows them as a tree in the Files panel.
+- **Right-click a `.json`, `.md`, `.markdown`, `.yaml`, `.yml`, `.env` or `.txt` file → "Open in JSON Scout"**.
+- **Right-click a folder background → "JSON Scout here"** — scans the folder (and its subfolders) for the files the app opens and shows them as a tree in the Files panel.
 - **Right-click a folder → "JSON Scout here"**.
 
 All of this is registered under `HKEY_CURRENT_USER` only — installing it never requires administrator rights. You can toggle it from the in-app **Settings** tab (backed by Rust `winreg` commands: `install_context_menu` / `uninstall_context_menu` / `is_context_menu_installed`), or run the standalone scripts directly:

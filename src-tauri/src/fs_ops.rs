@@ -43,13 +43,18 @@ fn format_bytes(bytes: u64) -> String {
     format!("{} {}", trimmed, UNITS[unit])
 }
 
-/// Extensions (lower case) of the documents the app opens: JSON and Markdown.
-const DOCUMENT_EXTENSIONS: [&str; 3] = [".json", ".md", ".markdown"];
+/// Extensions (lower case) of the documents the app opens. Keep in step with
+/// `src/ui/docKind.js`.
+const DOCUMENT_EXTENSIONS: [&str; 8] = [
+    ".json", ".md", ".markdown", ".yaml", ".yml", ".env", ".txt", ".log",
+];
 
-/// Whether a file name is a document the app opens (case-insensitive).
+/// Whether a file name or `/` path is a document the app opens
+/// (case-insensitive). `.env.local` and the like count as `.env` files.
 pub(crate) fn is_document_name(name: &str) -> bool {
     let lower = name.to_lowercase();
-    DOCUMENT_EXTENSIONS.iter().any(|ext| lower.ends_with(ext))
+    let file = lower.rsplit(['/', '\\']).next().unwrap_or(&lower);
+    file.starts_with(".env.") || DOCUMENT_EXTENSIONS.iter().any(|ext| file.ends_with(ext))
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -492,7 +497,8 @@ mod tests {
         let dir = tempdir().unwrap();
         fs::write(dir.path().join("b.json"), "{}").unwrap();
         fs::write(dir.path().join("A.JSON"), "{}").unwrap();
-        fs::write(dir.path().join("notes.txt"), "x").unwrap();
+        fs::write(dir.path().join("photo.png"), "x").unwrap();
+        fs::write(dir.path().join(".env.local"), "A=1").unwrap();
         fs::write(dir.path().join("README.md"), "# x").unwrap();
         let nested = dir.path().join("config").join("env");
         fs::create_dir_all(&nested).unwrap();
@@ -506,7 +512,7 @@ mod tests {
         let tree = scan_dir_tree(dir.path().to_string_lossy().to_string()).unwrap();
         assert!(!tree.truncated);
         let files: Vec<&str> = tree.root.files.iter().map(|f| f.name.as_str()).collect();
-        assert_eq!(files, vec!["A.JSON", "b.json", "README.md"]);
+        assert_eq!(files, vec![".env.local", "A.JSON", "b.json", "README.md"]);
         assert_eq!(tree.root.dirs.len(), 1);
         let config = &tree.root.dirs[0];
         assert_eq!(config.name, "config");
@@ -515,6 +521,16 @@ mod tests {
         assert_eq!(env.files[0].name, "dev.json");
         assert_eq!(env.files[0].size, 7);
         assert_eq!(Path::new(&env.files[0].path), nested.join("dev.json"));
+    }
+
+    #[test]
+    fn documents_are_told_by_their_name() {
+        for name in ["a.JSON", "b.md", "c.yml", ".env", "sub/.env.production", "prod.env", "x.log"] {
+            assert!(is_document_name(name), "{name}");
+        }
+        for name in ["a.png", "env", ".environment", ".env.d/run.sh"] {
+            assert!(!is_document_name(name), "{name}");
+        }
     }
 
     #[test]

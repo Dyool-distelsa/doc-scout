@@ -104,16 +104,16 @@ export function createToolbar(container, handlers, options = {}) {
   fileGroup.appendChild(fileMenu.element);
   container.appendChild(fileGroup);
 
-  // Document mode: how the active tab is read (it follows the file extension
+  // Document mode: how the active tab is read (it follows the file name
   // when a file opens, and can be switched by hand, e.g. for a pasted draft).
   const modeGroup = document.createElement('div');
   modeGroup.className = 'toolbar__group';
-  const modeSwitch = createSegmented(
-    'Document mode',
-    DOC_KINDS.map((kind) => ({ value: kind, label: kindLabel(kind), title: `Treat this document as ${kindLabel(kind)}` })),
-    (kind) => handlers.modeChange?.(kind)
-  );
-  modeGroup.appendChild(modeSwitch.element);
+  const modeSelect = document.createElement('select');
+  modeSelect.title = 'How this document is read';
+  modeSelect.setAttribute('aria-label', 'Document mode');
+  for (const kind of DOC_KINDS) modeSelect.add(new Option(kindLabel(kind), kind));
+  modeSelect.addEventListener('change', () => handlers.modeChange?.(modeSelect.value));
+  modeGroup.appendChild(modeSelect);
   container.appendChild(modeGroup);
 
   /** Groups shown only for one document kind. */
@@ -149,11 +149,9 @@ export function createToolbar(container, handlers, options = {}) {
   // Indent selector
   const indentGroup = document.createElement('div');
   indentGroup.className = 'toolbar__group';
-  const indentLabel = document.createElement('label');
-  indentLabel.className = 'toolbar__label';
-  indentLabel.textContent = 'Indent';
   const indentSelect = document.createElement('select');
   indentSelect.title = 'Indent style used by Format';
+  indentSelect.setAttribute('aria-label', 'Indent');
   for (const [value, label] of [
     ['2', '2 spaces'],
     ['4', '4 spaces'],
@@ -168,7 +166,6 @@ export function createToolbar(container, handlers, options = {}) {
     const value = indentSelect.value === 'tab' ? 'tab' : Number(indentSelect.value);
     handlers.indentChange?.(value);
   });
-  indentGroup.appendChild(indentLabel);
   indentGroup.appendChild(indentSelect);
   container.appendChild(indentGroup);
   kindGroups.push({ kind: 'json', element: indentGroup });
@@ -222,12 +219,12 @@ export function createToolbar(container, handlers, options = {}) {
     indentSelect,
     pluginsMenu,
     /**
-     * Reflect the active document's kind: press its mode button and show
+     * Reflect the active document's kind: select its mode and show
      * only the tools that apply to it.
      * @param {import('./docKind.js').DocKind} kind
      */
     setMode(kind) {
-      modeSwitch.set(kind);
+      modeSelect.value = kind;
       for (const group of kindGroups) group.element.hidden = group.kind !== kind;
     },
     /** @param {import('./docKind.js').MarkdownView} view */

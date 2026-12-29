@@ -1,4 +1,4 @@
-import { isSupportedPath, kindForFile, kindForPath } from './docKind.js';
+import { kindForFile, kindFromName } from './docKind.js';
 
 /**
  * Open documents (editor tabs). Pure: every function returns a new state and
@@ -169,12 +169,12 @@ export function updateTab(state, id, patch) {
 }
 
 /**
- * The tab now lives at `path`: it is a clean file tab from here on. A JSON or
- * Markdown extension decides its kind; any other keeps the one it had.
+ * The tab now lives at `path`: it is a clean file tab from here on. Its
+ * name decides its kind when it can; otherwise it keeps the one it had.
  */
 export function markSaved(state, id, path) {
   const tab = findTab(state, id);
-  const kind = isSupportedPath(path) ? kindForPath(path) : tab?.kind ?? 'json';
+  const kind = kindFromName(path) ?? tab?.kind ?? 'json';
   return updateTab(state, id, { path, title: baseName(path), dirty: false, kind });
 }
 

@@ -1,7 +1,7 @@
 import { isSupportedPath } from './docKind.js';
 
 /**
- * Wire up drag-and-drop of a .json or Markdown file onto the window.
+ * Wire up drag-and-drop of a file the app opens onto the window.
  * Tries the native Tauri webview drag-drop event first (the default in
  * Tauri v2, since OS-level drag-drop is enabled unless explicitly turned
  * off), and falls back to the standard HTML5 DnD events so this also

@@ -67,15 +67,15 @@ export function createStatusBar(container, { build = readBuildInfo() } = {}) {
       }
     },
     /**
-     * A Markdown document has no valid/invalid state: show its word count
-     * with a neutral dot instead.
-     * @param {number} words
+     * A document with no valid/invalid state: show a summary with a neutral
+     * dot instead.
+     * @param {string} text
      */
-    setMarkdown(words) {
+    setSummary(text) {
       previousValid = true;
       dot.classList.remove('invalid');
       dot.classList.add('statusbar__dot--neutral');
-      indicatorLabel.textContent = `Markdown · ${words} word${words === 1 ? '' : 's'}`;
+      indicatorLabel.textContent = text;
     },
     setCursor(line, column) {
       cursor.textContent = `Ln ${line}, Col ${column}`;

@@ -28,7 +28,7 @@ export function createSidebar(container, onSelect, onContextMenu) {
     list.appendChild(renderDir(root, 0));
     container.appendChild(list);
     if (root.dirs.length === 0 && root.files.length === 0) {
-      container.appendChild(message('No JSON files in this folder'));
+      container.appendChild(message('No files to open in this folder'));
     }
     if (tree.truncated) {
       container.appendChild(message('Large folder: only part of it is shown'));
