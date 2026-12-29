@@ -1,4 +1,5 @@
 import { initTheme, toggleTheme } from './ui/theme.js';
+import { initMotion } from './ui/motion.js';
 import { createEditor } from './ui/editor.js';
 import { createToolbar } from './ui/toolbar.js';
 import { createStatusBar } from './ui/statusbar.js';
@@ -19,6 +20,7 @@ import {
 } from './ui/fileActions.js';
 import { promptName, confirmAction, askFileChanged } from './ui/fileDialogs.js';
 import { createSaver } from './ui/saveDocument.js';
+import { createBrandMark } from './ui/brandMark.js';
 import { createLoadingOverlay } from './ui/loadingOverlay.js';
 import { createChangesPanel } from './ui/changesPanel.js';
 import { openChangeDiffDialog } from './ui/changeDiffDialog.js';
@@ -94,6 +96,7 @@ function derivedRefreshDelay() {
 }
 
 initTheme();
+initMotion();
 
 const MARKDOWN_VIEW_KEY = 'json-scout.markdownView';
 
@@ -1277,7 +1280,10 @@ window.addEventListener('focus', () => {
 
 const dropzoneOverlay = document.createElement('div');
 dropzoneOverlay.className = 'dropzone-overlay';
-dropzoneOverlay.textContent = 'Drop a file to open it';
+const dropzoneCard = document.createElement('div');
+dropzoneCard.className = 'dropzone-overlay__card';
+dropzoneCard.append(createBrandMark('dropzone-overlay__logo'), 'Drop a file to open it');
+dropzoneOverlay.appendChild(dropzoneCard);
 document.body.appendChild(dropzoneOverlay);
 
 initDragAndDrop(dropzoneOverlay, (path, contents, name) => {

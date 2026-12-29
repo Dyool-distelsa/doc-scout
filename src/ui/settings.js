@@ -1,7 +1,31 @@
+import { applyMotion, getMotionPreference, systemReducesMotion } from './motion.js';
 import { supportsContextMenu } from './runtime.js';
 
+/** Row that lets the app animate even when the system has animations off. */
+function createMotionRow() {
+  const row = document.createElement('div');
+  row.className = 'settings-row';
+  const labelWrap = document.createElement('div');
+  const label = document.createElement('div');
+  label.className = 'settings-row__label';
+  label.textContent = 'Animations';
+  const desc = document.createElement('div');
+  desc.className = 'settings-row__desc';
+  desc.textContent = systemReducesMotion()
+    ? 'Animations are turned off in your system settings. "Always on" plays them in Doc Scout anyway.'
+    : 'Follows your system settings, which currently allow animations.';
+  labelWrap.append(label, desc);
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', 'Animations');
+  select.append(new Option('Follow system', 'system'), new Option('Always on', 'always'));
+  select.value = getMotionPreference();
+  select.addEventListener('change', () => applyMotion(select.value));
+  row.append(labelWrap, select);
+  return row;
+}
+
 /**
- * Render the Settings panel: a toggle to install/remove the Windows
+ * Render the Settings panel: the animations preference and a toggle to install/remove the Windows
  * Explorer context-menu entries (backed by Rust `winreg` commands under
  * HKCU). On other platforms the row is rendered disabled as "Windows
  * only" and no Tauri command is invoked. Falls back to a disabled
@@ -40,7 +64,7 @@ export function createSettingsPanel(container, onNotify) {
 
   row.appendChild(labelWrap);
   row.appendChild(button);
-  container.appendChild(row);
+  container.append(createMotionRow(), row);
 
   let installed = false;
 

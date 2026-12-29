@@ -1,3 +1,5 @@
+import { createBrandMark } from './brandMark.js';
+
 /**
  * Persistent chrome for the loaded vault, not the app's build channel or the
  * document being edited. Naming follows environment_of in vault/service.rs;
@@ -18,10 +20,7 @@ export function environmentOf(vault) {
  */
 export function createEnvironmentIndicator(container, { setWindowTitle, onTitleError = () => {} } = {}) {
   container.classList.add('environment-brand');
-  const logo = document.createElement('span');
-  logo.className = 'environment-brand__logo';
-  logo.textContent = '{ }';
-  logo.setAttribute('aria-hidden', 'true');
+  const logo = createBrandMark('environment-brand__logo');
   const dot = document.createElement('span');
   dot.className = 'environment-brand__dot';
   dot.setAttribute('aria-hidden', 'true');
@@ -49,7 +48,14 @@ export function createEnvironmentIndicator(container, { setWindowTitle, onTitleE
   }
 
   function setVault(vault) {
+    const previous = environment;
     environment = environmentOf(vault);
+    if (environment !== previous) {
+      // Restart the needle's swing even when the last one is still running.
+      logo.classList.remove('is-seeking');
+      void logo.offsetWidth;
+      logo.classList.add('is-seeking');
+    }
     document.documentElement.dataset.vaultEnvironment = environment;
     badge.textContent = environment === 'none' ? LABELS.none : `Vault · ${LABELS[environment]}`;
     container.title = vault

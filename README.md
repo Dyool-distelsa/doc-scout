@@ -44,7 +44,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **Movable tabs and split editor**: drag a tab to reorder it (or Alt+Shift+Left/Right with a tab focused). Use **Split editor** to open a second panel with its own tabs and drag tabs between the two panels to read two documents side by side; toolbar actions apply to the focused panel
 - **Auto-clean on paste**: pasting into an empty editor, or over a selection that covers the whole document, validates, repairs, sorts keys and formats the text using the current indent. Text that cannot be repaired is pasted as-is with a notice; pasting a fragment into existing content stays a plain paste
 - **Copy button** in the top-right corner of the editor copies the full editor content
-- Toast notifications (e.g. minify saving), dark/light theme, collapsible sidebar and side panel, drag-and-drop, non-blocking error banners
+- Toast notifications (e.g. minify saving), dark/light theme, animations that follow the system setting (or always on, from Settings), collapsible sidebar and side panel, drag-and-drop, non-blocking error banners
 - Debounced re-processing with a lazily rendered tree, so large documents stay responsive
 
 ## Windows Explorer integration

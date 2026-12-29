@@ -27,6 +27,16 @@ describe('vault environment chrome', () => {
     }
   });
 
+  it('swings the needle when the environment changes, not on every update', () => {
+    const { container, indicator } = setup();
+    const logo = container.querySelector('.environment-brand__logo');
+    expect(logo.querySelector('.brand-mark__needle')).not.toBeNull();
+    indicator.setVault(null);
+    expect(logo.classList.contains('is-seeking')).toBe(false);
+    indicator.setVault('kv-prod');
+    expect(logo.classList.contains('is-seeking')).toBe(true);
+  });
+
   it('starts neutral, with an explicit no-vault label and unchanged title', () => {
     const { container } = setup();
     expect(container.textContent).toContain('Doc Scout');

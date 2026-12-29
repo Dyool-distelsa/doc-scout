@@ -1,8 +1,9 @@
+import { createBrandMark } from './brandMark.js';
 import { el } from './dom.js';
 
 /**
- * Full-window "opening a file" overlay: animated braces, the file name and
- * the current step. It fades in after a short delay (in CSS), so small files
+ * Full-window "opening a file" overlay: the app mark with a searching
+ * needle, the file name and the current step. It fades in after a short delay (in CSS), so small files
  * that open instantly never flash it. Animations use only transform and
  * opacity, so they keep running while the main thread parses a large file.
  * @returns {{ show: (name: string) => void, step: (text: string) => Promise<void>, hide: () => void }}
@@ -17,11 +18,9 @@ export function createLoadingOverlay() {
   const mark = el('div', 'loading-mark');
   mark.setAttribute('aria-hidden', 'true');
   mark.append(
-    el('span', 'loading-mark__brace', '{'),
-    el('span', 'loading-mark__dot'),
-    el('span', 'loading-mark__dot'),
-    el('span', 'loading-mark__dot'),
-    el('span', 'loading-mark__brace loading-mark__brace--close', '}')
+    el('span', 'loading-mark__ring'),
+    el('span', 'loading-mark__ring'),
+    createBrandMark('loading-mark__logo')
   );
   const nameEl = el('div', 'loading-overlay__name');
   const stepEl = el('div', 'loading-overlay__step');

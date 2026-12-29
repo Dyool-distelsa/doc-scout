@@ -88,12 +88,15 @@ export function createTabStrip(container, { onActivate, onClose, onNew, onContex
   });
 
   function render(state, compareId = null) {
+    // Only tabs that were not here before animate in; every render rebuilds all.
+    const known = renderedTabs.length ? new Set(renderedTabs.map((tab) => tab.id)) : null;
     renderedTabs = state.tabs;
     list.replaceChildren(
       ...state.tabs.map((tab) => {
         const selected = tab.id === state.activeId;
         const node = el('div', 'doc-tab');
         node.dataset.id = tab.id;
+        node.classList.toggle('doc-tab--new', Boolean(known && !known.has(tab.id)));
         if (onMove) {
           node.draggable = true;
           let suppressClick = false;

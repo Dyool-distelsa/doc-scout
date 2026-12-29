@@ -1,3 +1,5 @@
+import { motionReduced } from './motion.js';
+
 /**
  * Toast notification system.
  *
@@ -154,10 +156,6 @@ const TOAST_ICONS = {
  */
 export function mountToastContainer(containerEl, { queue = new ToastQueue() } = {}) {
   const nodesById = new Map();
-  const prefersReducedMotion =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false;
 
   function addNode(toast) {
     const el = document.createElement('div');
@@ -194,7 +192,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
     containerEl.appendChild(el);
     nodesById.set(toast.id, el);
 
-    if (prefersReducedMotion) {
+    if (motionReduced()) {
       el.classList.add('toast--visible');
       return;
     }
@@ -222,7 +220,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
     const el = nodesById.get(id);
     if (!el) return;
     nodesById.delete(id);
-    if (prefersReducedMotion) {
+    if (motionReduced()) {
       el.remove();
       return;
     }
