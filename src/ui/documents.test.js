@@ -164,7 +164,10 @@ describe('documents', () => {
 
   it('asks before closing unsaved work and honours cancel and save', async () => {
     const askSave = vi.fn(async () => 'cancel');
-    const saveActive = vi.fn(async () => true);
+    const saveActive = vi.fn(async () => {
+      docs.markSaved('/x/a.json');
+      return true;
+    });
     const { docs, editor } = setup({ askSave, saveActive });
     docs.openFile('/x/a.json', 'v1');
     editor.type('edited');
@@ -343,5 +346,60 @@ describe('documents', () => {
       expect(docs.compared()).toBeNull();
       expect(docs.tabs()).toHaveLength(1);
     });
+  });
+});
+
+describe('saving while the user keeps working', () => {
+  it('marks only the tab that was saved after switching to another one', () => {
+    const { docs, editor } = setup();
+    docs.openFile('/a.json', 'a');
+    docs.openFile('/b.json', 'b');
+    const b = docs.active().id;
+    editor.type('b2');
+    docs.markEdited();
+    docs.activate(docs.tabs().find((t) => t.path === '/a.json').id);
+    docs.markSaved('/b.json', { id: b, text: 'b2' });
+    expect(docs.tabs().map((t) => [t.path, t.dirty])).toEqual([['/a.json', false], ['/b.json', false]]);
+    expect(docs.active().path).toBe('/a.json');
+  });
+
+  it('stays unsaved when edited after the text was taken', () => {
+    const { docs, editor } = setup();
+    docs.openFile('/a.json', 'a');
+    editor.type('a2');
+    docs.markEdited();
+    editor.type('a3');
+    docs.markSaved('/a.json', { id: docs.active().id, text: 'a2' });
+    expect(docs.active().dirty).toBe(true);
+  });
+
+  it('does not close a tab edited while its save was running', async () => {
+    let docs;
+    const saveActive = vi.fn(async () => {
+      const { id } = docs.active();
+      ctx.editor.type('a3');
+      docs.markSaved('/a.json', { id, text: 'a2' });
+      return true;
+    });
+    const ctx = setup({ askSave: vi.fn(async () => 'save'), saveActive });
+    docs = ctx.docs;
+    docs.openFile('/a.json', 'a');
+    ctx.editor.type('a2');
+    docs.markEdited();
+    expect(await docs.requestClose()).toBe(false);
+    expect(ctx.editor.getContent()).toBe('a3');
+  });
+
+  it('keeps the disk version of unsaved edits, and follows it when contents are replaced', () => {
+    const { docs, editor } = setup();
+    docs.openFile('/a.json', 'a', { disk: { stamp: '1' } });
+    editor.type('mine');
+    docs.markEdited();
+    docs.openFile('/a.json', 'theirs', { disk: { stamp: '2' } });
+    expect([editor.getContent(), docs.active().disk.stamp]).toEqual(['mine', '1']);
+    docs.reload(docs.active().id, 'theirs', { stamp: '2' });
+    expect([editor.getContent(), docs.active().disk.stamp, docs.active().dirty]).toEqual(['theirs', '2', false]);
+    docs.reloadClean('/a.json', 'third', { stamp: '3' });
+    expect([editor.getContent(), docs.active().disk.stamp]).toEqual(['third', '3']);
   });
 });

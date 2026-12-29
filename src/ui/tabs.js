@@ -45,7 +45,7 @@ export function baseName(path) {
 }
 
 /** Paths compare without regard to separator style or (Windows) case. */
-function samePath(a, b) {
+export function samePath(a, b) {
   const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
   return norm(a) === norm(b);
 }
@@ -96,12 +96,13 @@ export function addUntitled(state, id, { dirty = false, activate = true, atEnd =
  * @param {{ fromVault?: boolean, vaultName?: string }} [options]
  * @returns {{ state: TabsState, tab: Tab, existed: boolean }}
  */
-export function openFileTab(state, id, path, { fromVault = false, vaultName } = {}) {
+export function openFileTab(state, id, path, { fromVault = false, vaultName, disk } = {}) {
   const existing = findTabByPath(state, path);
   if (existing) {
     return { state: { ...state, activeId: existing.id }, tab: existing, existed: true };
   }
   const tab = { id, path, title: baseName(path), dirty: false, fromVault, kind: kindForPath(path),
+    ...(disk ? { disk } : {}),
     ...(fromVault && vaultName ? { vaultName } : {}),
   };
   return { state: insert(state, tab, true), tab, existed: false };

@@ -1,4 +1,5 @@
 mod cli;
+mod document;
 mod drafts;
 mod fs_ops;
 mod git_status;
@@ -67,7 +68,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_startup_payload,
             fs_ops::read_json_file,
-            fs_ops::write_json_file,
+            fs_ops::duplicate_file,
+            document::open_document,
+            document::save_document,
             fs_ops::scan_dir_for_json,
             fs_ops::scan_dir_tree,
             fs_ops::create_json_file,

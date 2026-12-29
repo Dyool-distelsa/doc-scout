@@ -140,4 +140,19 @@ describe('editor groups', () => {
     docs.focusGroup(0);
     expect(onActiveChange).toHaveBeenCalledTimes(1);
   });
+
+  it('marks the saved tab, not the focused one, in either group', () => {
+    const { docs, editors } = setup();
+    docs.openFile('/a.json', 'a');
+    docs.openFile('/b.json', 'b');
+    const b = docs.active().id;
+    docs.split();
+    editors[1].type('b2');
+    docs.markEdited({ group: 1 });
+    docs.focusGroup(0);
+    docs.markSaved('/b.json', { id: b, text: 'b2', disk: { stamp: '2' } });
+    expect(docs.tabs().map((t) => [t.path, t.dirty])).toEqual([['/a.json', false], ['/b.json', false]]);
+    expect(docs.textOf(b)).toBe('b2');
+    expect(docs.tabs().find((t) => t.id === b).disk).toEqual({ stamp: '2' });
+  });
 });
