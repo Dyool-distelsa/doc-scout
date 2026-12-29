@@ -4,6 +4,7 @@ import { compareEnv, envToJson, jsonToEnv, sortEnv } from './envTools.js';
 import { formatTables, headingAnchors, linkFromPaste, tableFromCells, taskBoxes, updateContents } from './markdownEdit.js';
 import { filterLines, removeBlankLines, sortLines, trimLineEnds, uniqueLines } from './textLines.js';
 import { formatYaml, yamlValue } from './yamlDocument.js';
+import { isUnexpected } from '../ui/errorLog.js';
 
 describe('.env tools', () => {
   it('converts to JSON and back without changing a value', () => {
@@ -46,6 +47,13 @@ describe('.env tools', () => {
     expect(parseEnv(sorted).entries).toHaveLength(5);
   });
 
+  it('does not move a variable above one it uses', () => {
+    expect(() => sortEnv('Z=1\nA=${Z}/x\n')).toThrow('A uses Z');
+    expect(() => sortEnv('Z=1\nA=$Z\n')).toThrow('A uses Z');
+    expect(sortEnv('C=2\nA=1\nB=${A}\n')).toBe('A=1\nB=${A}\nC=2\n');
+    expect(sortEnv('Z=1\n\nB=${Z}\nA=1\n')).toBe('Z=1\n\nA=1\nB=${Z}\n');
+  });
+
   it('keeps the winner of a repeated variable', () => {
     expect(sortEnv('B=1\nA=1\nA=2')).toBe('A=1\nA=2\nB=1');
   });
@@ -57,6 +65,19 @@ describe('YAML tools', () => {
     expect(formatYaml(text)).toBe(
       '# top\na: 1.0 # c\nmode: 012\nhex: 0x1F\nid: 9007199254740993\nlist:\n  - x\n  - y: "1"\nbase: &b { k: 1 }\nref: *b\nt: !Ref Foo\n'
     );
+  });
+
+  it('reports an unknown alias as a mistake of the document, not of the app', () => {
+    for (const run of [formatYaml, yamlValue]) {
+      let error;
+      try {
+        run('password: *Hunter2\n');
+      } catch (err) {
+        error = err;
+      }
+      expect(error.message).toContain('alias');
+      expect(isUnexpected(error)).toBe(false);
+    }
   });
 
   it('formats several documents and leaves the empty one alone', () => {

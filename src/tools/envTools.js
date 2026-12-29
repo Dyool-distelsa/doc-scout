@@ -75,6 +75,8 @@ export function compareEnv(leftText, rightText) {
  * open a group, which are its title.
  * @param {string} text
  * @returns {string}
+ * @throws {Error} when a variable would end up above one it uses, as many
+ *   programs read the file from top to bottom
  */
 export function sortEnv(text) {
   const entries = new Map(readEntries(text).map((entry) => [entry.line, entry]));
@@ -85,6 +87,12 @@ export function sortEnv(text) {
   let comments = [];
   const flush = () => {
     // One variable alone has nothing to be told apart from: order is the same.
+    const before = new Map(items.map((item, index) => [item.key, index]));
+    const uses = items.map((item) => [...item.own.matchAll(/\$\{?([A-Za-z_]\w*)/g)].map((match) => match[1]));
+    items.forEach((item, index) => {
+      const moved = uses[index].find((name) => before.get(name) < index && name > item.key);
+      if (moved) throw new Error(t('Not sorted: {0} uses {1}, which would end up below it.', item.key, moved));
+    });
     items.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
     out.push(...title, ...items.flatMap((item) => item.lines), ...comments);
     title = [];
@@ -96,7 +104,7 @@ export function sortEnv(text) {
     if (entry) {
       const own = lines.slice(i, entry.endLine);
       if (items.length === 0) title = comments;
-      items.push({ key: entry.key, lines: items.length === 0 ? own : [...comments, ...own] });
+      items.push({ key: entry.key, own: own.join('\n'), lines: items.length === 0 ? own : [...comments, ...own] });
       comments = [];
       i = entry.endLine - 1;
     } else if (lines[i].trim() === '') {

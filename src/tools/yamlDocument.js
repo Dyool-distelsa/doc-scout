@@ -63,13 +63,21 @@ function read(text) {
  * Several documents become an array of them.
  * @param {string} text
  * @returns {*}
- * @throws {Error} on a syntax error, or aliases that expand without end
+ * @throws {Error} on a syntax error, or an alias that is unknown or expands without end
  */
 export function yamlValue(text) {
   // `merge` reads `<<: *defaults`, as Docker Compose and CI files expect.
   const documents = parseAllDocuments(text, { merge: true, intAsBigInt: mayHaveLongIntegers(text) });
   for (const { errors } of documents) if (errors.length > 0) throw errors[0];
-  const values = documents.map((document) => document.toJS());
+  const values = documents.map((document) => {
+    try {
+      return document.toJS();
+    } catch (err) {
+      // The library raises a ReferenceError that quotes the alias. It is a
+      // mistake in the document, so it must not pass for a fault of the app.
+      throw new Error(err.message);
+    }
+  });
   return values.length > 1 ? values : (values[0] ?? null);
 }
 
