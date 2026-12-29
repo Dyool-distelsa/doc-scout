@@ -3084,26 +3084,25 @@ button.danger:hover {
 .loading-mark__logo {
   width: 72px;
   height: 72px;
-  animation: loading-breathe 2.4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+  animation: loading-hop 0.8s infinite;
 }
 
 .loading-mark__logo .brand-mark__needle {
   will-change: transform;
-  animation: needle-search 2.4s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+  animation: needle-spin 1.6s linear infinite;
 }
 
-/* Signal rings that leave the mark one after the other. */
-.loading-mark__ring {
+/* Stays on the ground and shrinks while the mark is in the air. */
+.loading-mark__shadow {
   position: absolute;
-  inset: 0;
-  border: 2px solid var(--color-accent);
-  border-radius: 22%;
-  opacity: 0;
-  animation: loading-ring 2.4s ease-out infinite;
-}
-
-.loading-mark__ring:nth-child(2) {
-  animation-delay: 1.2s;
+  bottom: -9px;
+  left: 14px;
+  width: 44px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 30%, transparent);
+  animation: loading-shadow 0.8s infinite;
 }
 
 .loading-overlay__name {
@@ -3146,25 +3145,22 @@ button.danger:hover {
   }
 }
 
-@keyframes loading-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.04); }
+/* Crouch, jump, land with a small squash. Up slows down, down speeds up. */
+@keyframes loading-hop {
+  0% { transform: translateY(0) scale(1.05, 0.93); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  42% { transform: translateY(-14px) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  78% { transform: translateY(0) scale(1); animation-timing-function: ease-out; }
+  100% { transform: translateY(0) scale(1.05, 0.93); }
 }
 
-@keyframes loading-ring {
-  from { transform: scale(0.95); opacity: 0.55; }
-  70%, to { transform: scale(1.5); opacity: 0; }
+@keyframes loading-shadow {
+  0%, 78%, 100% { transform: scaleX(1); opacity: 1; }
+  42% { transform: scaleX(0.6); opacity: 0.45; }
 }
 
-/* Looks one way, then the other, then makes a full turn back to north-east. */
-@keyframes needle-search {
-  0% { transform: rotate(42deg); }
-  18% { transform: rotate(-38deg); }
-  26% { transform: rotate(-28deg); }
-  46% { transform: rotate(118deg); }
-  54% { transform: rotate(106deg); }
-  88% { transform: rotate(410deg); }
-  100% { transform: rotate(402deg); }
+@keyframes needle-spin {
+  from { transform: rotate(42deg); }
+  to { transform: rotate(402deg); }
 }
 
 @keyframes loading-bar {
