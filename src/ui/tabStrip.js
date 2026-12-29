@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el, button } from './dom.js';
 import { openModal } from './modal.js';
 import { environmentOf } from './environmentIndicator.js';
@@ -15,34 +16,34 @@ import { environmentOf } from './environmentIndicator.js';
  * @returns {{ render: (state: import('./tabs.js').TabsState, compareId?: string|null) => void }}
  *   `compareId` marks the tab shown in the compare pane (Diff mode).
  */
-export const TAB_DRAG_TYPE = 'application/x-json-scout-tab';
+export const TAB_DRAG_TYPE = 'application/x-doc-scout-tab';
 const stripMoves = new WeakMap();
 
 export function createTabStrip(container, { onActivate, onClose, onNew, onContextMenu, onMove, onSplit, onJoin, onMoveOther }) {
   container.replaceChildren();
   const list = el('div', 'doc-tabs__list');
   list.setAttribute('role', 'tablist');
-  list.setAttribute('aria-label', 'Open documents');
+  list.setAttribute('aria-label', t('Open documents'));
   const add = button('+', 'doc-tabs__new', () => onNew());
-  add.title = 'New document';
-  add.setAttribute('aria-label', 'New document');
+  add.title = t('New document');
+  add.setAttribute('aria-label', t('New document'));
   container.append(list, add);
   if (onSplit) {
     const split = button('◫', 'doc-tabs__new', onSplit);
-    split.title = 'Split editor — move active tab to the other group';
-    split.setAttribute('aria-label', 'Split editor');
+    split.title = t('Split editor — move active tab to the other group');
+    split.setAttribute('aria-label', t('Split editor'));
     container.append(split);
   }
   if (onMoveOther) {
     const move = button('⇄', 'doc-tabs__new', onMoveOther);
-    move.title = 'Move active tab to the other group';
-    move.setAttribute('aria-label', 'Move tab to other group');
+    move.title = t('Move active tab to the other group');
+    move.setAttribute('aria-label', t('Move tab to other group'));
     container.append(move);
   }
   if (onJoin) {
     const join = button('⊟', 'doc-tabs__new', onJoin);
-    join.title = 'Join editor groups';
-    join.setAttribute('aria-label', 'Join editor groups');
+    join.title = t('Join editor groups');
+    join.setAttribute('aria-label', t('Join editor groups'));
     container.append(join);
   }
   let renderedTabs = [];
@@ -88,12 +89,15 @@ export function createTabStrip(container, { onActivate, onClose, onNew, onContex
   });
 
   function render(state, compareId = null) {
+    // Only tabs that were not here before animate in; every render rebuilds all.
+    const known = renderedTabs.length ? new Set(renderedTabs.map((tab) => tab.id)) : null;
     renderedTabs = state.tabs;
     list.replaceChildren(
       ...state.tabs.map((tab) => {
         const selected = tab.id === state.activeId;
         const node = el('div', 'doc-tab');
         node.dataset.id = tab.id;
+        node.classList.toggle('doc-tab--new', Boolean(known && !known.has(tab.id)));
         if (onMove) {
           node.draggable = true;
           let suppressClick = false;
@@ -145,7 +149,7 @@ export function createTabStrip(container, { onActivate, onClose, onNew, onContex
         node.setAttribute('aria-selected', String(selected));
         node.tabIndex = selected ? 0 : -1;
         const compared = tab.id === compareId;
-        node.title = `${tab.path ?? `${tab.title} (not saved yet)`}${compared ? ' — shown in the compare pane' : ''}`;
+        node.title = `${tab.path ?? t('{0} (not saved yet)', tab.title)}${compared ? t(' — shown in the compare pane') : ''}`;
         node.classList.toggle('doc-tab--active', selected);
         node.classList.toggle('doc-tab--compare', compared);
         node.classList.toggle('doc-tab--dirty', tab.dirty);
@@ -155,18 +159,18 @@ export function createTabStrip(container, { onActivate, onClose, onNew, onContex
           node.dataset.vaultEnvironment = environment;
           node.title += ` — Vault: ${tab.vaultName ?? 'unknown'} (${environment.toUpperCase()})`;
           const origin = el('span', 'doc-tab__environment', environment.toUpperCase());
-          origin.setAttribute('aria-label', `Vault environment: ${environment.toUpperCase()}`);
+          origin.setAttribute('aria-label', t('Vault environment: {0}', environment.toUpperCase()));
           node.append(origin);
         }
         const dot = el('span', 'doc-tab__dirty', '●');
-        dot.setAttribute('aria-label', 'unsaved changes');
+        dot.setAttribute('aria-label', t('unsaved changes'));
         dot.hidden = !tab.dirty;
         const close = button('×', 'doc-tab__close', (event) => {
           event.stopPropagation();
           onClose(tab.id);
         });
         close.tabIndex = -1;
-        close.setAttribute('aria-label', `Close ${tab.title}`);
+        close.setAttribute('aria-label', t('Close {0}', tab.title));
         if (compared) {
           const badge = el('span', 'doc-tab__compare', 'diff');
           badge.setAttribute('aria-label', 'compared');
@@ -209,17 +213,17 @@ export function askSaveChanges(title) {
       answered = true;
       resolve(choice);
     };
-    const modal = openModal({ title: 'Unsaved changes', onClose: () => answer('cancel') });
-    modal.body.appendChild(el('p', undefined, `Save changes to ${title}?`));
-    const save = button('Save', 'primary', () => {
+    const modal = openModal({ title: t('Unsaved changes'), onClose: () => answer('cancel') });
+    modal.body.appendChild(el('p', undefined, t('Save changes to {0}?', title)));
+    const save = button(t('Save'), 'primary', () => {
       answer('save');
       modal.close();
     });
-    const discard = button("Don't save", 'danger', () => {
+    const discard = button(t("Don't save"), 'danger', () => {
       answer('discard');
       modal.close();
     });
-    const cancel = button('Cancel', '', () => modal.close());
+    const cancel = button(t('Cancel'), 'vault-btn', () => modal.close());
     modal.footer.append(discard, cancel, save);
     modal.focus(save);
   });

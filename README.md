@@ -1,14 +1,16 @@
-# JSON Scout
+# Doc Scout
 
-A lightweight cross-platform (Windows and Linux) desktop JSON toolbox, built to replace "paste your JSON into a website" with a fast native app. On Windows it also integrates with the Explorer right-click menu.
+A lightweight cross-platform (Windows and Linux) desktop editor for the files you use every day: JSON, Markdown, YAML, `.env` and plain text. Its JSON tools replace "paste your JSON into a website" with a fast native app. On Windows it also integrates with the Explorer right-click menu.
+
+Doc Scout was called JSON Scout up to v0.2.11. It keeps using the same settings, drafts and app-data folder (`com.dyool.json-scout`), but installs as a separate program: push any Vault edits, **uninstall JSON Scout first** (leave "Delete the application data" unticked, or your drafts and settings go with it), then install Doc Scout.
 
 ## Release status
 
-See the [Releases page](https://github.com/Dyool-distelsa/json-scout/releases) for published versions and available Windows/Linux installers. The [v0.2.11 notes](docs/releases/v0.2.11.md) describe safer saving, faster clicks and exact JSON tools, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
+See the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) for published versions and available Windows/Linux installers. The [v1.0.0 notes](docs/releases/v1.0.0.md) describe the rename, the new kinds of file and the tools for each, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
 
 ## Quick install
 
-Use the [canonical installation and Azure Key Vault runbook](docs/installation.md) for exact release approval, architecture checks, hashes, install/update/uninstall steps, and agent stop conditions. Download only an asset visibly present in the approved [Releases page](https://github.com/Dyool-distelsa/json-scout/releases); the prepared `v0.2.4` notes are not a download link.
+Use the [canonical installation and Azure Key Vault runbook](docs/installation.md) for exact release approval, architecture checks, hashes, install/update/uninstall steps, and agent stop conditions. Download only an asset visibly present in the approved [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases); the prepared `v0.2.4` notes are not a download link.
 
 | Platform | Runtime artifacts | Status |
 | --- | --- | --- |
@@ -22,6 +24,14 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 
 ## Features
 
+- **Opens** JSON, Markdown, YAML, `.env` (and `.env.*`), `.txt` and `.log` files. The kind follows the file name, or the contents when the name does not settle it, and can be changed in the tools bar
+- **English and Spanish**: follows the language of the system, or the one picked in **Settings → Language / Idioma** (the app offers to restart). The texts live in `src/i18n.es.js`
+- **Tools bar**: under the header, only the tools of the open document's type, each explained when the pointer rests on it. The **?** at its end (also in **Help → Tools**, and in every side panel) lists what each tool does for each type of document
+- **YAML tools**: Tree, Query and YAML → JSON work on YAML too (anchors, `<<` merges and several documents included), and **Format** evens out indentation while keeping comments and every value as written
+- **`.env` tools**: **Diff** compares two files by variable (missing, extra and different ones, whatever their order), **Hide Values** covers the values while you share the screen, **Sort Variables** orders each group and keeps its comments, and **Convert** goes from `.env` to JSON and back (nested names are joined with `__`)
+- **Markdown tools**: **Table of Contents** inserts or updates a table of contents, **Align Tables** lines up columns, pasting cells copied from a spreadsheet makes a table, pasting an address over selected text links it, and tasks can be ticked in the preview
+- **Text and logs**: the **Filter** panel lists the lines that match a text or `/regex/` (or, with `!` first, the ones that do not) and goes to the one you click; the bar sorts lines, removes duplicates and blank lines, and trims trailing spaces, in the selected lines or all of them
+- **YAML and `.env` checks**: syntax errors, repeated variables and unclosed quotes are marked in the editor, and the Outline lists the keys or variables
 - **Format** JSON with configurable indent (2 spaces, 4 spaces, or tab)
 - **Minify**
 - **Validate** with precise line/column error reporting, shown in the editor's lint gutter
@@ -29,40 +39,43 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **Diff / Compare** two JSON documents structurally (not a naive text diff), via `jsondiffpatch`
 - **Tree view** of the parsed structure, click a node to copy its path
 - **Query** with JSONPath (`jsonpath-plus`)
-- **Convert**: JSON ↔ YAML, JSON → CSV (nested objects flattened with dot notation, arrays of objects become rows)
+- **Convert**: JSON ↔ YAML, JSON ↔ `.env`, JSON → CSV, with the result ready to copy or open in a new tab (CSV: nested objects flattened with dot notation, arrays of objects become rows)
 - **Sort keys** recursively, alphabetically
 - **Escape / Unescape** JSON string content
 - **Stats**: byte size, line count, max depth, total keys, array count, type histogram
 - **File menu** grouping Open, Open Folder, Save and Save As (keyboard accessible: arrow keys, Escape, outside click); native dialogs via `tauri-plugin-dialog`, and Save writes atomically back to the opened file
-- **Open Folder** shows every `*.json` file under the chosen folder as a collapsible tree in the Files panel (subfolders without JSON, hidden folders and `node_modules`/`target`/`dist`/`build` are left out); right-click a file there to **Open** it or **Compare with active tab** in Diff mode
-- **Changes** panel under the Files tree lists the opened folder's `*.json` files that git reports as modified, added, deleted, renamed, untracked or in conflict (shown only when the folder is inside a git repository); it refreshes on save and when the window regains focus. Click an entry (or right-click → **Show Changes**) to see what changed since the last commit, key by key like the Vault push review but with the values shown
+- **Open Folder** shows every file the app opens under the chosen folder as a collapsible tree in the Files panel (subfolders without any, hidden folders and `node_modules`/`target`/`dist`/`build` are left out); right-click a file there to **Open** it or **Compare with active tab** in Diff mode
+- **Changes** panel under the Files tree lists the opened folder's files that git reports as modified, added, deleted, renamed, untracked or in conflict (shown only when the folder is inside a git repository); it refreshes on save and when the window regains focus. Click an entry (or right-click → **Show Changes**) to see what changed since the last commit, key by key like the Vault push review but with the values shown
 - **Tab menu**: right-click a tab header to **Close**, **Close All**, **Close to the Right** or **Close to the Left** (each tab with unsaved work still asks first)
 - **Movable tabs and split editor**: drag a tab to reorder it (or Alt+Shift+Left/Right with a tab focused). Use **Split editor** to open a second panel with its own tabs and drag tabs between the two panels to read two documents side by side; toolbar actions apply to the focused panel
 - **Auto-clean on paste**: pasting into an empty editor, or over a selection that covers the whole document, validates, repairs, sorts keys and formats the text using the current indent. Text that cannot be repaired is pasted as-is with a notice; pasting a fragment into existing content stays a plain paste
 - **Copy button** in the top-right corner of the editor copies the full editor content
-- Toast notifications (e.g. minify saving), dark/light theme, collapsible sidebar and side panel, drag-and-drop, non-blocking error banners
+- Toast notifications (e.g. minify saving), dark/light theme, animations (always on, or following the system setting, from Settings), the loading animation while a tool works on a large document, collapsible sidebar and side panel, drag-and-drop, non-blocking error banners
+- **Error log**: unexpected errors are written to a file on this computer, without the text of your documents; Help → About → **Show the log** opens its folder
 - Debounced re-processing with a lazily rendered tree, so large documents stay responsive
 
 ## Windows Explorer integration
 
 Windows only. The main entry points are:
 
-- **Open with JSON Scout** on a `.json` file loads it on startup (CLI argv).
-- **Right-click a `.json` file → "Open in JSON Scout"**.
-- **Right-click a folder background → "JSON Scout here"** — scans the folder (and its subfolders) for `*.json` files and shows them as a tree in the Files panel.
-- **Right-click a folder → "JSON Scout here"**.
+- **Open with Doc Scout** on a `.json` file loads it on startup (CLI argv).
+- **Right-click a `.json`, `.md`, `.markdown`, `.yaml`, `.yml`, `.env` or `.txt` file → "Open in Doc Scout"**.
+- **Right-click a folder background → "Doc Scout here"** — scans the folder (and its subfolders) for the files the app opens and shows them as a tree in the Files panel.
+- **Right-click a folder → "Doc Scout here"**.
 
 All of this is registered under `HKEY_CURRENT_USER` only — installing it never requires administrator rights. You can toggle it from the in-app **Settings** tab (backed by Rust `winreg` commands: `install_context_menu` / `uninstall_context_menu` / `is_context_menu_installed`), or run the standalone scripts directly:
 
 ```powershell
 # Install (defaults to the release build output; pass -ExePath for a different location)
-./scripts/install-context-menu.ps1 -ExePath "C:\Program Files\JSON Scout\json-scout.exe"
+./scripts/install-context-menu.ps1 -ExePath "C:\Program Files\Doc Scout\doc-scout.exe"
 
 # Remove
 ./scripts/uninstall-context-menu.ps1
 ```
 
-A second click of any "Open in JSON Scout" / "JSON Scout here" entry reuses the already-running window instead of spawning a new process (via `tauri-plugin-single-instance`).
+Once installed, the entries follow the installed app: on startup it adds the ones an earlier version lacked and repoints any that launch another copy. Development builds leave them alone.
+
+A second click of any "Open in Doc Scout" / "Doc Scout here" entry reuses the already-running window instead of spawning a new process (via `tauri-plugin-single-instance`).
 
 ## Azure Key Vault plugin (optional)
 

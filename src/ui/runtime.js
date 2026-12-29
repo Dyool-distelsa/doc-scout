@@ -3,6 +3,8 @@
  * user-facing display name for the currently open file path.
  */
 
+import { t } from '../i18n.js';
+
 /**
  * True when running inside the Tauri desktop shell, where native IPC
  * (and plugins such as `@tauri-apps/plugin-dialog`) are available.
@@ -22,7 +24,7 @@ export function isTauriRuntime() {
  * @returns {string}
  */
 export function deriveDisplayFileName(path) {
-  if (!path) return 'Untitled';
+  if (!path) return t('Untitled');
   return path.split(/[\\/]/).pop();
 }
 

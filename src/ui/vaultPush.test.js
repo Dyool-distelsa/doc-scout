@@ -142,11 +142,11 @@ describe('diffRows', () => {
   });
 
   it('shows an object or array value as compact JSON, shortened when long', () => {
-    const long = 'x'.repeat(500);
+    const long = 'x'.repeat(5000);
     const result = diffRows('{"o":{"k":1}}', JSON.stringify({ o: { k: long } }));
     const row = result.rows[0];
     expect(row.before.text.length).toBeLessThan(200);
-    expect(row.after.text.length).toBeLessThanOrEqual(121);
+    expect(row.after.text.length).toBeLessThanOrEqual(2001);
     expect(row.after.text.endsWith('…')).toBe(true);
   });
 

@@ -1,18 +1,18 @@
-# JSON Scout installation and Azure Key Vault runbook
+# Doc Scout installation and Azure Key Vault runbook
 
-This is the canonical runbook for installing JSON Scout across machines and for deciding whether the optional Azure Key Vault plugin is ready. It is written for people and for AI agents acting on a user's instructions.
+This is the canonical runbook for installing Doc Scout across machines and for deciding whether the optional Azure Key Vault plugin is ready. It is written for people and for AI agents acting on a user's instructions.
 
-> **Release selection:** use the [Releases page](https://github.com/Dyool-distelsa/json-scout/releases) to confirm the exact version's current publication state and assets. The [v0.2.11 notes](releases/v0.2.11.md) describe the latest prepared saving, performance and JSON tool changes and their validation boundaries; the v0.2.4 snapshots below are historical evidence, not the current release status. Install only an asset visibly present in a human-approved release or draft. Never turn a tag, a draft, or an expected filename into a published-download claim.
+> **Release selection:** use the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) to confirm the exact version's current publication state and assets. The [v1.0.0 notes](releases/v1.0.0.md) describe the latest prepared changes and their validation boundaries; the v0.2.4 snapshots below are historical evidence, not the current release status. Install only an asset visibly present in a human-approved release or draft. Never turn a tag, a draft, or an expected filename into a published-download claim.
 
-> **Important before closing or updating:** the Key Vault workspace is cleared when JSON Scout starts and when its main window closes. That includes saved, but unpushed, edits. Push explicitly, or manually export a protected copy with the editor's **File > Save As** before closing or updating. JSON Scout never exports secrets automatically. Protect any backup with the operating system's normal access controls and do not put secret values in logs.
+> **Important before closing or updating:** the Key Vault workspace is cleared when Doc Scout starts and when its main window closes. That includes saved, but unpushed, edits. Push explicitly, or manually export a protected copy with the editor's **File > Save As** before closing or updating. Doc Scout never exports secrets automatically. Protect any backup with the operating system's normal access controls and do not put secret values in logs.
 
 ## Quick path
 
 1. Confirm the actual OS and architecture on the target machine.
 2. Get human approval for the exact release tag, source URL, asset filename, and whether a draft/prerelease is acceptable.
 3. From that release only, record the exact asset URL and SHA-256 provenance. Do not use a wildcard or a guessed filename.
-4. Install using the platform section below, then launch JSON Scout and compare the status-bar version with the approved tag.
-5. If Azure Key Vault is needed, install the Azure CLI separately, confirm it is on `PATH` in a fresh terminal, restart JSON Scout, and follow the plugin checklist.
+4. Install using the platform section below, then launch Doc Scout and compare the status-bar version with the approved tag.
+5. If Azure Key Vault is needed, install the Azure CLI separately, confirm it is on `PATH` in a fresh terminal, restart Doc Scout, and follow the plugin checklist.
 
 ## Platform and support status
 
@@ -37,7 +37,7 @@ Use these fields before downloading or installing. Replace every placeholder wit
 ```text
 approved_tag: <exact tag, for example vX.Y.Z or macos-vX.Y.Z>
 release_status: <published | draft/prerelease, explicitly approved by the user>
-source_url: https://github.com/Dyool-distelsa/json-scout/releases/<exact-release>
+source_url: https://github.com/Dyool-distelsa/doc-scout/releases/<exact-release>
 asset_url: <exact URL copied from that release>
 filename: <exact asset filename copied from that release>
 os: <Windows | Linux distribution | macOS>
@@ -81,9 +81,9 @@ If the release does not identify an asset for the observed architecture, stop an
 
 ### Windows: NSIS or MSI
 
-The WebView2 Runtime is a Windows runtime prerequisite, separate from the NSIS per-user setting. With the repository's unset `webviewInstallMode`, the installer may need network access to obtain Tauri's WebView2 bootstrapper and local policy may require administrator-approved runtime deployment. Per-user JSON Scout installation does not guarantee an offline or elevation-free runtime setup. Stop if the runtime is absent or blocked; do not silently download, elevate, or change policy.
+The WebView2 Runtime is a Windows runtime prerequisite, separate from the NSIS per-user setting. With the repository's unset `webviewInstallMode`, the installer may need network access to obtain Tauri's WebView2 bootstrapper and local policy may require administrator-approved runtime deployment. Per-user Doc Scout installation does not guarantee an offline or elevation-free runtime setup. Stop if the runtime is absent or blocked; do not silently download, elevate, or change policy.
 
-1. Close any running JSON Scout instance, especially before an update.
+1. Close any running Doc Scout instance, especially before an update. Coming from JSON Scout (v0.2.11 or earlier), push any Vault edits, close it and uninstall it first: Doc Scout installs as a separate program, and removing the old one afterwards can undo its `.json` association. Settings and drafts are kept as long as "Delete the application data" stays unticked in the uninstaller.
 2. Use the exact approved NSIS `.exe` or MSI filename recorded above. The normal NSIS path is interactive and per-user; that does not remove the WebView2 runtime gate.
 3. For the unsigned installer warning, choose **More info** → **Run anyway** only after the release source, tag, filename, architecture, and hash have been approved. Smart App Control can block unsigned apps; stop for an administrator-approved per-app policy path if permitted. Do not weaken Windows security globally.
 4. Use unattended NSIS installation only when the user explicitly approves an unattended action and the file is the approved NSIS installer. The observed NSIS switch is:
@@ -119,7 +119,7 @@ rpm -qip './REPLACE_WITH_EXACT_FILENAME.rpm'
 sudo dnf install './REPLACE_WITH_EXACT_FILENAME.rpm'
 ```
 
-Do not infer a package name from `JSON Scout`, a wildcard, or an old release. If metadata, architecture, or package identity is not what the user approved, stop. The package formats register JSON file handling; the Explorer context-menu feature is Windows-only.
+Do not infer a package name from `Doc Scout`, a wildcard, or an old release. If metadata, architecture, or package identity is not what the user approved, stop. The package formats register JSON file handling; the Explorer context-menu feature is Windows-only.
 
 **AppImage**
 
@@ -137,7 +137,7 @@ Run it only after the exact file and hash have been reviewed. Do not silently in
 Install only if the approved experimental release visibly contains the matching Intel or Apple Silicon DMG. The expected names in the preparation notes are not evidence that either file exists.
 
 1. Check `uname -m` and choose only the matching architecture.
-2. Open the exact approved DMG in Finder and drag **JSON Scout** to **Applications**.
+2. Open the exact approved DMG in Finder and drag **Doc Scout** to **Applications**.
 3. If Gatekeeper warns, use Finder's **Control-click → Open** for this app, or the one-app **System Settings → Privacy & Security → Open Anyway** action after reviewing the source. This is a user-managed approval for this one app.
 4. Do not disable Gatekeeper globally, use `spctl --master-disable`, or use a blanket administrator override. If the source, architecture, or warning is unexpected, stop.
 
@@ -145,15 +145,15 @@ Install only if the approved experimental release visibly contains the matching 
 
 ### Verify the running app
 
-Launch JSON Scout and read the status bar. A release build shows `v<version>` and may show a commit; compare the version to the approved tag. This confirms what the running app reports, not that a release was published or that another platform is supported.
+Launch Doc Scout and read the status bar. A release build shows `v<version>` and may show a commit; compare the version to the approved tag. This confirms what the running app reports, not that a release was published or that another platform is supported.
 
 For an update, repeat the provenance and architecture checks with the new exact asset. Close the old app first and follow the Key Vault warning at the top of this document. There is no documented automatic updater in this repository.
 
 ### Uninstall
 
-- **Windows:** use **Settings → Apps → Installed apps**, select **JSON Scout**, and choose **Uninstall**. Do not guess an uninstaller filename or product code. The current Microsoft Installed apps URL was not verified in this repository, so use the current Windows Settings path rather than a guessed web link.
-- **Linux `.deb`/`.rpm`:** identify the installed package from the package metadata or the distribution's package manager before removing it; do not invent a package name. Obtain explicit approval before a privileged removal. An AppImage has no package record: close JSON Scout and remove the user-owned AppImage through the file manager.
-- **macOS:** close JSON Scout and move **JSON Scout.app** from **Applications** to the Trash. This does not turn the experimental build into supported macOS software.
+- **Windows:** use **Settings → Apps → Installed apps**, select **Doc Scout**, and choose **Uninstall**. Do not guess an uninstaller filename or product code. The current Microsoft Installed apps URL was not verified in this repository, so use the current Windows Settings path rather than a guessed web link.
+- **Linux `.deb`/`.rpm`:** identify the installed package from the package metadata or the distribution's package manager before removing it; do not invent a package name. Obtain explicit approval before a privileged removal. An AppImage has no package record: close Doc Scout and remove the user-owned AppImage through the file manager.
+- **macOS:** close Doc Scout and move **Doc Scout.app** from **Applications** to the Trash. This does not turn the experimental build into supported macOS software.
 
 Uninstalling does not create a secret backup. If a Key Vault working copy matters, push it explicitly or manually save a protected copy before uninstalling; never export secrets automatically.
 
@@ -164,9 +164,9 @@ The plugin is optional, off by default, and works only in the desktop app. It us
 ### Prerequisites and approval boundaries
 
 - Install Azure CLI from the [official Microsoft instructions](https://learn.microsoft.com/cli/azure/install-azure-cli). No minimum CLI version is asserted here.
-- Confirm `az` is on `PATH` in a **new terminal**, then restart JSON Scout if the CLI was installed or changed while it was open. On Windows, a validated ZIP runtime or known Scoop `current` layout is paired for UTF-8 output; unsupported layouts use the existing `az.cmd` fallback, which is not guaranteed to repair encoding issues. This pairing is not authenticity verification.
+- Confirm `az` is on `PATH` in a **new terminal**, then restart Doc Scout if the CLI was installed or changed while it was open. On Windows, a validated ZIP runtime or known Scoop `current` layout is paired for UTF-8 output; unsupported layouts use the existing `az.cmd` fallback, which is not guaranteed to repair encoding issues. This pairing is not authenticity verification.
 - The end-user app does not need Node.js or Rust. Do not silently install either one as a fallback.
-- The user or administrator must configure the Azure account, tenant, default subscription, network route, firewall rules, and private-endpoint access. JSON Scout does not grant access or change those settings.
+- The user or administrator must configure the Azure account, tenant, default subscription, network route, firewall rules, and private-endpoint access. Doc Scout does not grant access or change those settings.
 - Read access needs `list` and `get` on secrets. Push needs `set` as well. With Azure RBAC, **Key Vault Secrets User** is the read role and **Key Vault Secrets Officer** covers read/write. With vault access policies, request **Get**, **List**, and **Set**. Management-plane **Reader** alone is not enough. Never automatically assign broad roles.
 
 ### Sign-in and safe local checks
@@ -208,7 +208,7 @@ Stop and report the exact missing fact when: the release is absent/unpublished, 
 ```text
 Target OS/distribution: <fill in>
 Target architecture (observed locally): <fill in>
-Approved JSON Scout version/tag: <fill in>
+Approved Doc Scout version/tag: <fill in>
 Approved source/release URL and status: <fill in>
 Exact approved asset filename and URL: <fill in>
 Hash provenance (official and/or local SHA-256): <fill in>
@@ -226,7 +226,7 @@ and no-secret metadata only.
 ## Safe report template
 
 ```text
-JSON Scout installation report
+Doc Scout installation report
 - OS/distribution:
 - Architecture check:
 - Approved tag and release status:

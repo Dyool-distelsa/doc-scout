@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el, button } from './dom.js';
 import { openModal } from './modal.js';
 
@@ -10,7 +11,7 @@ import { openModal } from './modal.js';
  *   `selectStem` pre-selects the name without its `.json` extension.
  * @returns {Promise<string|null>}
  */
-export function promptName({ title, label, initial = '', confirmLabel = 'OK', validate, selectStem = false }) {
+export function promptName({ title, label, initial = '', confirmLabel = t('OK'), validate, selectStem = false }) {
   return new Promise((resolve) => {
     let result = null;
     const modal = openModal({ title, onClose: () => resolve(result) });
@@ -26,7 +27,7 @@ export function promptName({ title, label, initial = '', confirmLabel = 'OK', va
     modal.body.append(field, errorEl);
 
     const ok = button(confirmLabel, 'primary', submit);
-    const cancel = button('Cancel', '', () => modal.close());
+    const cancel = button(t('Cancel'), 'vault-btn', () => modal.close());
     modal.footer.append(cancel, ok);
 
     function check() {
@@ -64,26 +65,26 @@ export function promptName({ title, label, initial = '', confirmLabel = 'OK', va
 export function askFileChanged(title) {
   return new Promise((resolve) => {
     let choice = 'cancel';
-    const modal = openModal({ title: 'File changed on disk', tone: 'caution', onClose: () => resolve(choice) });
+    const modal = openModal({ title: t('File changed on disk'), tone: 'caution', onClose: () => resolve(choice) });
     modal.body.appendChild(
-      el('p', undefined, `Another program changed ${title} after you opened it. Overwrite it with your version, or load the version on disk and lose your edits?`)
+      el('p', undefined, t('Another program changed {0} after you opened it. Overwrite it with your version, or load the version on disk and lose your edits?', title))
     );
     const pick = (value) => () => {
       choice = value;
       modal.close();
     };
-    const cancel = button('Cancel', 'primary', () => modal.close());
-    modal.footer.append(button('Load from disk', 'danger', pick('reload')), button('Overwrite', 'danger', pick('overwrite')), cancel);
+    const cancel = button(t('Cancel'), 'primary', () => modal.close());
+    modal.footer.append(button(t('Load from disk'), 'danger', pick('reload')), button(t('Overwrite'), 'danger', pick('overwrite')), cancel);
     modal.focus(cancel);
   });
 }
 
 /**
  * Ask to go ahead with an action. Resolves true when confirmed.
- * @param {{ title: string, message: string, confirmLabel: string }} options
+ * @param {{ title: string, message: string, confirmLabel: string, cancelLabel?: string }} options
  * @returns {Promise<boolean>}
  */
-export function confirmAction({ title, message, confirmLabel }) {
+export function confirmAction({ title, message, confirmLabel, cancelLabel = t('Cancel') }) {
   return new Promise((resolve) => {
     let confirmed = false;
     const modal = openModal({ title, tone: 'caution', onClose: () => resolve(confirmed) });
@@ -92,7 +93,7 @@ export function confirmAction({ title, message, confirmLabel }) {
       confirmed = true;
       modal.close();
     });
-    modal.footer.append(button('Cancel', '', () => modal.close()), ok);
+    modal.footer.append(button(cancelLabel, 'vault-btn', () => modal.close()), ok);
     modal.focus(ok);
   });
 }

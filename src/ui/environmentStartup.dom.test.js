@@ -12,6 +12,6 @@ it('boots the real app with a neutral indicator and keeps the untitled file titl
   await import('../main.js');
   expect(document.querySelector('.environment-badge').textContent).toBe('No vault');
   expect(document.documentElement.dataset.vaultEnvironment).toBe('none');
-  expect(document.title).toBe('JSON Scout — Untitled 1');
+  expect(document.title).toBe('Doc Scout — Untitled 1');
   // Importing the real editor/app competes with every suite worker on CI.
 }, 15_000);

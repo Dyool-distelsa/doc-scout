@@ -16,6 +16,9 @@ const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]:not([tab
 const stack = [];
 let nextId = 0;
 
+/** Whether a dialog is open, and the app behind it must wait. */
+export const isModalOpen = () => stack.length > 0;
+
 function focusables(root) {
   return [...root.querySelectorAll(FOCUSABLE)].filter(
     (node) => !node.disabled && !node.closest('[hidden]')

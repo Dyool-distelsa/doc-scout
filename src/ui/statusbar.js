@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { formatBytes } from '../tools/jsonUtils.js';
 import { formatBuildTag, readBuildInfo } from './buildTag.js';
 
@@ -14,19 +15,19 @@ export function createStatusBar(container, { build = readBuildInfo() } = {}) {
 
   const fileName = document.createElement('div');
   fileName.className = 'statusbar__filename';
-  fileName.textContent = 'Untitled';
+  fileName.textContent = t('Untitled');
 
   const indicator = document.createElement('div');
   indicator.className = 'statusbar__indicator';
   const dot = document.createElement('span');
   dot.className = 'statusbar__dot';
   const indicatorLabel = document.createElement('span');
-  indicatorLabel.textContent = 'Valid';
+  indicatorLabel.textContent = t('Valid');
   indicator.appendChild(dot);
   indicator.appendChild(indicatorLabel);
 
   const cursor = document.createElement('div');
-  cursor.textContent = 'Ln 1, Col 1';
+  cursor.textContent = t('Ln 1, Col 1');
 
   const size = document.createElement('div');
   size.textContent = '0 B';
@@ -59,7 +60,7 @@ export function createStatusBar(container, { build = readBuildInfo() } = {}) {
       previousValid = valid;
       dot.classList.remove('statusbar__dot--neutral');
       dot.classList.toggle('invalid', !valid);
-      indicatorLabel.textContent = valid ? 'Valid' : `Invalid${message ? `: ${message}` : ''}`;
+      indicatorLabel.textContent = valid ? t('Valid') : `${t('Invalid')}${message ? `: ${message}` : ''}`;
       if (changed) {
         dot.classList.remove('statusbar__dot--flip');
         void dot.offsetWidth; // restart the animation even if it's still running
@@ -67,18 +68,18 @@ export function createStatusBar(container, { build = readBuildInfo() } = {}) {
       }
     },
     /**
-     * A Markdown document has no valid/invalid state: show its word count
-     * with a neutral dot instead.
-     * @param {number} words
+     * A document with no valid/invalid state: show a summary with a neutral
+     * dot instead.
+     * @param {string} text
      */
-    setMarkdown(words) {
+    setSummary(text) {
       previousValid = true;
       dot.classList.remove('invalid');
       dot.classList.add('statusbar__dot--neutral');
-      indicatorLabel.textContent = `Markdown · ${words} word${words === 1 ? '' : 's'}`;
+      indicatorLabel.textContent = text;
     },
     setCursor(line, column) {
-      cursor.textContent = `Ln ${line}, Col ${column}`;
+      cursor.textContent = t('Ln {0}, Col {1}', line, column);
     },
     setByteSize(bytes) {
       size.textContent = formatBytes(bytes);
@@ -87,7 +88,7 @@ export function createStatusBar(container, { build = readBuildInfo() } = {}) {
       parseTime.textContent = `${ms.toFixed(1)} ms`;
     },
     setFileName(name) {
-      const resolved = name || 'Untitled';
+      const resolved = name || t('Untitled');
       const changed = resolved !== previousFileName;
       previousFileName = resolved;
       fileName.textContent = resolved;

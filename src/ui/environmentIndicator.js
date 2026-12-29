@@ -1,9 +1,12 @@
+import { t } from '../i18n.js';
+import { createBrandMark } from './brandMark.js';
+
 /**
  * Persistent chrome for the loaded vault, not the app's build channel or the
  * document being edited. Naming follows environment_of in vault/service.rs;
  * this is a visual hint only, never an authorization or push guard.
  */
-const LABELS = { dev: 'DEV', qa: 'QA', stg: 'STG', prod: 'PROD', unknown: 'UNKNOWN', none: 'No vault' };
+const LABELS = { dev: 'DEV', qa: 'QA', stg: 'STG', prod: 'PROD', unknown: t('UNKNOWN'), none: t('No vault') };
 
 export function environmentOf(vault) {
   if (!vault) return 'none';
@@ -18,17 +21,14 @@ export function environmentOf(vault) {
  */
 export function createEnvironmentIndicator(container, { setWindowTitle, onTitleError = () => {} } = {}) {
   container.classList.add('environment-brand');
-  const logo = document.createElement('span');
-  logo.className = 'environment-brand__logo';
-  logo.textContent = '{ }';
-  logo.setAttribute('aria-hidden', 'true');
+  const logo = createBrandMark('environment-brand__logo');
   const dot = document.createElement('span');
   dot.className = 'environment-brand__dot';
   dot.setAttribute('aria-hidden', 'true');
   logo.append(dot);
   const name = document.createElement('span');
   name.className = 'environment-brand__name';
-  name.textContent = 'JSON Scout';
+  name.textContent = 'Doc Scout';
   const badge = document.createElement('span');
   badge.className = 'environment-badge';
   badge.setAttribute('role', 'status');
@@ -49,12 +49,19 @@ export function createEnvironmentIndicator(container, { setWindowTitle, onTitleE
   }
 
   function setVault(vault) {
+    const previous = environment;
     environment = environmentOf(vault);
+    if (environment !== previous) {
+      // Restart the needle's swing even when the last one is still running.
+      logo.classList.remove('is-seeking');
+      void logo.offsetWidth;
+      logo.classList.add('is-seeking');
+    }
     document.documentElement.dataset.vaultEnvironment = environment;
     badge.textContent = environment === 'none' ? LABELS.none : `Vault · ${LABELS[environment]}`;
     container.title = vault
-      ? `Loaded vault: ${vault}\nEnvironment inferred from the vault name; not the app build or the open file.`
-      : 'No vault loaded. This indicator describes the loaded vault, not the app build or the open file.';
+      ? t('Loaded vault: {0}\nEnvironment inferred from the vault name; not the app build or the open file.', vault)
+      : t('No vault loaded. This indicator describes the loaded vault, not the app build or the open file.');
     renderTitle();
   }
 

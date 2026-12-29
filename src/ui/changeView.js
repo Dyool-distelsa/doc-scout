@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el } from './dom.js';
 import { changeSummary } from './vaultPush.js';
 
@@ -8,7 +9,7 @@ import { changeSummary } from './vaultPush.js';
  * (values shown).
  */
 
-const KIND_LABELS = { added: 'added', removed: 'removed', changed: 'changed', moved: 'moved' };
+const KIND_LABELS = { added: t('added'), removed: t('removed'), changed: t('changed'), moved: t('moved') };
 
 function valueCell(cellData, revealed) {
   const node = el('span', 'push-value');
@@ -19,13 +20,13 @@ function valueCell(cellData, revealed) {
   node.classList.add('push-value--masked');
   const mask = el('span', undefined, cellData?.masked ?? '');
   mask.setAttribute('aria-hidden', 'true');
-  node.append(mask, el('span', 'sr-only', 'hidden value'));
+  node.append(mask, el('span', 'sr-only', t('hidden value')));
   return node;
 }
 
 function changeRow(row, mode, revealed) {
   const item = el('li', `push-row push-row--${row.kind}`);
-  item.appendChild(el('code', 'push-row__path', mode === 'lines' ? `line ${row.line}` : row.path));
+  item.appendChild(el('code', 'push-row__path', mode === 'lines' ? t('line {0}', row.line) : row.path));
   item.appendChild(el('span', 'push-row__kind', KIND_LABELS[row.kind] ?? row.kind));
   if (row.before) item.appendChild(valueCell(row.before, revealed));
   if (row.before && row.after) item.appendChild(el('span', 'push-row__arrow', '→'));
@@ -50,7 +51,7 @@ export function changeSection(title, change, revealed) {
   }
   if (change.truncated) {
     section.appendChild(
-      el('p', 'push-section__more', `${change.total - change.rows.length} more not shown.`)
+      el('p', 'push-section__more', t('{0} more not shown.', change.total - change.rows.length))
     );
   }
   return section;

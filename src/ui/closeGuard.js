@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { el, button } from './dom.js';
 import { openModal } from './modal.js';
 
@@ -24,7 +25,7 @@ function failedCheck(verb, files) {
   const listed = files.slice(0, MAX_LISTED);
   return {
     action: 'ask',
-    message: `Could not check for unpushed edits. ${verb} and discard any you may have?`,
+    message: t('Could not check for unpushed edits. {0} and discard any you may have?', verb),
     entries: listed,
     hidden: Math.max(0, files.length - listed.length),
   };
@@ -45,10 +46,6 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-function plural(count, one, many) {
-  return count === 1 ? `1 ${one}` : `${count} ${many}`;
-}
-
 /**
  * What to do with a close request, given what `vault_local_changes` returned
  * (a list) or why it failed (anything else). An empty list lets the window
@@ -60,7 +57,7 @@ function plural(count, one, many) {
  * @param {{ verb?: string, unsavedFiles?: string[] }} [options]
  * @returns {{ action: 'close' } | { action: 'ask', message: string, entries: string[], hidden: number }}
  */
-export function closeDecision(changesOrError, { verb = 'Close', unsavedFiles = [] } = {}) {
+export function closeDecision(changesOrError, { verb = t('Close'), unsavedFiles = [] } = {}) {
   const files = unsavedFiles.filter((name) => typeof name === 'string' && name !== '');
   if (!Array.isArray(changesOrError)) return failedCheck(verb, files);
   if (changesOrError.length === 0 && files.length === 0) return { action: 'close' };
@@ -77,16 +74,16 @@ export function closeDecision(changesOrError, { verb = 'Close', unsavedFiles = [
   const subjects = [];
   if (secrets.length > 0) {
     subjects.push(
-      secrets.length === 1 ? '1 secret has unpushed edits' : `${secrets.length} secrets have unpushed edits`
+      secrets.length === 1 ? t('1 secret has unpushed edits') : t('{0} secrets have unpushed edits', secrets.length)
     );
   }
   if (files.length > 0) {
-    subjects.push(`${plural(files.length, 'file has', 'files have')} unsaved changes`);
+    subjects.push(t(files.length === 1 ? '{0} file has unsaved changes' : '{0} files have unsaved changes', files.length));
   }
   const all = [...secrets, ...files];
   return {
     action: 'ask',
-    message: `${subjects.join(' and ')}. ${verb} and discard them?`,
+    message: t('{0}. {1} and discard them?', subjects.join(t(' and ')), verb),
     entries: all.slice(0, MAX_LISTED),
     hidden: Math.max(0, all.length - MAX_LISTED),
   };
@@ -101,7 +98,7 @@ export function closeDecision(changesOrError, { verb = 'Close', unsavedFiles = [
  */
 export function askDiscardOnClose(
   decision,
-  { title = 'Unpushed edits', confirmLabel = 'Discard and close' } = {}
+  { title = t('Unpushed edits'), confirmLabel = t('Discard and close') } = {}
 ) {
   return new Promise((resolve) => {
     let answered = false;
@@ -123,16 +120,61 @@ export function askDiscardOnClose(
       modal.body.appendChild(list);
     }
     if (decision.hidden > 0) {
-      modal.body.appendChild(el('p', 'close-guard__more', `and ${decision.hidden} more.`));
+      modal.body.appendChild(el('p', 'close-guard__more', t('and {0} more.', decision.hidden)));
     }
     const discard = button(confirmLabel, 'danger', () => {
       answer(true);
       modal.close();
     });
-    const keep = button('Keep editing', 'primary', () => modal.close());
+    const keep = button(t('Keep editing'), 'primary', () => modal.close());
     modal.footer.append(discard, keep);
     modal.focus(keep);
   });
+}
+
+/**
+ * Check what leaving would lose, and ask when there is something. A check that
+ * does not answer within `checkTimeoutMs` counts as failed (the generic question).
+ * @param {{
+ *   invoke: (command: string, args?: object) => Promise<any>,
+ *   checkTimeoutMs?: number,
+ *   getUnsavedFiles?: () => string[],
+ *   beforeClose?: () => Promise<void>,
+ *   verb?: string,
+ *   confirmLabel?: string,
+ * }} deps see `installCloseGuard`; `verb` and `confirmLabel` word the question
+ * @returns {Promise<'nothing'|'discard'|'keep'>} nothing to lose, or the answer
+ */
+export async function askBeforeLeaving({
+  invoke,
+  checkTimeoutMs = CHECK_TIMEOUT_MS,
+  getUnsavedFiles = () => [],
+  beforeClose,
+  verb,
+  confirmLabel,
+}) {
+  if (beforeClose) {
+    try {
+      await withTimeout(beforeClose(), checkTimeoutMs);
+    } catch {
+      // Best effort: a failed flush must not trap the window.
+    }
+  }
+  let outcome;
+  try {
+    outcome = await withTimeout(invoke('vault_local_changes'), checkTimeoutMs);
+  } catch (err) {
+    outcome = err;
+  }
+  let unsavedFiles = [];
+  try {
+    unsavedFiles = getUnsavedFiles();
+  } catch {
+    unsavedFiles = [];
+  }
+  const decision = closeDecision(outcome, { verb, unsavedFiles });
+  if (decision.action === 'close') return 'nothing';
+  return (await askDiscardOnClose(decision, { confirmLabel })) ? 'discard' : 'keep';
 }
 
 /**
@@ -180,36 +222,16 @@ export async function installCloseGuard({
       }
       prompting = true;
       try {
-        if (beforeClose) {
-          try {
-            await withTimeout(beforeClose(), checkTimeoutMs);
-          } catch {
-            // Best effort: a failed flush must not trap the window.
-          }
-        }
-        let outcome;
-        try {
-          outcome = await withTimeout(invoke('vault_local_changes'), checkTimeoutMs);
-        } catch (err) {
-          outcome = err;
-        }
-        let unsavedFiles = [];
-        try {
-          unsavedFiles = getUnsavedFiles();
-        } catch {
-          unsavedFiles = [];
-        }
-        const decision = closeDecision(outcome, { unsavedFiles });
-        if (decision.action === 'close') return;
-        const discard = await askDiscardOnClose(decision);
+        const answer = await askBeforeLeaving({ invoke, checkTimeoutMs, getUnsavedFiles, beforeClose });
+        if (answer === 'nothing') return;
         // Hold the close ourselves, so that the window API does not destroy
         // it a second time after we did.
         event.preventDefault();
-        if (discard) {
+        if (answer === 'discard') {
           try {
             await win.destroy();
           } catch {
-            notify?.('Could not close the window. Try again.', 'error');
+            notify?.(t('Could not close the window. Try again.'), 'error');
           }
         }
       } catch {

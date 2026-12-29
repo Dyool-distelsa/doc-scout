@@ -4,6 +4,12 @@
  * in main.js; these are unit tested.
  */
 
+import { t } from '../i18n.js';
+import { kindFromName, withKindExtension } from './docKind.js';
+
+/** Extensions kept when a file is copied or renamed. */
+const KNOWN_EXTENSION = /\.(json|md|markdown|yaml|yml|env|txt|log)$/i;
+
 /** Characters Windows refuses in a file or folder name. */
 const INVALID_NAME = /[\\/:*?"<>|]/;
 
@@ -13,13 +19,13 @@ const INVALID_NAME = /[\\/:*?"<>|]/;
  */
 export function folderChoices() {
   return [
-    { kind: 'new-file', label: 'New file…' },
-    { kind: 'new-markdown', label: 'New Markdown file…' },
-    { kind: 'rename', label: 'Rename…' },
+    { kind: 'new-file', label: t('New file…') },
+    { kind: 'new-markdown', label: t('New Markdown file…') },
+    { kind: 'rename', label: t('Rename…') },
     { kind: 'separator' },
-    { kind: 'format', label: 'Format all JSON files' },
-    { kind: 'minify', label: 'Minify all JSON files' },
-    { kind: 'sort', label: 'Sort keys in all JSON files' },
+    { kind: 'format', label: t('Format all JSON files') },
+    { kind: 'minify', label: t('Minify all JSON files') },
+    { kind: 'sort', label: t('Sort keys in all JSON files') },
   ];
 }
 
@@ -47,34 +53,28 @@ export function entryName(path) {
  */
 export function duplicateName(name, taken) {
   const lower = new Set(taken.map((n) => n.toLowerCase()));
-  const ext = /\.(json|md|markdown)$/i.exec(name)?.[0] ?? '';
+  // `.env` and `.env.local` are all extension: the copy goes at the end.
+  const ext = /^\.env/i.test(name) ? '' : KNOWN_EXTENSION.exec(name)?.[0] ?? '';
   const dot = name.length - ext.length;
   const stem = name.slice(0, dot);
   for (let n = 1; ; n += 1) {
-    const candidate = `${stem} copy${n === 1 ? '' : ` ${n}`}${ext}`;
+    const candidate = /^\.env/i.test(name)
+      ? `${name}.copy${n === 1 ? '' : n}`
+      : `${stem} copy${n === 1 ? '' : ` ${n}`}${ext}`;
     if (!lower.has(candidate.toLowerCase())) return candidate;
   }
 }
 
-/** `name` with a `.json` extension added when it has none. */
-export function withJsonExtension(name) {
-  return name.toLowerCase().endsWith('.json') ? name : `${name}.json`;
-}
-
-/** `name` with a `.md` extension added when it has no Markdown one. */
-export function withMarkdownExtension(name) {
-  return /\.(md|markdown)$/i.test(name) ? name : `${name}.md`;
-}
-
 /**
- * The name a renamed file ends up with: a JSON or Markdown extension typed by
- * the user is kept, otherwise the file keeps the extension it had.
+ * The name a renamed file ends up with: a known extension typed by the user is
+ * kept, otherwise the file keeps the extension it had.
  * @param {string} name typed name
  * @param {string} current the file's present name
  */
 export function withKeptExtension(name, current) {
-  if (/\.(json|md|markdown)$/i.test(name)) return name;
-  return /\.(md|markdown)$/i.test(current) ? withMarkdownExtension(name) : withJsonExtension(name);
+  if (KNOWN_EXTENSION.test(name) || kindFromName(name)) return name;
+  const extension = KNOWN_EXTENSION.exec(current)?.[0];
+  return extension ? name + extension.toLowerCase() : withKindExtension(name, kindFromName(current) ?? 'json');
 }
 
 /**
@@ -85,12 +85,12 @@ export function withKeptExtension(name, current) {
  *   back (a case-only change included)
  */
 export function nameProblem(name, taken, current) {
-  if (!name) return 'Enter a name.';
-  if (INVALID_NAME.test(name)) return 'A name cannot contain \\ / : * ? " < > |';
-  if (name === '.' || name === '..' || /[. ]$/.test(name)) return 'A name cannot end with a dot or a space.';
+  if (!name) return t('Enter a name.');
+  if (INVALID_NAME.test(name)) return t('A name cannot contain \\ / : * ? " < > |');
+  if (name === '.' || name === '..' || /[. ]$/.test(name)) return t('A name cannot end with a dot or a space.');
   const lower = name.toLowerCase();
   if (current !== undefined && lower === current.toLowerCase()) return null;
-  if (taken.some((n) => n.toLowerCase() === lower)) return `"${name}" already exists here.`;
+  if (taken.some((n) => n.toLowerCase() === lower)) return t('"{0}" already exists here.', name);
   return null;
 }
 
@@ -109,7 +109,7 @@ export function findDir(dir, path) {
 }
 
 /**
- * Every file (JSON or Markdown) under `dir`, at any depth.
+ * Every listed file under `dir`, at any depth.
  * @param {import('./sidebar.js').TreeDir} dir
  * @returns {string[]}
  */
@@ -118,8 +118,8 @@ export function filesUnder(dir) {
 }
 
 /**
- * The names already used in `dir` (its subfolders and JSON files). Files
- * that are not JSON are not in the tree; the disk still refuses those.
+ * The names already used in `dir` (its subfolders and listed files). Files
+ * the app does not open are not in the tree; the disk still refuses those.
  * @param {import('./sidebar.js').TreeDir} dir
  */
 export function namesIn(dir) {
@@ -127,14 +127,14 @@ export function namesIn(dir) {
 }
 
 const OP_WORDS = {
-  format: ['Format', 'formatted'],
-  minify: ['Minify', 'minified'],
-  sort: ['Sort keys in', 'sorted'],
+  format: [t('Format'), '{0} formatted'],
+  minify: [t('Minify'), '{0} minified'],
+  sort: ['Sort keys in', '{0} sorted'],
 };
 
 /** Title of the confirmation for a bulk operation. */
 export function bulkTitle(op, count, folder) {
-  return `${OP_WORDS[op][0]} ${count} JSON file${count === 1 ? '' : 's'} in ${folder}?`;
+  return t('{0} {1} JSON file{2} in {3}?', OP_WORDS[op][0], count, count === 1 ? '' : 's', folder);
 }
 
 /**
@@ -144,9 +144,9 @@ export function bulkTitle(op, count, folder) {
  * @param {number} skipped files left out because they have unsaved edits
  */
 export function bulkSummary(op, report, skipped = 0) {
-  const parts = [`${report.changed} ${OP_WORDS[op][1]}`];
-  if (report.unchanged) parts.push(`${report.unchanged} already done`);
-  if (report.failed.length) parts.push(`${report.failed.length} not valid JSON`);
-  if (skipped) parts.push(`${skipped} skipped (unsaved edits)`);
+  const parts = [t(OP_WORDS[op][1], report.changed)];
+  if (report.unchanged) parts.push(t('{0} already done', report.unchanged));
+  if (report.failed.length) parts.push(t('{0} not valid JSON', report.failed.length));
+  if (skipped) parts.push(t('{0} skipped (unsaved edits)', skipped));
   return parts.join(', ');
 }

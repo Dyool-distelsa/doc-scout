@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import {
   INITIAL_TABS,
   newTabId,
@@ -12,8 +13,10 @@ import {
   markSaved,
   cycle,
   reorderTab,
+  findTabByPath,
+  isWithin,
 } from './tabs.js';
-import { guessKind, kindForPath } from './docKind.js';
+import { guessKind, kindFromName } from './docKind.js';
 
 /** Quiet time after the last keystroke before an Untitled draft is written. */
 export const DRAFT_DELAY_MS = 500;
@@ -59,6 +62,8 @@ export function createDocuments({
   /** Document states of the tabs that are not shown. */
   const stashed = new Map();
   const pendingDrafts = new Set();
+  /** Drafts whose last write failed: their text is only in the editor. */
+  const failedDrafts = new Set();
   let draftTimer = null;
   let draftErrorShown = false;
   /** Tab shown in the compare editor (Diff mode), or null. */
@@ -72,6 +77,13 @@ export function createDocuments({
     if (id === state.activeId) return editor.getContent();
     if (id === compareId) return compareEditor.getContent();
     return stashed.get(id)?.doc.toString() ?? '';
+  }
+
+  /** Characters in a tab, without building its text. */
+  function lengthOf(id) {
+    if (id === state.activeId) return editor.getState().doc.length;
+    if (id === compareId) return compareEditor.getState().doc.length;
+    return stashed.get(id)?.doc.length ?? 0;
   }
 
   /**
@@ -97,9 +109,9 @@ export function createDocuments({
   function show(id) {
     const previous = state.activeId;
     const tab = findTab(state, id);
-    if (previous !== id && tab?.path) {
-      state = updateTab(state, id, { kind: kindForPath(tab.path) });
-    }
+    if (!tab) return;
+    const named = kindFromName(tab.path);
+    if (previous !== id && named) state = updateTab(state, id, { kind: named });
     if (id === compareId && previous !== null) {
       // The compared tab becomes the active one: the two panes swap.
       const shown = editor.getState();
@@ -167,6 +179,7 @@ export function createDocuments({
 
   function forgetDraft(id) {
     pendingDrafts.delete(id);
+    failedDrafts.delete(id);
     drafts.remove(id).catch(() => {});
   }
 
@@ -192,11 +205,15 @@ export function createDocuments({
         try {
           if (text === '') await drafts.remove(id);
           else await drafts.save(id, text);
+          failedDrafts.delete(id);
           draftErrorShown = false;
         } catch (err) {
+          // Tried again with the next edit, and when the app closes.
+          pendingDrafts.add(id);
+          failedDrafts.add(id);
           if (!draftErrorShown) {
             draftErrorShown = true;
-            onError?.(`Could not keep a recoverable copy of ${tab.title}: ${err}`);
+            onError?.(t('Could not keep a recoverable copy of {0}: {1}', tab.title, err));
           }
         }
       })
@@ -244,9 +261,9 @@ export function createDocuments({
    */
   function openFile(path, contents, { fromVault = false, vaultName, replace = false, compare = false, disk } = {}) {
     const before = activeTab(state);
-    const opened = openFileTab(state, newId(), path, { fromVault, vaultName, disk });
-    const kind = opened.existed ? opened.tab.kind : kindForPath(path);
+    const opened = openFileTab(state, newId(), path, { fromVault, vaultName, disk, contents });
     const { tab, existed } = opened;
+    const { kind } = tab;
     if (compare) {
       if (tab.id === state.activeId) return false;
       if (!existed) {
@@ -323,6 +340,7 @@ export function createDocuments({
     const loses = tab.dirty && (tab.path !== null || textOf(id) !== '');
     if (loses) {
       const choice = await askSave(tab);
+      if (!findTab(state, id)) return false;
       if (choice === 'cancel') return false;
       if (choice === 'save') {
         show(id);
@@ -357,7 +375,7 @@ export function createDocuments({
     try {
       saved = await drafts.list();
     } catch (err) {
-      onError?.(`Could not restore unsaved documents: ${err}`);
+      onError?.(t('Could not restore unsaved documents: {0}', err));
       return;
     }
     const usable = saved.filter((d) => typeof d?.id === 'string' && typeof d.contents === 'string');
@@ -375,7 +393,7 @@ export function createDocuments({
       state = closeTab(state, placeholder.id);
       stashed.delete(placeholder.id);
       // Re-number from 1 now that the placeholder is gone.
-      const restored = state.tabs.map((t, i) => ({ ...t, title: `Untitled ${i + 1}` }));
+      const restored = state.tabs.map((tab, i) => ({ ...tab, title: t('Untitled {0}', i + 1) }));
       state = { tabs: restored, activeId: null };
       show(restored[0].id);
       return;
@@ -416,6 +434,7 @@ export function createDocuments({
       const documentState = id === state.activeId ? editor.getState()
         : id === compareId ? compareEditor.getState() : stashed.get(id);
       pendingDrafts.delete(id);
+      failedDrafts.delete(id);
       drop(id, { forget: false });
       return { tab, documentState };
     },
@@ -429,6 +448,7 @@ export function createDocuments({
       if (tab.path === null && tab.dirty) scheduleDraft(tab.id);
     },
     markEdited,
+    lengthOf,
     requestClose,
     closeMany,
     restore,
@@ -466,36 +486,42 @@ export function createDocuments({
      * inside it) follow it to `to`.
      */
     retarget(from, to) {
-      const moved = (path) => path === from || path?.startsWith(`${from}\\`) || path?.startsWith(`${from}/`);
+      const moved = (path) => path !== null && isWithin(path, from);
       if (!state.tabs.some((t) => moved(t.path))) return;
       for (const tab of state.tabs.filter((t) => moved(t.path))) {
         const path = to + tab.path.slice(from.length);
-        state = updateTab(state, tab.id, { path, title: baseName(path), kind: kindForPath(path) });
+        state = updateTab(state, tab.id, { path, title: baseName(path),
+          kind: kindFromName(path) ?? tab.kind });
       }
       render();
       onActiveChange(activeTab(state));
     },
     /** `path` changed on disk: a clean tab of it shows `contents`, without being activated. */
     reloadClean(path, contents, disk) {
-      const tab = state.tabs.find((t) => t.path === path);
+      const tab = findTabByPath(state, path);
       if (tab && !tab.dirty) reload(tab.id, contents, disk);
     },
     /**
-     * Show the active document as another kind (JSON or Markdown). Its text,
-     * undo history and selection stay as they are.
+     * Show the active document as another kind. Its text,
+     * undo history and selection stay as they are. With `compare`, the
+     * compared document instead.
      * @param {import('./docKind.js').DocKind} kind
      */
-    setActiveKind(kind) {
-      const tab = activeTab(state);
+    setActiveKind(kind, { compare = false } = {}) {
+      const tab = compare ? findTab(state, compareId) : activeTab(state);
       if (!tab || tab.kind === kind) return;
       state = updateTab(state, tab.id, { kind });
-      editor.setKind(kind);
+      (compare ? compareEditor : editor).setKind(kind);
       render();
-      onActiveChange(activeTab(state));
+      if (compare) onCompareChange(findTab(state, compareId));
+      else onActiveChange(activeTab(state));
     },
     active: () => activeTab(state),
     tabs: () => state.tabs,
-    /** Files (not Untitled drafts, which are kept) whose edits would be lost. */
-    unsavedFiles: () => state.tabs.filter((t) => t.path !== null && t.dirty).map((t) => t.path),
+    /** Documents whose edits would be lost: files, and drafts that could not be kept. */
+    unsavedFiles: () =>
+      state.tabs
+        .filter((t) => (t.path === null ? failedDrafts.has(t.id) : t.dirty))
+        .map((t) => t.path ?? t.title),
   };
 }

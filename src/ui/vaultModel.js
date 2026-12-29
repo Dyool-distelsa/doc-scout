@@ -3,13 +3,15 @@
  * everything here is deterministic and unit tested (see vaultModel.test.js).
  */
 
+import { t, translateBackend } from '../i18n.js';
+
 /** How many recently used vault names the panel remembers. */
 export const MAX_RECENT_VAULTS = 8;
 
 /** Same rule as the backend: alphanumeric first character, then up to 126 more of [A-Za-z0-9-]. */
 const VAULT_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,126}$/;
 
-const GENERIC_ERROR_MESSAGE = 'Vault request failed.';
+const GENERIC_ERROR_MESSAGE = t('Vault request failed.');
 
 // These sets mirror the serialized backend schema. Values outside them are
 // ignored rather than displayed, so an exception or CLI payload cannot become
@@ -39,26 +41,26 @@ const DIAGNOSTIC_REASONS = new Set([
 // Exact field names emitted by the backend's Azure response parser.
 const DIAGNOSTIC_FIELDS = new Set(['user.name', 'name_or_id', 'name', 'value', 'id']);
 const OPERATION_LABELS = Object.freeze({
-  account_show: 'Account status',
-  secret_list: 'Secret list',
-  secret_get: 'Secret pull',
-  secret_set: 'Secret push',
-  login: 'Sign-in',
+  account_show: t('Account status'),
+  secret_list: t('Secret list'),
+  secret_get: t('Secret pull'),
+  secret_set: t('Secret push'),
+  login: t('Sign-in'),
 });
 const REASON_LABELS = Object.freeze({
-  not_signed_in: 'Not signed in',
-  forbidden: 'Access denied',
-  not_found: 'Not found',
-  az_missing: 'Azure CLI missing',
-  command_failed: 'Azure command failed',
-  timeout: 'Timed out',
-  io_failure: 'Local I/O failed',
-  invalid_utf8: 'Invalid UTF-8',
-  invalid_json: 'Invalid JSON',
-  invalid_shape: 'Unexpected response shape',
-  missing_field: 'Required response field missing',
-  invalid_version: 'Invalid version',
-  invalid_name: 'Invalid name',
+  not_signed_in: t('Not signed in'),
+  forbidden: t('Access denied'),
+  not_found: t('Not found'),
+  az_missing: t('Azure CLI missing'),
+  command_failed: t('Azure command failed'),
+  timeout: t('Timed out'),
+  io_failure: t('Local I/O failed'),
+  invalid_utf8: t('Invalid UTF-8'),
+  invalid_json: t('Invalid JSON'),
+  invalid_shape: t('Unexpected response shape'),
+  missing_field: t('Required response field missing'),
+  invalid_version: t('Invalid version'),
+  invalid_name: t('Invalid name'),
 });
 const METADATA_KEYS = ['exit_status', 'timed_out', 'line', 'column', 'field'];
 const hasOwn = (value, key) =>
@@ -117,7 +119,7 @@ function normalizedDiagnostic(value) {
 }
 
 function diagnosticLabel(diagnostic) {
-  return `${OPERATION_LABELS[diagnostic.operation]} failed: ${REASON_LABELS[diagnostic.reason]}.`;
+  return t('{0} failed: {1}.', OPERATION_LABELS[diagnostic.operation], REASON_LABELS[diagnostic.reason]);
 }
 
 /** @param {unknown} error @returns {string|null} */
@@ -147,7 +149,7 @@ function safeReportVersion(version) {
 export function diagnosticReport(diagnostic, appVersion) {
   const safe = normalizedDiagnostic(diagnostic);
   if (!safe) return '';
-  const lines = ['JSON Scout vault diagnostic'];
+  const lines = ['Doc Scout vault diagnostic'];
   const version = safeReportVersion(appVersion);
   if (version) lines.push(`App version: ${version}`);
   lines.push(`Operation: ${safe.operation}`, `Reason: ${safe.reason}`);
@@ -234,7 +236,7 @@ export function parseRecentVaults(raw, max = MAX_RECENT_VAULTS) {
 
 function backendText(err) {
   const message = err?.message;
-  return typeof message === 'string' && message !== '' ? message : null;
+  return typeof message === 'string' && message !== '' ? translateBackend(message) : null;
 }
 
 /**
@@ -247,47 +249,46 @@ export function errorMessage(err) {
   const diagnostic = diagnosticMessage(err);
   if (diagnostic) return diagnostic;
   const hasMalformedDiagnostic = hasDiagnosticPayload(err);
-  if (typeof err === 'string') return err !== '' ? err : GENERIC_ERROR_MESSAGE;
+  if (typeof err === 'string') return err !== '' ? translateBackend(err) : GENERIC_ERROR_MESSAGE;
   if (err instanceof Error) {
     return hasMalformedDiagnostic
       ? GENERIC_ERROR_MESSAGE
       : err.message !== ''
-        ? err.message
+        ? translateBackend(err.message)
         : GENERIC_ERROR_MESSAGE;
   }
   const kind = err?.kind;
   switch (kind) {
     case 'not_signed_in':
-      return 'Not signed in to Azure. Run `az login` and retry.';
+      return t('Not signed in to Azure. Run `az login` and retry.');
     case 'az_missing':
-      return 'Azure CLI (az) not found. Install it, make sure it is on your PATH, then retry.';
+      return t('Azure CLI (az) not found. Install it, make sure it is on your PATH, then retry.');
     case 'forbidden':
-      return 'You do not have access to read or write this vault or secret.';
+      return t('You do not have access to read or write this vault or secret.');
     case 'timeout':
-      return 'The Azure CLI took too long to respond. Retry in a moment.';
+      return t('The Azure CLI took too long to respond. Retry in a moment.');
     case 'not_pulled':
-      return 'This secret has no local working copy. Pull it before pushing.';
+      return t('This secret has no local working copy. Pull it before pushing.');
     case 'no_changes':
-      return 'There are no changes to push.';
+      return t('There are no changes to push.');
     case 'preview_required':
-      return 'The preview is out of date. Review the changes again before pushing.';
+      return t('The preview is out of date. Review the changes again before pushing.');
     case 'conflict':
-      return "The secret changed in Azure after you pulled it. Re-pull it, or overwrite the vault's version.";
+      return t("The secret changed in Azure after you pulled it. Re-pull it, or overwrite the vault's version.");
     // These two carry the line and column in the backend text, never the value.
     case 'invalid_json':
       return (
         (hasMalformedDiagnostic ? null : backendText(err)) ??
-        'The working copy is not valid JSON. Fix it and try again.'
+        t('The working copy is not valid JSON. Fix it and try again.')
       );
     case 'duplicate_keys':
       return (
         (hasMalformedDiagnostic ? null : backendText(err)) ??
-        'The JSON repeats a key in the same object. Remove the duplicate and try again.'
+        t('The JSON repeats a key in the same object. Remove the duplicate and try again.')
       );
     default: {
       if (hasMalformedDiagnostic) return GENERIC_ERROR_MESSAGE;
-      const message = err?.message;
-      return typeof message === 'string' && message !== '' ? message : GENERIC_ERROR_MESSAGE;
+      return backendText(err) ?? GENERIC_ERROR_MESSAGE;
     }
   }
 }
@@ -384,13 +385,13 @@ export function panelStage(session) {
  */
 export function unavailableMessage(err) {
   if (err?.kind === 'az_missing') {
-    return 'The Azure CLI (az) is required for Azure Key Vault. Install it, make sure it is on your PATH, then check again.';
+    return t('The Azure CLI (az) is required for Azure Key Vault. Install it, make sure it is on your PATH, then check again.');
   }
   return errorMessage(err);
 }
 
 /** Shown when a call fails because the Azure session ended while the panel was open. */
-export const SESSION_EXPIRED_MESSAGE = 'Your Azure session has ended. Sign in again to continue.';
+export const SESSION_EXPIRED_MESSAGE = t('Your Azure session has ended. Sign in again to continue.');
 
 /**
  * Text for a failed sign-in. The generic "run az login" advice would be
@@ -401,9 +402,9 @@ export const SESSION_EXPIRED_MESSAGE = 'Your Azure session has ended. Sign in ag
 export function loginErrorMessage(err) {
   switch (err?.kind) {
     case 'timeout':
-      return 'Sign-in did not finish in time. Try again.';
+      return t('Sign-in did not finish in time. Try again.');
     case 'not_signed_in':
-      return 'Sign-in was not completed. Try again.';
+      return t('Sign-in was not completed. Try again.');
     default:
       return errorMessage(err);
   }
@@ -419,24 +420,24 @@ export function loginErrorMessage(err) {
 export function stageContent(stage, error) {
   switch (stage) {
     case 'checking':
-      return { title: 'Checking your Azure session…', hint: '', action: null };
+      return { title: t('Checking your Azure session…'), hint: '', action: null };
     case 'signed-out':
       return {
-        title: 'Sign in to Azure to browse Key Vault secrets.',
-        hint: 'A browser window will open so you can finish signing in.',
-        action: { kind: 'sign-in', label: 'Sign in to Azure', disabled: false },
+        title: t('Sign in to Azure to browse Key Vault secrets.'),
+        hint: t('A browser window will open so you can finish signing in.'),
+        action: { kind: 'sign-in', label: t('Sign in to Azure'), disabled: false },
       };
     case 'signing-in':
       return {
-        title: 'Waiting for sign-in in your browser…',
-        hint: 'Finish signing in in the window that opened. This can take a few minutes.',
-        action: { kind: 'sign-in', label: 'Signing in…', disabled: true },
+        title: t('Waiting for sign-in in your browser…'),
+        hint: t('Finish signing in in the window that opened. This can take a few minutes.'),
+        action: { kind: 'sign-in', label: t('Signing in…'), disabled: true },
       };
     case 'unavailable':
       return {
         title: unavailableMessage(error),
         hint: '',
-        action: { kind: 'retry', label: 'Check again', disabled: false },
+        action: { kind: 'retry', label: t('Check again'), disabled: false },
       };
     default:
       return null;

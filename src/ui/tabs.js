@@ -1,4 +1,5 @@
-import { isSupportedPath, kindForPath } from './docKind.js';
+import { t } from '../i18n.js';
+import { kindForFile, kindFromName } from './docKind.js';
 
 /**
  * Open documents (editor tabs). Pure: every function returns a new state and
@@ -22,7 +23,7 @@ import { isSupportedPath, kindForPath } from './docKind.js';
 /** @type {TabsState} */
 export const INITIAL_TABS = { tabs: [], activeId: null };
 
-const UNTITLED = /^Untitled (\d+)$/;
+const UNTITLED = /^(?:Untitled|Sin título) (\d+)$/;
 
 /**
  * A draft-safe id (`[a-z0-9-]`) that sorts by creation time, so restored
@@ -46,8 +47,14 @@ export function baseName(path) {
 
 /** Paths compare without regard to separator style or (Windows) case. */
 export function samePath(a, b) {
-  const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
-  return norm(a) === norm(b);
+  return comparable(a) === comparable(b);
+}
+
+const comparable = (path) => String(path).replace(/\\/g, '/').toLowerCase();
+
+/** Whether `path` is `parent` or something inside that folder. */
+export function isWithin(path, parent) {
+  return samePath(path, parent) || comparable(path).startsWith(`${comparable(parent)}/`);
 }
 
 /** Lowest "Untitled N" not already taken. */
@@ -57,7 +64,7 @@ export function nextUntitledTitle(tabs) {
   );
   let n = 1;
   while (used.has(n)) n += 1;
-  return `Untitled ${n}`;
+  return t('Untitled {0}', n);
 }
 
 /** @returns {Tab|null} */
@@ -93,15 +100,16 @@ export function addUntitled(state, id, { dirty = false, activate = true, atEnd =
  * @param {TabsState} state
  * @param {string} id used only when a new tab is needed
  * @param {string} path
- * @param {{ fromVault?: boolean, vaultName?: string }} [options]
+ * @param {{ fromVault?: boolean, vaultName?: string, contents?: string }} [options]
+ *   `contents` tells the kind of a file whose extension does not
  * @returns {{ state: TabsState, tab: Tab, existed: boolean }}
  */
-export function openFileTab(state, id, path, { fromVault = false, vaultName, disk } = {}) {
+export function openFileTab(state, id, path, { fromVault = false, vaultName, disk, contents = '' } = {}) {
   const existing = findTabByPath(state, path);
   if (existing) {
     return { state: { ...state, activeId: existing.id }, tab: existing, existed: true };
   }
-  const tab = { id, path, title: baseName(path), dirty: false, fromVault, kind: kindForPath(path),
+  const tab = { id, path, title: baseName(path), dirty: false, fromVault, kind: kindForFile(path, contents),
     ...(disk ? { disk } : {}),
     ...(fromVault && vaultName ? { vaultName } : {}),
   };
@@ -168,13 +176,18 @@ export function updateTab(state, id, patch) {
 }
 
 /**
- * The tab now lives at `path`: it is a clean file tab from here on. A JSON or
- * Markdown extension decides its kind; any other keeps the one it had.
+ * The tab now lives at `path`: it is a clean file tab from here on. Its
+ * name decides its kind when it can; otherwise it keeps the one it had. A
+ * pulled secret saved elsewhere is an ordinary file, not part of the vault.
  */
 export function markSaved(state, id, path) {
   const tab = findTab(state, id);
-  const kind = isSupportedPath(path) ? kindForPath(path) : tab?.kind ?? 'json';
-  return updateTab(state, id, { path, title: baseName(path), dirty: false, kind });
+  const kind = kindFromName(path) ?? tab?.kind ?? 'json';
+  const moved = tab?.fromVault && !samePath(tab.path, path);
+  return updateTab(state, id, {
+    path, title: baseName(path), dirty: false, kind,
+    ...(moved ? { fromVault: false, vaultName: undefined } : {}),
+  });
 }
 
 /** Tab after (`step` 1) or before (`step` -1) the active one, wrapping. */

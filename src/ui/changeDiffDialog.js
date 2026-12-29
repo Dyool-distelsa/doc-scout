@@ -1,14 +1,16 @@
+import { t } from '../i18n.js';
+import { formatJson } from '../tools/format.js';
 import { el, button } from './dom.js';
 import { openModal } from './modal.js';
 import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
 
 const KIND_TEXT = {
-  modified: 'Modified',
-  added: 'Added (not in the last commit)',
-  deleted: 'Deleted',
-  renamed: 'Renamed',
-  untracked: 'New file, not tracked by git',
-  conflict: 'Merge conflict',
+  modified: t('Modified'),
+  added: t('Added (not in the last commit)'),
+  deleted: t('Deleted'),
+  renamed: t('Renamed'),
+  untracked: t('New file, not tracked by git'),
+  conflict: t('Merge conflict'),
 };
 
 const SIGN_CLASS = { '+': 'add', '-': 'del', ' ': 'ctx' };
@@ -22,7 +24,7 @@ function comparableTexts(baseText, workingText) {
   const oneLine = (text) => text.trim() !== '' && !text.trim().includes('\n');
   if (!oneLine(baseText) && !oneLine(workingText)) return { base: baseText, working: workingText, formatted: false };
   try {
-    const pretty = (text) => (text.trim() === '' ? '' : JSON.stringify(JSON.parse(text), null, 2));
+    const pretty = (text) => (text.trim() === '' ? '' : formatJson(text));
     return { base: pretty(baseText), working: pretty(workingText), formatted: true };
   } catch {
     return { base: baseText, working: workingText, formatted: false };
@@ -75,15 +77,15 @@ export function openChangeDiffDialog({ change, baseText, workingText, onOpen }) 
     ' ',
     el('span', 'change-diff__stat change-diff__stat--del', `−${removed}`)
   );
-  if (formatted) meta.append(' · formatted to compare');
+  if (formatted) meta.append(t(' · formatted to compare'));
   modal.body.appendChild(meta);
   modal.body.appendChild(
-    hunks.length > 0 ? diffTable(hunks) : el('p', 'change-diff__empty', 'No line changes.')
+    hunks.length > 0 ? diffTable(hunks) : el('p', 'change-diff__empty', t('No line changes.'))
   );
 
-  const close = button('Close', onOpen && change.kind !== 'deleted' ? '' : 'primary', () => modal.close());
+  const close = button(t('Close'), onOpen && change.kind !== 'deleted' ? '' : 'primary', () => modal.close());
   if (onOpen && change.kind !== 'deleted') {
-    const open = button('Open file', 'primary', () => {
+    const open = button(t('Open file'), 'primary', () => {
       modal.close();
       onOpen();
     });

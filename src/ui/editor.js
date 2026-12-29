@@ -7,9 +7,13 @@ import {
   highlightActiveLineGutter,
   highlightSpecialChars,
   drawSelection,
+  Decoration,
+  ViewPlugin,
+  placeholder,
 } from '@codemirror/view';
 import { json } from '@codemirror/lang-json';
 import { markdown } from '@codemirror/lang-markdown';
+import { yaml } from '@codemirror/lang-yaml';
 import {
   foldGutter,
   foldKeymap,
@@ -17,28 +21,78 @@ import {
   syntaxHighlighting,
   HighlightStyle,
   bracketMatching,
+  StreamLanguage,
+  syntaxTree,
 } from '@codemirror/language';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
 import { linter, lintGutter } from '@codemirror/lint';
 import { validateJson } from '../tools/validate.js';
+import { parseEnv } from '../tools/env.js';
+import { linkFromPaste, tableFromCells } from '../tools/markdownEdit.js';
+import { inspectYaml } from '../tools/yamlDocument.js';
 import { resolveLineColumnOffset } from './editorPosition.js';
 import { shouldProcessPaste } from './pasteRules.js';
 
 const themeCompartment = new Compartment();
 const readOnlyCompartment = new Compartment();
-/** Per-document language: JSON (with its linter) or Markdown. */
+/** Per-document language, with its linter when it has one. */
 const languageCompartment = new Compartment();
+
+/** Covers `.env` values when on (see `setSecretsHidden`). */
+const secretsCompartment = new Compartment();
 
 /** The kind of the document a state holds (see ui/docKind.js). */
 const docKind = Facet.define({ combine: (values) => values[0] ?? 'json' });
 
 /** @param {import('./docKind.js').DocKind} kind */
 function languageFor(kind) {
-  if (kind === 'markdown') return [docKind.of('markdown'), markdown()];
+  if (kind === 'markdown') return [docKind.of(kind), markdown()];
+  if (kind === 'yaml') return [docKind.of(kind), lintGutter(), linter(yamlLintSource), yaml()];
+  if (kind === 'env') return [docKind.of(kind), lintGutter(), linter(envLintSource), envLanguage];
+  if (kind === 'text') return docKind.of(kind);
   return [docKind.of('json'), lintGutter(), linter(jsonLintSource), json()];
 }
+
+/** `.env` highlighting: comments, names, `=` and values with their `${...}`. */
+const envLanguage = StreamLanguage.define({
+  name: 'env',
+  startState: () => ({ inValue: false, quote: null }),
+  token(stream, state) {
+    if (stream.sol() && !state.quote) state.inValue = false;
+    if (!state.inValue) {
+      if (stream.eatSpace()) return null;
+      if (stream.peek() === '#') {
+        stream.skipToEnd();
+        return 'comment';
+      }
+      if (stream.match(/^export(?=\s)/)) return 'keyword';
+      if (stream.match(/^[A-Za-z_][\w.-]*(?=\s*=)/)) return 'propertyName';
+      if (stream.match(/^=\s*/)) {
+        state.inValue = true;
+        const quote = stream.peek();
+        if (quote && '"\'`'.includes(quote)) {
+          stream.next();
+          state.quote = quote;
+        }
+        return 'punctuation';
+      }
+      stream.skipToEnd();
+      return null;
+    }
+    if (stream.match(/^\$\{[^}]*\}/)) return 'number';
+    if (!state.quote && stream.match(/^\s+#.*/)) return 'comment';
+    const ch = stream.next();
+    if (ch === '\\' && state.quote === '"') stream.next();
+    else if (ch === state.quote) {
+      state.quote = null;
+      return 'punctuation';
+    }
+    return 'string';
+  },
+  languageData: { commentTokens: { line: '#' } },
+});
 
 /**
  * Editor palette. The base values (bg, bgAlt, text, dim, accent) MUST stay in
@@ -119,7 +173,8 @@ function buildHighlight(p) {
     { tag: t.propertyName, color: p.key },
     { tag: t.string, color: p.string },
     { tag: t.number, color: p.number },
-    { tag: [t.bool, t.null], color: p.keyword },
+    { tag: [t.bool, t.null, t.keyword], color: p.keyword },
+    { tag: t.comment, color: p.dim, fontStyle: 'italic' },
     { tag: [t.punctuation, t.separator, t.brace, t.squareBracket], color: p.punctuation },
     // Markdown
     { tag: t.heading, color: p.key, fontWeight: '600' },
@@ -146,21 +201,59 @@ function jsonLintSource(view) {
   const result = validateJson(text);
   if (result.valid) return [];
 
-  const { line, column, message } = result.error;
-  const doc = view.state.doc;
+  return [diagnosticAt(view.state.doc, result.error)];
+}
+
+/** Lint source for YAML: its first syntax error. */
+function yamlLintSource(view) {
+  const { error } = inspectYaml(view.state.doc.toString());
+  return error ? [diagnosticAt(view.state.doc, error)] : [];
+}
+
+/** Lint source for `.env`: whole lines, as its problems have no column. */
+function envLintSource(view) {
+  const { doc } = view.state;
+  return parseEnv(doc.toString()).problems.map(({ line, severity, message }) => {
+    const { from, to } = doc.line(Math.min(line, doc.lines));
+    return { from, to, severity, message };
+  });
+}
+
+const secretMark = Decoration.mark({ class: 'cm-secret' });
+
+/** Marks every `.env` value; the stylesheet draws them as dots, so they can still be edited. */
+const secretsPlugin = ViewPlugin.fromClass(
+  class {
+    constructor(view) {
+      this.decorations = this.mark(view.state);
+    }
+    update(update) {
+      if (update.docChanged || update.startState.facet(docKind) !== update.state.facet(docKind)) {
+        this.decorations = this.mark(update.state);
+      }
+    }
+    mark(state) {
+      if (state.facet(docKind) !== 'env') return Decoration.none;
+      const ranges = [];
+      for (const { line, endLine, column } of parseEnv(state.doc.toString()).entries) {
+        const from = state.doc.line(line).from + column;
+        const to = state.doc.line(endLine).to;
+        if (from < to) ranges.push(secretMark.range(from, to));
+      }
+      return Decoration.set(ranges);
+    }
+  },
+  { decorations: (plugin) => plugin.decorations }
+);
+
+/** One character of error at a 1-based line and column. */
+function diagnosticAt(doc, { line, column, message }) {
   const clampedLine = Math.min(Math.max(line, 1), doc.lines);
   const lineInfo = doc.line(clampedLine);
   const from = Math.min(lineInfo.from + Math.max(column - 1, 0), lineInfo.to);
   const to = Math.min(from + 1, lineInfo.to);
 
-  return [
-    {
-      from,
-      to: from === to ? from : to,
-      severity: 'error',
-      message,
-    },
-  ];
+  return { from, to, severity: 'error', message };
 }
 
 /**
@@ -185,10 +278,26 @@ const updateListener = EditorView.updateListener.of((update) => {
   }
 });
 
+/** Markdown: an address pasted over text links it, spreadsheet cells become a table. */
+function pasteMarkdown(event, view) {
+  const { ranges, main } = view.state.selection;
+  if (ranges.length !== 1) return false;
+  for (let node = syntaxTree(view.state).resolveInner(main.from, -1); node; node = node.parent) {
+    if (/Code/.test(node.name)) return false;
+  }
+  const pasted = event.clipboardData?.getData('text/plain') ?? '';
+  const insert = linkFromPaste(view.state.sliceDoc(main.from, main.to), pasted) ?? tableFromCells(pasted);
+  if (insert === null) return false;
+  event.preventDefault();
+  view.dispatch({ ...view.state.replaceSelection(insert), scrollIntoView: true, userEvent: 'input.paste' });
+  return true;
+}
+
 const pasteHandler = EditorView.domEventHandlers({
   paste(event, view) {
+    if (!view.state.readOnly && view.state.facet(docKind) === 'markdown') return pasteMarkdown(event, view);
     const onPaste = viewCallbacks.get(view)?.onPaste;
-    // The paste pipeline repairs and formats JSON: Markdown pastes as typed.
+    // The paste pipeline repairs and formats JSON: any other kind pastes as typed.
     if (typeof onPaste !== 'function' || view.state.readOnly || view.state.facet(docKind) !== 'json') {
       return false;
     }
@@ -213,19 +322,22 @@ const pasteHandler = EditorView.domEventHandlers({
 });
 
 /**
- * Create a CodeMirror 6 editor for JSON or Markdown documents.
+ * Create a CodeMirror 6 editor for the document kinds of docKind.js.
  * @param {HTMLElement} parent
- * @param {{ doc?: string, theme?: 'dark'|'light', readOnly?: boolean, onChange?: () => void,
+ * @param {{ doc?: string, emptyHint?: string, theme?: 'dark'|'light', readOnly?: boolean, onChange?: () => void,
  *   onPaste?: (text: string) => string | null }} [options]
+ *   `emptyHint` shows while the document is empty.
  *   `onPaste` is offered pasted plain text only when the paste would replace
  *   the whole document; return replacement text to use it instead of the raw
  *   paste, or null to let the default paste happen.
  */
 export function createEditor(parent, options = {}) {
-  const { doc = '', theme = 'dark', readOnly = false, onChange, onPaste } = options;
+  const { doc = '', emptyHint = '', theme = 'dark', readOnly = false, onChange, onPaste } = options;
 
   let currentTheme = theme;
   let currentReadOnly = readOnly;
+  let secretsHidden = false;
+  const secrets = () => (secretsHidden ? secretsPlugin : []);
   const buildState = (text, kind = 'json') => EditorState.create({
     doc: text,
     extensions: [
@@ -243,9 +355,13 @@ export function createEditor(parent, options = {}) {
       keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, ...searchKeymap, indentWithTab]),
       themeCompartment.of(currentTheme === 'light' ? lightPalette : darkPalette),
       readOnlyCompartment.of(EditorState.readOnly.of(currentReadOnly)),
+      secretsCompartment.of(secrets()),
       updateListener,
       pasteHandler,
+      emptyHint ? placeholder(emptyHint) : [],
       EditorView.lineWrapping,
+      // Faults inside the editor's own plugins reach the error log this way.
+      EditorView.exceptionSink.of((err) => window.reportError?.(err)),
     ],
   });
 
@@ -291,6 +407,7 @@ export function createEditor(parent, options = {}) {
         effects: [
           themeCompartment.reconfigure(currentTheme === 'light' ? lightPalette : darkPalette),
           readOnlyCompartment.reconfigure(EditorState.readOnly.of(currentReadOnly)),
+          secretsCompartment.reconfigure(secrets()),
         ],
       });
     },
@@ -303,6 +420,27 @@ export function createEditor(parent, options = {}) {
     setReadOnly: (value) => {
       currentReadOnly = value;
       view.dispatch({ effects: readOnlyCompartment.reconfigure(EditorState.readOnly.of(value)) });
+    },
+    /** Cover or show the values of `.env` documents, this one and the next ones. */
+    setSecretsHidden: (hidden) => {
+      secretsHidden = hidden;
+      view.dispatch({ effects: secretsCompartment.reconfigure(secrets()) });
+    },
+    /**
+     * Rewrite the lines the selection touches, or the whole document when
+     * nothing is selected.
+     * @param {(text: string) => string} change
+     */
+    changeLines: (change) => {
+      const { doc, selection } = view.state;
+      const { from, to, empty } = selection.main;
+      const start = empty ? 0 : doc.lineAt(from).from;
+      const end = empty ? doc.length : doc.lineAt(to).to;
+      const insert = change(doc.sliceString(start, end));
+      view.dispatch({
+        changes: { from: start, to: end, insert },
+        selection: empty ? undefined : { anchor: start, head: start + insert.length },
+      });
     },
     getCursorPosition: () => {
       const pos = view.state.selection.main.head;

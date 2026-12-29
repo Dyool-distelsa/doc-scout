@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { samePath } from './tabs.js';
 
 /**
@@ -34,7 +35,7 @@ export function createSaver({ docs, invoke, askPath, askConflict, notify, onSave
   const isOpen = (id) => docs.tabs().some((t) => t.id === id);
 
   function refuseLossy(tab) {
-    notify(`${tab.title} is not UTF-8 text, so saving over it would damage it. Use Save As to write a UTF-8 copy.`, 'error');
+    notify(t('{0} is not UTF-8 text, so saving over it would damage it. Use Save As to write a UTF-8 copy.', tab.title), 'error');
     return false;
   }
 
@@ -72,10 +73,10 @@ export function createSaver({ docs, invoke, askPath, askConflict, notify, onSave
         }
       }
     } catch (err) {
-      notify(`Save failed: ${err}`, 'error');
+      notify(t('Save failed: {0}', err), 'error');
       return false;
     }
-    notify('Saved.', 'success');
+    notify(t('Saved.'), 'success');
     onSaved();
     return true;
   }

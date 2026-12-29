@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 /**
  * Toggle metadata for a collapsible side panel.
  * @param {boolean} collapsed Whether the panel is currently collapsed.
@@ -6,7 +8,7 @@
  */
 export function collapseToggleState(collapsed, label) {
   return {
-    title: `${collapsed ? 'Expand' : 'Collapse'} ${label}`,
+    title: `${collapsed ? t('Expand') : t('Collapse')} ${label}`,
     ariaExpanded: collapsed ? 'false' : 'true',
   };
 }

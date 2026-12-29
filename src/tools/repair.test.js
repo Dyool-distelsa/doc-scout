@@ -81,3 +81,7 @@ describe('repairJson', () => {
     });
   });
 });
+
+it('leaves valid JSON as it is, whatever its strings start with', () => {
+  for (const text of ['{"k":"{a"}', '["[x"]', '{"url": "{base}/x"}', '[1.0]']) expect(repairJson(text)).toBe(text);
+});

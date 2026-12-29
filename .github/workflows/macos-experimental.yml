@@ -179,7 +179,7 @@ jobs:
             echo "::error::The built DMG is not a non-empty regular file."
             exit 1
           fi
-          asset_name="JSON-Scout-${RELEASE_TAG#macos-v}-${ASSET_SUFFIX}.dmg"
+          asset_name="Doc-Scout-${RELEASE_TAG#macos-v}-${ASSET_SUFFIX}.dmg"
           ditto "$source_dmg" "$asset_name"
           if [ -L "$asset_name" ] || [ ! -f "$asset_name" ] || [ ! -s "$asset_name" ]; then
             echo "::error::The packaged DMG is not a non-empty regular file."
@@ -236,8 +236,8 @@ jobs:
           fi
 
           for spec in \
-            "intel|JSON-Scout-${RELEASE_TAG#macos-v}-intel.dmg" \
-            "arm64|JSON-Scout-${RELEASE_TAG#macos-v}-arm64.dmg"; do
+            "intel|Doc-Scout-${RELEASE_TAG#macos-v}-intel.dmg" \
+            "arm64|Doc-Scout-${RELEASE_TAG#macos-v}-arm64.dmg"; do
             artifact_dir="downloaded/${spec%%|*}"
             expected_name="${spec#*|}"
             if [ -L "$artifact_dir" ] || [ ! -d "$artifact_dir" ]; then
@@ -344,7 +344,7 @@ jobs:
             payload="$(jq -n \
               --arg tag "$RELEASE_TAG" \
               --arg target "$normalized_commit" \
-              --arg name "JSON Scout $RELEASE_TAG (Experimental macOS)" \
+              --arg name "Doc Scout $RELEASE_TAG (Experimental macOS)" \
               --arg body "$release_body" \
               '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: true, prerelease: true, make_latest: "false"}')"
             created="$(printf '%s' "$payload" | gh api "repos/$GITHUB_REPOSITORY/releases" --method POST --header 'Content-Type: application/json' --input -)"
@@ -433,14 +433,14 @@ jobs:
               --input "$asset_path" >/dev/null
           }
 
-          upload_asset "downloaded/intel/JSON-Scout-${RELEASE_TAG#macos-v}-intel.dmg" "JSON-Scout-${RELEASE_TAG#macos-v}-intel.dmg"
-          upload_asset "downloaded/arm64/JSON-Scout-${RELEASE_TAG#macos-v}-arm64.dmg" "JSON-Scout-${RELEASE_TAG#macos-v}-arm64.dmg"
+          upload_asset "downloaded/intel/Doc-Scout-${RELEASE_TAG#macos-v}-intel.dmg" "Doc-Scout-${RELEASE_TAG#macos-v}-intel.dmg"
+          upload_asset "downloaded/arm64/Doc-Scout-${RELEASE_TAG#macos-v}-arm64.dmg" "Doc-Scout-${RELEASE_TAG#macos-v}-arm64.dmg"
 
           assert_release_and_tag
           assets="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" | jq -c '[.[][]]')"
           for expected_name in \
-            "JSON-Scout-${RELEASE_TAG#macos-v}-intel.dmg" \
-            "JSON-Scout-${RELEASE_TAG#macos-v}-arm64.dmg"; do
+            "Doc-Scout-${RELEASE_TAG#macos-v}-intel.dmg" \
+            "Doc-Scout-${RELEASE_TAG#macos-v}-arm64.dmg"; do
             name_count="$(jq --arg name "$expected_name" '[.[] | select(.name == $name)] | length' <<< "$assets")"
             if [ "$name_count" -ne 1 ]; then
               echo "::error::Guarded draft must contain exactly one asset named $expected_name (found $name_count)."

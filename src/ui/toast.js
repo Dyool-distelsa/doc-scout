@@ -1,3 +1,6 @@
+import { t, translateBackend } from '../i18n.js';
+import { motionReduced } from './motion.js';
+
 /**
  * Toast notification system.
  *
@@ -154,10 +157,6 @@ const TOAST_ICONS = {
  */
 export function mountToastContainer(containerEl, { queue = new ToastQueue() } = {}) {
   const nodesById = new Map();
-  const prefersReducedMotion =
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false;
 
   function addNode(toast) {
     const el = document.createElement('div');
@@ -177,7 +176,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'toast__close';
-    close.setAttribute('aria-label', 'Dismiss notification');
+    close.setAttribute('aria-label', t('Dismiss notification'));
     close.textContent = '✕';
     close.addEventListener('click', () => queue.dismiss(toast.id));
 
@@ -194,7 +193,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
     containerEl.appendChild(el);
     nodesById.set(toast.id, el);
 
-    if (prefersReducedMotion) {
+    if (motionReduced()) {
       el.classList.add('toast--visible');
       return;
     }
@@ -222,7 +221,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
     const el = nodesById.get(id);
     if (!el) return;
     nodesById.delete(id);
-    if (prefersReducedMotion) {
+    if (motionReduced()) {
       el.remove();
       return;
     }
@@ -267,7 +266,7 @@ export function mountToastContainer(containerEl, { queue = new ToastQueue() } = 
   render(queue.list());
 
   return {
-    showToast: (message, variant = 'info') => queue.add(message, variant),
+    showToast: (message, variant = 'info') => queue.add(translateBackend(message), variant),
     dismissToast: (id) => queue.dismiss(id),
     dismissToastsByVariant: (variant) => queue.dismissVariant(variant),
     dismissAllToasts: () => queue.dismissAll(),

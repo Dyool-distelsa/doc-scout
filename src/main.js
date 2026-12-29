@@ -1,6 +1,9 @@
+import { language, resolveLanguage, t, translate, translatePage } from './i18n.js';
 import { initTheme, toggleTheme } from './ui/theme.js';
+import { initMotion } from './ui/motion.js';
 import { createEditor } from './ui/editor.js';
 import { createToolbar } from './ui/toolbar.js';
+import { createToolStrip } from './ui/toolStrip.js';
 import { createStatusBar } from './ui/statusbar.js';
 import { createSidebar } from './ui/sidebar.js';
 import {
@@ -15,13 +18,15 @@ import {
   nameProblem,
   namesIn,
   parentDir,
-  withJsonExtension,
   withKeptExtension,
-  withMarkdownExtension,
 } from './ui/fileActions.js';
 import { promptName, confirmAction, askFileChanged } from './ui/fileDialogs.js';
 import { createSaver } from './ui/saveDocument.js';
+import { createBrandMark } from './ui/brandMark.js';
 import { createLoadingOverlay } from './ui/loadingOverlay.js';
+import { createBusyWork } from './ui/busyWork.js';
+import { createErrorLog, isUnexpected } from './ui/errorLog.js';
+import { readBuildInfo } from './ui/buildTag.js';
 import { createChangesPanel } from './ui/changesPanel.js';
 import { openChangeDiffDialog } from './ui/changeDiffDialog.js';
 import { initRightPanel } from './ui/rightPanel.js';
@@ -29,13 +34,14 @@ import { initDragAndDrop } from './ui/dragdrop.js';
 import { openSettingsDialog, openHelpDialog } from './ui/appDialogs.js';
 import { createVaultPanel } from './ui/vaultPanel.js';
 import { createEnvironmentIndicator } from './ui/environmentIndicator.js';
-import { installCloseGuard } from './ui/closeGuard.js';
+import { askBeforeLeaving, installCloseGuard } from './ui/closeGuard.js';
 import { createTabStrip, askSaveChanges } from './ui/tabStrip.js';
 import { createEditorGroups } from './ui/editorGroups.js';
 import { compareChoices, fileChoices, tabChoices, openComparePicker } from './ui/comparePicker.js';
 import { findTab, tabsToClose } from './ui/tabs.js';
 import { createTauriDraftStore, createLocalDraftStore } from './ui/drafts.js';
 import { collapseToggleState, shouldToggleOnHeaderClick } from './ui/collapsible.js';
+import { isModalOpen } from './ui/modal.js';
 import { matchShortcut, shouldFireShortcut } from './ui/shortcuts.js';
 import { flashEditor } from './ui/feedback.js';
 import {
@@ -56,6 +62,12 @@ import {
 
 import { formatJson } from './tools/format.js';
 import { minifyJson } from './tools/minify.js';
+import { parseEnv } from './tools/env.js';
+import { compareEnv, sortEnv } from './tools/envTools.js';
+import { parseJson } from './tools/exactJson.js';
+import { formatTables, headingAnchors, taskBoxes, updateContents } from './tools/markdownEdit.js';
+import { removeBlankLines, sortLines, trimLineEnds, uniqueLines } from './tools/textLines.js';
+import { formatYaml, inspectYaml, yamlValue } from './tools/yamlDocument.js';
 import { validateJson } from './tools/validate.js';
 import { parseDocument } from './tools/parseDocument.js';
 import { repairJson } from './tools/repair.js';
@@ -73,7 +85,11 @@ import {
   defaultFileName,
   dialogFilters,
   guessKind,
-  kindForPath,
+  ACCEPTED_FILES,
+  kindForFile,
+  kindFromName,
+  saveFilters,
+  withKindExtension,
   kindLabel,
   resolveMarkdownView,
 } from './ui/docKind.js';
@@ -90,8 +106,11 @@ function derivedRefreshDelay() {
 }
 
 initTheme();
+initMotion();
+translatePage();
 
 const MARKDOWN_VIEW_KEY = 'json-scout.markdownView';
+const HIDE_SECRETS_KEY = 'json-scout.hideSecrets';
 
 const state = {
   currentPath: null,
@@ -102,6 +121,8 @@ const state = {
   kind: 'json',
   /** How Markdown documents are shown: source, preview, or both. */
   markdownView: resolveMarkdownView(readSetting(MARKDOWN_VIEW_KEY)),
+  /** Whether the values of `.env` documents are covered. */
+  secretsHidden: readSetting(HIDE_SECRETS_KEY) === 'true',
 };
 
 function readSetting(key) {
@@ -128,7 +149,7 @@ const environmentIndicator = createEnvironmentIndicator(document.getElementById(
       const { getCurrentWindow } = await import('@tauri-apps/api/window');
       await getCurrentWindow().setTitle(title);
     },
-    onTitleError: () => toast.showToast('Could not update the window title. Check the vault indicator in the header.', 'error'),
+    onTitleError: () => toast.showToast(t('Could not update the window title. Check the vault indicator in the header.'), 'error'),
   } : {}),
 });
 
@@ -137,12 +158,14 @@ updateFileName(state.currentPath);
 
 const primaryEditor = createEditor(document.getElementById('editor'), {
   doc: '',
+  emptyHint: t('Paste or type here, or drop a file. The tools above change with the type of document.'),
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   onChange: () => onEditorChange(0),
   onPaste: (text) => { docs.focusGroup(0); return handlePaste(text); },
 });
 const splitEditor = createEditor(document.getElementById('editor-split'), {
   doc: '',
+  emptyHint: t('Paste or type here, or drop a file. The tools above change with the type of document.'),
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   onChange: () => onEditorChange(1),
   onPaste: (text) => { docs.focusGroup(1); return handlePaste(text); },
@@ -158,7 +181,7 @@ const secondaryEditor = createEditor(document.getElementById('editor-secondary')
     docs.markEdited({ compare: true });
     debouncedRefreshSecondaryPanels();
   },
-  onPaste: handlePaste,
+  onPaste: (text) => handlePaste(text, { compare: true }),
 });
 
 // Open documents: one tab per file or Untitled draft. Untitled text is kept
@@ -167,7 +190,11 @@ function makeStrip(index, element) {
   const focus = () => docs.focusGroup(index);
   element.addEventListener('pointerdown', focus);
   return createTabStrip(element, {
-    onActivate: (id) => docs.activate(id),
+    onActivate: (id) =>
+      busyWork.run(
+        { length: docs.lengthOf(id), name: findTab({ tabs: docs.tabs() }, id)?.title ?? '', step: t('Opening…') },
+        () => docs.activate(id)
+      ),
     onClose: (id) => docs.requestClose(id),
     onNew: () => { focus(); docs.newUntitled(); },
     onMove: (id, beforeId) => {
@@ -184,7 +211,7 @@ function makeStrip(index, element) {
         event.currentTarget,
         tabChoices(state, id),
         (choice) => docs.closeMany(tabsToClose(state, id, choice.kind)),
-        { heading: findTab(state, id)?.title ?? 'Tab', point: { left: event.clientX, top: event.clientY } }
+        { heading: findTab(state, id)?.title ?? t('Tab'), point: { left: event.clientX, top: event.clientY } }
       );
     },
   });
@@ -214,9 +241,7 @@ function onCompareDocumentChange(tab) {
   document.getElementById('diff-secondary-container').hidden = !state.diffMode;
   document.querySelector('.editor-pane').dataset.mode = state.diffMode ? 'diff' : 'single';
   document.getElementById('compare-pick-label').textContent = tab?.title ?? '';
-  document
-    .querySelector('[data-action="diffToggle"]')
-    ?.setAttribute('aria-pressed', String(state.diffMode));
+  toolStrip.setDiff(state.diffMode);
   applyMarkdownView();
   // A discrete action, not a keystroke burst: reflect it immediately.
   refreshDerivedPanels();
@@ -253,7 +278,7 @@ async function openCompareFile() {
     if (!selected) return;
     await loadFileFromDisk(selected, { compare: true });
   } catch (err) {
-    toast.showToast(`Could not open file: ${err}`, 'error');
+    toast.showToast(t('Could not open file: {0}', err), 'error');
   }
 }
 
@@ -265,15 +290,26 @@ document.getElementById('compare-close').addEventListener('click', () => docs.se
 const rightPanel = initRightPanel({
   tabsEl: document.getElementById('right-panel-tabs'),
   panelsEl: document.getElementById('right-panel-panels'),
+  hintEl: document.getElementById('panel-hint'),
+  onHelp: () => handlers.toolsHelp(),
   onCopyPath: async (path) => {
     try {
       await navigator.clipboard.writeText(path);
       statusBar.setParseTime(0);
     } catch {
-      toast.showToast('Could not copy to clipboard.', 'error');
+      toast.showToast(t('Could not copy to clipboard.'), 'error');
     }
   },
   onNotify: (msg, kind) => toast.showToast(msg, kind),
+  onCopyText: async (text) => {
+    if (await copyText(text)) toast.showToast(t('Copied.'), 'success');
+    else toast.showToast(t('Could not copy to clipboard.'), 'error');
+  },
+  onOpenText: (text, kind) =>
+    busyWork.run({ length: text.length, name: docs.active()?.title ?? '', step: t('Opening…') }, () => {
+      docs.newUntitled(text, { kind });
+    }),
+  runBusy,
 });
 
 
@@ -285,6 +321,11 @@ const vaultPanel = createVaultPanel(document.getElementById('sidebar-vault'), {
   openFile: (path, origin) => loadFileFromDisk(path, { fromVault: true, replace: true, ...origin }),
   notify: (msg, kind) => toast.showToast(msg, kind),
   isTauri: isTauriRuntime(),
+  getUnsavedSecrets: () =>
+    docs
+      .tabs()
+      .filter((tab) => tab.fromVault && tab.dirty)
+      .map(({ vaultName, title, path }) => ({ vault: vaultName, title, path })),
   // The pulled files are gone: close the tabs that showed them.
   onCleared: () => {
     for (const tab of docs.tabs().filter((t) => t.fromVault)) docs.forceClose(tab.id);
@@ -295,19 +336,59 @@ const vaultPanel = createVaultPanel(document.getElementById('sidebar-vault'), {
 // unpushed edits. Independent of the Vault plugin switch: the files exist either way.
 if (isTauriRuntime()) {
   installCloseGuard({
-    invoke: tauriInvoke,
+    ...leaving(),
     getWindow: async () => (await import('@tauri-apps/api/window')).getCurrentWindow(),
     notify: (msg, kind) => toast.showToast(msg, kind),
+  });
+}
+
+/** What has to be looked at before the window goes away. */
+function leaving() {
+  return {
+    invoke: tauriInvoke,
     // Untitled drafts are kept, not lost; only edited files are asked about.
     getUnsavedFiles: () => docs.unsavedFiles(),
     beforeClose: () => docs.flushDrafts(),
+  };
+}
+
+/**
+ * A new language was picked: offer the restart it needs, in that language.
+ * @param {import('./i18n.js').LanguagePreference} preference
+ */
+async function offerRestart(preference) {
+  const next = resolveLanguage(preference);
+  if (next === language) return;
+  const restart = await confirmAction({
+    title: translate(next, 'Restart Doc Scout?'),
+    message: translate(next, 'The new language needs a restart. Your unsaved drafts come back; the files you have open are closed.'),
+    confirmLabel: translate(next, 'Restart now'),
+    cancelLabel: translate(next, 'Later'),
   });
+  if (!restart) return;
+  if (!isTauriRuntime()) {
+    window.location.reload();
+    return;
+  }
+  const answer = await askBeforeLeaving({ ...leaving(), verb: t('Restart'), confirmLabel: t('Discard and restart') });
+  if (answer === 'keep') return;
+  try {
+    await tauriInvoke('restart_app');
+  } catch (err) {
+    toast.showToast(t('Could not restart: {0}', err), 'error');
+  }
 }
 window.addEventListener('beforeunload', () => {
   docs.flushDrafts();
 });
 
 const loadingOverlay = createLoadingOverlay();
+const busyWork = createBusyWork(loadingOverlay);
+
+/** Run work on the active document, under the loading animation if it is large. */
+function runBusy(step, work) {
+  return busyWork.run({ length: editor.getState().doc.length, name: docs.active()?.title ?? '', step }, work);
+}
 
 /**
  * Right-click menu of a file or folder in the Files tree (`target` is 'file'
@@ -354,9 +435,9 @@ async function duplicateFile(path) {
   try {
     await tauriInvoke('duplicate_file', { from: path, to: target });
     await refreshFolder();
-    toast.showToast(`Created ${entryName(target)}`, 'success');
+    toast.showToast(t('Created {0}', entryName(target)), 'success');
   } catch (err) {
-    toast.showToast(`Could not duplicate ${entryName(path)}: ${err}`, 'error');
+    toast.showToast(t('Could not duplicate {0}: {1}', entryName(path), err), 'error');
   }
 }
 
@@ -365,10 +446,10 @@ async function renameEntry(path, kind) {
   const current = entryName(path);
   const taken = siblingNames(dir);
   const name = await promptName({
-    title: kind === 'dir' ? 'Rename folder' : 'Rename file',
-    label: 'New name',
+    title: kind === 'dir' ? t('Rename folder') : t('Rename file'),
+    label: t('New name'),
     initial: current,
-    confirmLabel: 'Rename',
+    confirmLabel: t('Rename'),
     selectStem: kind === 'file',
     validate: (value) => nameProblem(kind === 'file' && value ? withKeptExtension(value, current) : value, taken, current),
   });
@@ -384,19 +465,19 @@ async function renameEntry(path, kind) {
     if (kind === 'dir') sidebar.renameExpanded(path, target);
     await refreshFolder();
   } catch (err) {
-    toast.showToast(`Could not rename ${current}: ${err}`, 'error');
+    toast.showToast(t('Could not rename {0}: {1}', current, err), 'error');
   }
 }
 
 /** @param {import('./ui/docKind.js').DocKind} kind */
 async function newFile(dir, kind = state.kind) {
   const taken = siblingNames(dir);
-  const withExtension = kind === 'markdown' ? withMarkdownExtension : withJsonExtension;
+  const withExtension = (value) => withKindExtension(value, kind);
   const name = await promptName({
-    title: `New ${kindLabel(kind)} file`,
-    label: `File name in ${entryName(dir)}`,
+    title: t('New {0} file', kindLabel(kind)),
+    label: t('File name in {0}', entryName(dir)),
     initial: defaultFileName(kind),
-    confirmLabel: 'Create',
+    confirmLabel: t('Create'),
     selectStem: true,
     validate: (value) => nameProblem(value && withExtension(value), taken),
   });
@@ -404,30 +485,30 @@ async function newFile(dir, kind = state.kind) {
   const target = joinPath(dir, withExtension(name));
   try {
     const title = entryName(target).replace(/\.(md|markdown)$/i, '');
-    const contents = kind === 'markdown' ? `# ${title}\n` : '{}\n';
+    const contents = { json: '{}\n', markdown: `# ${title}\n` }[kind] ?? '';
     await tauriInvoke('create_json_file', { path: target, contents });
     await refreshFolder();
     await loadFileFromDisk(target);
   } catch (err) {
-    toast.showToast(`Could not create ${entryName(target)}: ${err}`, 'error');
+    toast.showToast(t('Could not create {0}: {1}', entryName(target), err), 'error');
   }
 }
 
 /** Format, minify or sort the keys of every JSON file under `dir`. */
 async function transformFolder(dir, op) {
   const node = fileTree && findDir(fileTree.root, dir);
-  const all = node ? filesUnder(node).filter((p) => kindForPath(p) === 'json') : [];
+  const all = node ? filesUnder(node).filter((p) => kindFromName(p) === 'json') : [];
   // A file with unsaved edits in a tab is left alone: saving would undo it.
   const unsaved = new Set(docs.unsavedFiles());
   const paths = all.filter((p) => !unsaved.has(p));
   if (all.length === 0) {
-    toast.showToast('No JSON files in this folder', 'info');
+    toast.showToast(t('No JSON files in this folder'), 'info');
     return;
   }
   const confirmed = await confirmAction({
     title: bulkTitle(op, all.length, entryName(dir)),
-    message: 'Each file is rewritten in place, subfolders included. Files that are not valid JSON are left as they are.',
-    confirmLabel: 'Apply',
+    message: t('Each file is rewritten in place, subfolders included. Files that are not valid JSON are left as they are.'),
+    confirmLabel: t('Apply'),
   });
   if (!confirmed) return;
   try {
@@ -444,7 +525,7 @@ async function transformFolder(dir, op) {
     const summary = bulkSummary(op, report, all.length - paths.length);
     toast.showToast(summary, report.failed.length ? 'info' : 'success');
   } catch (err) {
-    toast.showToast(`Could not update ${entryName(dir)}: ${err}`, 'error');
+    toast.showToast(t('Could not update {0}: {1}', entryName(dir), err), 'error');
   }
 }
 
@@ -472,11 +553,11 @@ async function showChange(change) {
     ]);
     openChangeDiffDialog({ change, baseText, workingText, onOpen: () => loadFileFromDisk(change.path) });
   } catch (err) {
-    toast.showToast(`Could not show the changes of ${change.relative}: ${err}`, 'error');
+    toast.showToast(t('Could not show the changes of {0}: {1}', change.relative, err), 'error');
   }
 }
 
-const sidebar = createSidebar(document.getElementById('sidebar-list'), (path) => loadFileFromDisk(path), openFileMenu);
+const sidebar = createSidebar(document.getElementById('sidebar-list'), (path) => loadFileFromDisk(path), openFileMenu, () => handlers.openFolder());
 
 // Git changes of the opened folder, under the Files tree (desktop app only).
 const changesPanel = createChangesPanel(document.getElementById('sidebar-changes'), {
@@ -487,7 +568,43 @@ const changesPanel = createChangesPanel(document.getElementById('sidebar-changes
 
 async function tauriInvoke(command, args) {
   const { invoke } = await import('@tauri-apps/api/core');
-  return invoke(command, args);
+  try {
+    return await invoke(command, args);
+  } catch (err) {
+    // The vault has its own diagnostic report, made to leave secrets out.
+    if (command !== 'log_error' && !command.startsWith('vault_')) errorLog.record(command, err);
+    throw err;
+  }
+}
+
+const errorLog = createErrorLog({
+  write: async (entry) => {
+    if (isTauriRuntime()) await tauriInvoke('log_error', { entry });
+  },
+  describe: () => {
+    const { version, commit } = readBuildInfo();
+    return `v${version} ${commit} | ${state.kind}, ${editor.getState().doc.length} characters`;
+  },
+});
+errorLog.watch(window);
+
+/** Show an error of a tool; a fault of the app also goes to the log. */
+function reportToolError(err, tool) {
+  const message = err.message ?? String(err);
+  if (!isUnexpected(err)) {
+    toast.showToast(message, 'error');
+    return;
+  }
+  errorLog.record(tool, err);
+  toast.showToast(t('Something failed inside the app: {0}. The details are in the error log (Help → About).', message), 'error');
+}
+
+async function showLog() {
+  try {
+    if (!(await tauriInvoke('show_log'))) toast.showToast(t('The log is empty: nothing has failed.'), 'info');
+  } catch (err) {
+    toast.showToast(t('Could not open the log: {0}', err), 'error');
+  }
 }
 
 /**
@@ -496,9 +613,9 @@ async function tauriInvoke(command, args) {
  * write to.
  * @param {string|null} path
  */
-function updateFileName(path, untitledTitle = 'Untitled') {
+function updateFileName(path, untitledTitle = t('Untitled')) {
   const name = path ? deriveDisplayFileName(path) : untitledTitle;
-  environmentIndicator.setDocumentTitle(path ? `${name} — JSON Scout` : `JSON Scout — ${untitledTitle}`);
+  environmentIndicator.setDocumentTitle(path ? `${name} — Doc Scout` : `Doc Scout — ${untitledTitle}`);
   statusBar.setFileName(name);
 }
 
@@ -524,14 +641,16 @@ function refreshDerivedPanels(parseResult) {
     refreshMarkdownPanels(text);
     return;
   }
+  if (state.kind !== 'json') {
+    refreshTextPanels(text);
+    return;
+  }
   const resolvedParse = parseResult ?? parseDocument(text);
   rightPanel.renderTree(text, resolvedParse);
   rightPanel.renderStats(text, resolvedParse);
-  rightPanel.renderQuery(() => editor.getContent());
-  rightPanel.renderConvert(() => editor.getContent());
-  if (state.diffMode && secondaryEditor) {
-    rightPanel.renderDiff(text, secondaryEditor.getContent());
-  }
+  renderValueTools();
+  if (state.diffMode && secondaryEditor) rightPanel.renderDiff(text, secondaryEditor.getContent());
+  else rightPanel.clearTextDiff();
 }
 
 /**
@@ -544,17 +663,100 @@ function refreshDerivedPanels(parseResult) {
 function computeDerivedState() {
   const text = editor.getContent();
   if (state.kind === 'markdown') {
-    statusBar.setMarkdown(markdownStats(text).words);
+    statusBar.setSummary(countLabel('Markdown', markdownStats(text).words, 'word'));
     statusBar.setByteSize(utf8ByteLength(text));
     const { elapsed } = runTiming(() => refreshMarkdownPanels(text));
     statusBar.setParseTime(elapsed);
     return;
   }
+  if (state.kind !== 'json') {
+    statusBar.setByteSize(utf8ByteLength(text));
+    const { elapsed } = runTiming(() => refreshTextPanels(text));
+    statusBar.setParseTime(elapsed);
+    refreshTextStatus(text);
+    return;
+  }
   const { result: parseResult, elapsed } = runTiming(() => parseDocument(text));
-  statusBar.setValid(parseResult.valid, parseResult.valid ? '' : parseResult.error.message);
+  // Nothing written yet is not a mistake.
+  if (text.trim() === '') statusBar.setSummary(t('JSON · empty'));
+  else statusBar.setValid(parseResult.valid, parseResult.valid ? '' : parseResult.error.message);
   statusBar.setByteSize(utf8ByteLength(text));
   statusBar.setParseTime(elapsed);
   refreshDerivedPanels(parseResult);
+}
+
+// --- YAML, .env and plain text documents -----------------------------------
+/** "Markdown · 3 words" */
+function countLabel(label, count, noun) {
+  return t('{0} · {1} {2}{3}', label, count, noun, count === 1 ? '' : 's');
+}
+
+/** Move the cursor there and show it in the status bar. */
+function goToPosition(line, column) {
+  editor.goToLineColumn(line, column);
+  const cursor = editor.getCursorPosition();
+  statusBar.setCursor(cursor.line, cursor.column);
+}
+
+/** Query and Convert, which read the document when they are used. */
+function renderValueTools() {
+  const getText = () => editor.getContent();
+  rightPanel.renderQuery(getText, (text) => (state.kind === 'yaml' ? yamlValue(text) : parseJson(text)));
+  rightPanel.renderConvert(getText);
+}
+
+/** YAML for the Tree, which reads `value` only once it is on screen. */
+function yamlParseResult(text) {
+  const { error, checked } = inspectYaml(text);
+  if (error) return { valid: false, error };
+  if (!checked) return { valid: false, error: { message: t('the document is too large') } };
+  return {
+    valid: true,
+    get value() {
+      return yamlValue(text);
+    },
+  };
+}
+
+/** Outline and the other panels of the kind and, in Diff mode, the diff. */
+function refreshTextPanels(text) {
+  if (state.kind === 'yaml') {
+    rightPanel.renderOutline(inspectYaml(text).outline, goToHeading, t('No keys yet.'));
+    rightPanel.renderTree(text, yamlParseResult(text));
+    renderValueTools();
+  } else if (state.kind === 'env') {
+    const variables = parseEnv(text).entries.map(({ key, line }) => ({ level: 1, text: key, line }));
+    rightPanel.renderOutline(variables, goToHeading, t('No variables yet. Lines such as NAME=value show up here.'));
+    renderValueTools();
+  } else {
+    rightPanel.renderFilter(() => editor.getContent(), (line) => goToPosition(line, 1));
+  }
+  refreshTextDiff(text);
+}
+
+function refreshTextDiff(text) {
+  if (!state.diffMode) rightPanel.clearTextDiff();
+  else if (state.kind === 'env' && secondaryEditor.getKind() === 'env') {
+    rightPanel.renderEnvDiff(compareEnv(text, secondaryEditor.getContent()), {
+      hidden: state.secretsHidden,
+      other: docs.compared()?.title ?? t('the other file'),
+    });
+  } else rightPanel.renderTextDiff(text, secondaryEditor.getContent());
+}
+
+function refreshTextStatus(text) {
+  if (state.kind === 'yaml') {
+    const { error, checked } = inspectYaml(text);
+    if (checked) statusBar.setValid(!error, error?.message);
+    else statusBar.setSummary(t('YAML · too large to check'));
+  } else if (state.kind === 'env') {
+    const { entries, problems } = parseEnv(text);
+    const error = problems.find((problem) => problem.severity === 'error');
+    if (error) statusBar.setValid(false, t('line {0}: {1}', error.line, error.message));
+    else statusBar.setSummary(countLabel(kindLabel('env'), entries.length, 'variable'));
+  } else {
+    statusBar.setSummary(countLabel(t('Text'), markdownStats(text).words, 'word'));
+  }
 }
 
 // --- Markdown documents ----------------------------------------------------
@@ -577,8 +779,40 @@ function applyMarkdownView() {
 /** Outline, preview and (in Diff mode) the line diff of a Markdown document. */
 function refreshMarkdownPanels(text) {
   rightPanel.renderOutline(markdownOutline(text), goToHeading);
-  if (previewShown()) markdownPreview.innerHTML = renderMarkdown(text);
-  if (state.diffMode) rightPanel.renderTextDiff(text, secondaryEditor.getContent());
+  if (previewShown()) drawPreview(text);
+  refreshTextDiff(text);
+}
+
+function drawPreview(text) {
+  markdownPreview.innerHTML = renderMarkdown(text);
+  const boxes = previewBoxes();
+  // Without one source line per box there is no telling which one to change.
+  if (boxes.length !== taskBoxes(text).length) return;
+  for (const box of boxes) box.disabled = false;
+}
+
+const previewBoxes = () => [...markdownPreview.querySelectorAll('li input[type="checkbox"]')];
+
+// Ticking a task in the preview ticks it in the document.
+markdownPreview.addEventListener('change', (event) => {
+  const boxes = previewBoxes();
+  const index = boxes.indexOf(event.target);
+  const tasks = taskBoxes(editor.getContent());
+  if (index === -1 || tasks.length !== boxes.length) return;
+  const { offset, done } = tasks[index];
+  editor.view.dispatch({ changes: { from: offset, to: offset + 1, insert: done ? ' ' : 'x' } });
+});
+
+/** Scroll the preview to the heading a `#link` names. */
+function goToAnchor(href) {
+  let anchor = href.slice(1);
+  try {
+    anchor = decodeURIComponent(anchor);
+  } catch {
+    // Not encoded: use it as written.
+  }
+  const index = headingAnchors(markdownOutline(editor.getContent())).indexOf(anchor.toLowerCase());
+  markdownPreview.querySelectorAll('h1, h2, h3, h4, h5, h6')[index]?.scrollIntoView({ block: 'start' });
 }
 
 /** An Outline entry was picked: reveal that heading where the user is reading. */
@@ -587,16 +821,17 @@ function goToHeading(line, index) {
     markdownPreview.querySelectorAll('h1, h2, h3, h4, h5, h6')[index]?.scrollIntoView({ block: 'start' });
     return;
   }
-  editor.goToLineColumn(line, 1);
+  goToPosition(line, 1);
 }
 
 // Links in the preview must not navigate the app window: web links open in
-// the browser, anything else (relative files, anchors) is ignored.
-markdownPreview.addEventListener('click', async (event) => {
+// the browser, `#links` scroll to their heading and relative files are ignored.
+const followPreviewLink = async (event) => {
   const link = event.target.closest?.('a[href]');
   if (!link) return;
   event.preventDefault();
   const href = link.getAttribute('href');
+  if (href.startsWith('#')) goToAnchor(href);
   if (!/^https?:\/\//i.test(href)) return;
   try {
     if (isTauriRuntime()) {
@@ -607,9 +842,14 @@ markdownPreview.addEventListener('click', async (event) => {
     }
   } catch {
     // The opener is only allowed the app's own repository: hand the link over instead.
-    if (await copyText(href)) toast.showToast(`Link copied: ${href}`, 'info');
-    else toast.showToast(`Could not open ${href}`, 'error');
+    if (await copyText(href)) toast.showToast(t('Link copied: {0}', href), 'info');
+    else toast.showToast(t('Could not open {0}', href), 'error');
   }
+};
+markdownPreview.addEventListener('click', followPreviewLink);
+// The middle button would open a window of the app.
+markdownPreview.addEventListener('auxclick', (event) => {
+  if (event.button === 1) followPreviewLink(event);
 });
 
 // Split view: the preview follows the source as it scrolls.
@@ -625,9 +865,9 @@ primaryEditor.view.scrollDOM.addEventListener('scroll', () => {
 function setMarkdownView(view) {
   state.markdownView = resolveMarkdownView(view);
   writeSetting(MARKDOWN_VIEW_KEY, state.markdownView);
-  toolbar.setMarkdownView(state.markdownView);
+  toolStrip.setMarkdownView(state.markdownView);
   applyMarkdownView();
-  if (previewShown()) markdownPreview.innerHTML = renderMarkdown(editor.getContent());
+  if (previewShown()) drawPreview(editor.getContent());
 }
 
 const debouncedComputeDerivedState = debounce(computeDerivedState, derivedRefreshDelay);
@@ -644,12 +884,13 @@ const debouncedRefreshSecondaryPanels = debounce(
  * @param {string} text
  * @returns {string | null}
  */
-function handlePaste(text) {
-  // Pasting a whole Markdown document into an empty Untitled JSON tab: switch
-  // the tab to Markdown rather than reporting it as broken JSON.
-  const active = docs.active();
-  if (active?.path === null && editor.getContent() === '' && guessKind(text) === 'markdown') {
-    docs.setActiveKind('markdown');
+function handlePaste(text, { compare = false } = {}) {
+  // Pasting a whole document of another kind into an Untitled JSON tab: switch
+  // the tab to that kind rather than reporting it as broken JSON.
+  const target = compare ? docs.compared() : docs.active();
+  const kind = guessKind(text);
+  if (target?.path === null && kind !== 'json') {
+    docs.setActiveKind(kind, { compare });
     return null;
   }
   const result = processPastedJson(text, { indent: state.indent });
@@ -661,6 +902,9 @@ function handlePaste(text) {
   return result.text;
 }
 
+/** The tab the side panels are about. */
+let shownTabId;
+
 /**
  * Another document is shown (or the shown one was renamed by a save):
  * follow it in the title, status bar, sidebar and derived panels.
@@ -670,8 +914,10 @@ function onActiveDocumentChange(tab) {
   state.currentPath = tab?.path ?? null;
   state.kind = tab?.kind ?? 'json';
   editor.setKind(state.kind);
-  toolbar.setMode(state.kind);
+  toolStrip.setMode(state.kind);
   rightPanel.setKind(state.kind);
+  if (tab?.id !== shownTabId) rightPanel.resetResults();
+  shownTabId = tab?.id;
   applyMarkdownView();
   updateFileName(state.currentPath, tab?.title);
   sidebar.setActive(state.currentPath);
@@ -723,7 +969,7 @@ function withToastOnError(fn) {
     fn();
     toast.dismissToastsByVariant('error');
   } catch (err) {
-    toast.showToast(err.message ?? String(err), 'error');
+    reportToolError(err, runningTool);
   }
 }
 
@@ -736,7 +982,7 @@ function runTool(fn) {
   try {
     fn();
   } catch (err) {
-    toast.showToast(err.message ?? String(err), 'error');
+    reportToolError(err, runningTool);
   }
 }
 
@@ -764,12 +1010,12 @@ function flashPrimaryEditor() {
  */
 function describeMinifySaving(saving) {
   if (saving.beforeBytes === 0) {
-    return 'Minified: nothing to save (empty document).';
+    return t('Minified: nothing to save (empty document).');
   }
   if (!saving.shrank) {
-    return `Minified: already as small as it gets (${formatBytes(saving.beforeBytes)}).`;
+    return t('Minified: already as small as it gets ({0}).', formatBytes(saving.beforeBytes));
   }
-  return `Minified: ${formatBytes(saving.beforeBytes)} → ${formatBytes(saving.afterBytes)} (${saving.savedPercent.toFixed(1)}% smaller)`;
+  return t('Minified: {0} → {1} ({2}% smaller)', formatBytes(saving.beforeBytes), formatBytes(saving.afterBytes), saving.savedPercent.toFixed(1));
 }
 
 /**
@@ -782,19 +1028,74 @@ function describeMinifySaving(saving) {
  */
 function describeFormatGrowth(growth) {
   if (growth.beforeBytes === 0) {
-    return 'Formatted: nothing to format (empty document).';
+    return t('Formatted: nothing to format (empty document).');
   }
   if (!growth.grew) {
-    return `Formatted: already at ${formatBytes(growth.beforeBytes)} (no size change).`;
+    return t('Formatted: already at {0} (no size change).', formatBytes(growth.beforeBytes));
   }
-  return `Formatted: ${formatBytes(growth.beforeBytes)} → ${formatBytes(growth.afterBytes)} (${growth.grownPercent.toFixed(1)}% larger)`;
+  return t('Formatted: {0} → {1} ({2}% larger)', formatBytes(growth.beforeBytes), formatBytes(growth.afterBytes), growth.grownPercent.toFixed(1));
 }
 
-/** Toolbar and shortcut actions that only make sense on a JSON document. */
-const JSON_ONLY_ACTIONS = ['format', 'minify', 'validate', 'repair', 'sortKeys', 'escape', 'unescape'];
+/** Toolbar and shortcut actions that only make sense on some kinds of document. */
+const ACTION_KINDS = {
+  format: ['json', 'yaml', 'markdown'],
+  minify: ['json'],
+  validate: ['json'],
+  repair: ['json'],
+  sortKeys: ['json', 'env'],
+  escape: ['json'],
+  unescape: ['json'],
+};
+
+/**
+ * Replace the document by what `change` makes of it, saying so when that is
+ * nothing new. An error is shown and leaves the document as it was.
+ */
+function rewriteDocument(change, unchanged) {
+  withToastOnError(() => {
+    const before = editor.getContent();
+    const after = change(before);
+    if (after === before) {
+      toast.showToast(unchanged, 'info');
+      return;
+    }
+    setEditorContentAndFlush(after);
+    flashPrimaryEditor();
+  });
+}
+
+/** Run a line tool over the selected lines, or all of them, and say what it removed. */
+function changeLines(change) {
+  const lines = () => editor.getState().doc.lines;
+  const before = editor.getContent();
+  const count = lines();
+  editor.changeLines(change);
+  if (editor.getContent() === before) {
+    toast.showToast(t('Nothing to change.'), 'info');
+    return;
+  }
+  debouncedComputeDerivedState.flush();
+  flashPrimaryEditor();
+  const removed = count - lines();
+  if (removed > 0) toast.showToast(t(removed === 1 ? '{0} line removed.' : '{0} lines removed.', removed), 'success');
+}
+
+function applySecretsHidden() {
+  for (const each of [primaryEditor, splitEditor, secondaryEditor]) each.setSecretsHidden(state.secretsHidden);
+  toolStrip.setSecretsHidden(state.secretsHidden);
+  rightPanel.setSecretsHidden(state.secretsHidden);
+}
 
 const handlers = {
-  format: () =>
+  format: () => {
+    if (state.kind === 'yaml') {
+      rewriteDocument(formatYaml, t('Already formatted.'));
+      return;
+    }
+    if (state.kind === 'markdown') {
+      rewriteDocument((text) => formatTables(text).text, t('There are no tables to line up.'));
+      return;
+    }
     withToastOnError(() => {
       const beforeBytes = utf8ByteLength(editor.getContent());
       const formatted = formatJson(editor.getContent(), { indent: state.indent });
@@ -803,7 +1104,8 @@ const handlers = {
       const afterBytes = utf8ByteLength(formatted);
       const growth = computeFormatGrowth(beforeBytes, afterBytes);
       toast.showToast(describeFormatGrowth(growth), 'success');
-    }),
+    });
+  },
   minify: () =>
     withToastOnError(() => {
       const beforeBytes = utf8ByteLength(editor.getContent());
@@ -818,23 +1120,35 @@ const handlers = {
     runTool(() => {
       const result = validateJson(editor.getContent());
       if (result.valid) {
-        toast.showToast('Valid JSON', 'success');
+        toast.showToast(t('Valid JSON'), 'success');
       } else {
         const { line, column, message } = result.error;
-        toast.showToast(`Line ${line}, Col ${column}: ${message}`, 'error');
-        editor.goToLineColumn(line, column);
+        toast.showToast(t('Line {0}, Col {1}: {2}', line, column, message), 'error');
+        goToPosition(line, column);
       }
     }),
-  repair: () =>
-    withToastOnError(() => {
-      setEditorContentAndFlush(repairJson(editor.getContent()));
-      flashPrimaryEditor();
-    }),
-  sortKeys: () =>
+  repair: () => rewriteDocument(repairJson, t('There is nothing to repair.')),
+  contents: () => rewriteDocument(updateContents, t('The contents are up to date.')),
+  toggleSecrets: () => {
+    state.secretsHidden = !state.secretsHidden;
+    writeSetting(HIDE_SECRETS_KEY, String(state.secretsHidden));
+    applySecretsHidden();
+    if (state.kind === 'env') refreshTextDiff(editor.getContent());
+  },
+  sortLines: () => changeLines(sortLines),
+  uniqueLines: () => changeLines(uniqueLines),
+  removeBlankLines: () => changeLines(removeBlankLines),
+  trimLineEnds: () => changeLines(trimLineEnds),
+  sortKeys: () => {
+    if (state.kind === 'env') {
+      rewriteDocument(sortEnv, t('Already sorted.'));
+      return;
+    }
     withToastOnError(() => {
       setEditorContentAndFlush(formatJson(sortKeysJson(editor.getContent()), { indent: state.indent }));
       flashPrimaryEditor();
-    }),
+    });
+  },
   escape: () =>
     withToastOnError(() => {
       setEditorContentAndFlush(escapeString(editor.getContent()));
@@ -868,12 +1182,23 @@ const handlers = {
   open: () => (isTauriRuntime() ? openFileNative() : openFileFallback()),
   openFolder: () => {
     if (isTauriRuntime()) openFolderNative();
-    else toast.showToast('Opening a folder needs the desktop app.', 'info');
+    else toast.showToast(t('Opening a folder needs the desktop app.'), 'info');
   },
   saveAs: () => saveActiveDocument({ askPath: true }),
-  settings: () => openSettingsDialog((msg, kind) => toast.showToast(msg, kind)),
+  settings: () => openSettingsDialog((msg, kind) => toast.showToast(msg, kind), { onLanguageChange: offerRestart }),
   help: () =>
-    openHelpDialog({ isTauri: isTauriRuntime(), notify: (msg, kind) => toast.showToast(msg, kind) }),
+    openHelpDialog({
+      isTauri: isTauriRuntime(),
+      notify: (msg, kind) => toast.showToast(msg, kind),
+      kind: state.kind,
+      onShowLog: isTauriRuntime() ? showLog : undefined,
+      onUse: (tool) => (tool.action ? handlers[tool.action]() : handlers.showPanel(tool.tab)),
+    }),
+  toolsHelp: () => handlers.help(),
+  showPanel: (tab) => {
+    rightPanelCollapse.setCollapsed(false);
+    rightPanel.showTab(tab);
+  },
   new: () => docs.newUntitled(),
   closeTab: () => docs.requestClose(),
   nextTab: () => docs.cycle(1),
@@ -882,11 +1207,38 @@ const handlers = {
   markdownViewChange: (view) => setMarkdownView(view),
 };
 
-for (const action of JSON_ONLY_ACTIONS) {
+/** The last tool that ran, for the error log. */
+let runningTool = 'tool';
+
+/** What each tool that goes over the whole document says while it runs. */
+const BUSY_STEPS = {
+  format: t('Formatting…'),
+  minify: t('Minifying…'),
+  validate: t('Checking…'),
+  repair: t('Repairing…'),
+  sortKeys: t('Sorting…'),
+  escape: t('Converting…'),
+  unescape: t('Converting…'),
+  contents: t('Updating…'),
+  sortLines: t('Sorting…'),
+  uniqueLines: t('Updating…'),
+  removeBlankLines: t('Updating…'),
+  trimLineEnds: t('Updating…'),
+};
+for (const [action, step] of Object.entries(BUSY_STEPS)) {
+  const run = handlers[action];
+  handlers[action] = () =>
+    runBusy(step, () => {
+      runningTool = action;
+      run();
+    });
+}
+
+for (const [action, kinds] of Object.entries(ACTION_KINDS)) {
   const run = handlers[action];
   handlers[action] = (...args) => {
-    if (state.kind !== 'json') {
-      toast.showToast(`${kindLabel(state.kind)} document: switch the mode to JSON to use this tool.`, 'info');
+    if (!kinds.includes(state.kind)) {
+      toast.showToast(t('This tool works on {0} documents.', kinds.map(kindLabel).join(t(' and '))), 'info');
       return;
     }
     run(...args);
@@ -900,7 +1252,7 @@ const saver = createSaver({
     const { save } = await import('@tauri-apps/plugin-dialog');
     return save({
       defaultPath: tab.path ?? defaultFileName(tab.kind),
-      filters: dialogFilters(tab.kind),
+      filters: saveFilters(tab.kind),
     });
   },
   askConflict: askFileChanged,
@@ -924,12 +1276,12 @@ async function saveActiveDocument(options) {
   // tab): there is no real save target, so make a downloaded copy and
   // say so explicitly rather than silently pretending this saved.
   downloadAsFile(editor.getContent(), defaultFileName(state.kind));
-  toast.showToast('Tauri unavailable — downloaded a copy instead of saving in place.', 'info');
+  toast.showToast(t('Tauri unavailable — downloaded a copy instead of saving in place.'), 'info');
   return false;
 }
 
 /**
- * Open a native file picker restricted to .json files and load the
+ * Open a native file picker and load the
  * selection through the existing `loadFileFromDisk` path. Silently
  * does nothing if the user cancels the dialog.
  */
@@ -944,12 +1296,12 @@ async function openFileNative() {
     if (!selected) return;
     await loadFileFromDisk(selected);
   } catch (err) {
-    toast.showToast(`Could not open file: ${err}`, 'error');
+    toast.showToast(t('Could not open file: {0}', err), 'error');
   }
 }
 
 /**
- * Pick a folder with the native dialog and show its JSON files as a tree in
+ * Pick a folder with the native dialog and show its files as a tree in
  * the Files panel. Does nothing if the user cancels.
  */
 async function openFolderNative() {
@@ -959,13 +1311,12 @@ async function openFolderNative() {
     if (!selected) return;
     await loadDirectory(selected);
   } catch (err) {
-    toast.showToast(`Could not open folder: ${err}`, 'error');
+    toast.showToast(t('Could not open folder: {0}', err), 'error');
   }
 }
 
 function downloadAsFile(text, filename) {
-  const type = kindForPath(filename) === 'markdown' ? 'text/markdown' : 'application/json';
-  const blob = new Blob([text], { type });
+  const blob = new Blob([text], { type: 'text/plain' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -983,13 +1334,14 @@ function downloadAsFile(text, filename) {
 function openFileFallback({ compare = false } = {}) {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.json,application/json,.md,.markdown,text/markdown';
+  input.accept = ACCEPTED_FILES;
   input.addEventListener('change', () => {
     const file = input.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      docs.newUntitled(String(reader.result ?? ''), { compare, kind: kindForPath(file.name) });
+      const text = String(reader.result ?? '');
+      docs.newUntitled(text, { compare, kind: kindForFile(file.name, text) });
       toast.dismissToastsByVariant('error');
     };
     reader.readAsText(file);
@@ -1009,18 +1361,18 @@ async function loadFileFromDisk(path, options = {}) {
   loadingOverlay.show(deriveDisplayFileName(path));
   try {
     const { text: contents, disk } = await tauriInvoke('open_document', { path });
-    await loadingOverlay.step(`Parsing ${formatBytes(utf8ByteLength(contents))}…`);
+    await loadingOverlay.step(t('Parsing {0}…', formatBytes(utf8ByteLength(contents))));
     if (!docs.openFile(path, contents, { ...options, disk })) {
-      toast.showToast('That file is the active tab; pick another one to compare with.', 'info');
+      toast.showToast(t('That file is the active tab; pick another one to compare with.'), 'info');
       return false;
     }
     toast.dismissToastsByVariant('error');
     if (disk.lossy) {
-      toast.showToast(`${deriveDisplayFileName(path)} is not UTF-8 text; some characters could not be read.`, 'info');
+      toast.showToast(t('{0} is not UTF-8 text; some characters could not be read.', deriveDisplayFileName(path)), 'info');
     }
     return true;
   } catch (err) {
-    toast.showToast(`Could not open ${path}: ${err}`, 'error');
+    toast.showToast(t('Could not open {0}: {1}', path, err), 'error');
     return false;
   } finally {
     loadingOverlay.hide();
@@ -1042,20 +1394,20 @@ async function loadDirectory(dirPath, { reveal = true } = {}) {
     sidebarCollapse.setCollapsed(false);
     toast.dismissToastsByVariant('error');
   } catch (err) {
-    toast.showToast(`Could not scan folder ${dirPath}: ${err}`, 'error');
+    toast.showToast(t('Could not scan folder {0}: {1}', dirPath, err), 'error');
   }
 }
 
 document.getElementById('copy-btn').addEventListener('click', async () => {
   const text = editor.getContent();
   if (!isCopyable(text)) {
-    toast.showToast('Nothing to copy', 'info');
+    toast.showToast(t('Nothing to copy'), 'info');
     return;
   }
   if (await copyText(text)) {
-    toast.showToast('Copied to clipboard', 'success');
+    toast.showToast(t('Copied to clipboard'), 'success');
   } else {
-    toast.showToast('Could not copy to clipboard.', 'error');
+    toast.showToast(t('Could not copy to clipboard.'), 'error');
   }
 });
 
@@ -1074,7 +1426,8 @@ function pluginStorage() {
 let pluginState = loadPluginState(pluginStorage());
 const isActive = (id) => isPluginActive(pluginState, id, pluginEnv);
 
-const toolbar = createToolbar(document.getElementById('toolbar'), handlers, {
+const toolStrip = createToolStrip(document.getElementById('tool-strip'), handlers);
+createToolbar(document.getElementById('toolbar'), handlers, {
   plugins: {
     plugins: PLUGINS,
     isEnabled: (id) => isPluginEnabled(pluginState, id),
@@ -1082,8 +1435,9 @@ const toolbar = createToolbar(document.getElementById('toolbar'), handlers, {
     onToggle: onPluginToggle,
   },
 });
-toolbar.setMode(state.kind);
-toolbar.setMarkdownView(state.markdownView);
+toolStrip.setMode(state.kind);
+toolStrip.setMarkdownView(state.markdownView);
+applySecretsHidden();
 
 /**
  * Wire a collapsible side panel. A collapsed panel is a slim rail: clicking
@@ -1104,7 +1458,7 @@ function wireCollapse(panelId, buttonId, getLabel, onToggle = () => {}) {
     const label = getLabel();
     const toggleState = collapseToggleState(panel.classList.contains('collapsed'), label);
     button.title = toggleState.title;
-    button.setAttribute('aria-label', `Toggle ${label} panel`);
+    button.setAttribute('aria-label', t('Toggle {0} panel', label));
     button.setAttribute('aria-expanded', toggleState.ariaExpanded);
   }
   // A collapsed panel is a slim rail: clicking anywhere on it expands it.
@@ -1141,7 +1495,7 @@ const splitters = mountSplitters({
 });
 
 const sidebarCollapse = wireCollapse('sidebar', 'sidebar-collapse', () => sidebarTabLabel(sidebarTab), splitters.sync);
-const rightPanelCollapse = wireCollapse('right-panel', 'right-panel-collapse', () => 'Tools', splitters.sync);
+const rightPanelCollapse = wireCollapse('right-panel', 'right-panel-collapse', () => t('Tools'), splitters.sync);
 const toggleSidebar = sidebarCollapse.toggle;
 const toggleRightPanel = rightPanelCollapse.toggle;
 
@@ -1201,7 +1555,7 @@ sidebarTabsEl.addEventListener('keydown', (event) => {
 function onPluginToggle(id, on) {
   pluginState = setPluginEnabled(pluginState, id, on);
   if (!savePluginState(pluginStorage(), pluginState)) {
-    toast.showToast('This setting could not be saved and will reset on restart.', 'info');
+    toast.showToast(t('This setting could not be saved and will reset on restart.'), 'info');
   }
   if (id !== 'vault') return;
   if (on) {
@@ -1224,14 +1578,17 @@ window.addEventListener('focus', () => {
 
 const dropzoneOverlay = document.createElement('div');
 dropzoneOverlay.className = 'dropzone-overlay';
-dropzoneOverlay.textContent = 'Drop a .json or .md file to open it';
+const dropzoneCard = document.createElement('div');
+dropzoneCard.className = 'dropzone-overlay__card';
+dropzoneCard.append(createBrandMark('dropzone-overlay__logo'), t('Drop a file to open it'));
+dropzoneOverlay.appendChild(dropzoneCard);
 document.body.appendChild(dropzoneOverlay);
 
 initDragAndDrop(dropzoneOverlay, (path, contents, name) => {
   if (path) {
     loadFileFromDisk(path);
   } else if (contents !== null) {
-    docs.newUntitled(contents, name ? { kind: kindForPath(name) } : {});
+    docs.newUntitled(contents, name ? { kind: kindForFile(name, contents) } : {});
     toast.dismissToastsByVariant('error');
   }
 });
@@ -1250,7 +1607,7 @@ window.addEventListener('keydown', (e) => {
   if (!action || !shortcutActions[action]) return;
   // Swallow the browser default even on auto-repeat, but only run once.
   e.preventDefault();
-  if (shouldFireShortcut(e)) shortcutActions[action]();
+  if (shouldFireShortcut(e) && !busyWork.isBusy() && !isModalOpen()) shortcutActions[action]();
 });
 
 // Startup payload: CLI-launched file/dir, or a second-instance re-invoke.
@@ -1272,8 +1629,9 @@ docs.newUntitled();
   try {
     const { listen } = await import('@tauri-apps/api/event');
     await listen('startup-payload', (event) => handleStartupPayload(event.payload));
-    const initial = await tauriInvoke('get_startup_payload').catch(() => null);
-    if (initial) await handleStartupPayload(initial);
+    // Everything asked for until now; from here on it comes as events.
+    const asked = await tauriInvoke('take_startup_payloads').catch(() => []);
+    for (const payload of asked ?? []) await handleStartupPayload(payload);
   } catch {
     // Not running inside Tauri (e.g. `vite dev` preview in a browser).
   }

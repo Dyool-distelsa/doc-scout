@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { button } from './dom.js';
 import { openModal } from './modal.js';
 import { createSettingsPanel } from './settings.js';
@@ -12,18 +13,34 @@ function openPanelDialog(title, fill) {
   const modal = openModal({ title });
   modal.dialog.classList.add('modal--panel');
   fill(modal.body);
-  const close = button('Close', 'primary', () => modal.close());
+  const close = button(t('Close'), 'primary', () => modal.close());
   modal.footer.appendChild(close);
   modal.focus(close);
   return modal;
 }
 
-/** @param {(message: string, kind?: string) => void} notify */
-export function openSettingsDialog(notify) {
-  return openPanelDialog('Settings', (body) => createSettingsPanel(body, notify));
+/**
+ * @param {(message: string, kind?: string) => void} notify
+ * @param {Parameters<typeof createSettingsPanel>[2]} [options]
+ */
+export function openSettingsDialog(notify, options) {
+  return openPanelDialog(t('Settings'), (body) => createSettingsPanel(body, notify, options));
 }
 
-/** @param {{ isTauri: boolean, notify: (message: string, kind?: string) => void }} deps */
+/**
+ * `deps.onUse` runs a tool picked in the dialog, once it has closed.
+ * @param {Parameters<typeof createHelpPanel>[1]} deps
+ */
 export function openHelpDialog(deps) {
-  return openPanelDialog('Help', (body) => createHelpPanel(body, deps));
+  const modal = openPanelDialog(t('Help'), (body) =>
+    createHelpPanel(body, {
+      ...deps,
+      onUse: (tool) => {
+        modal.close();
+        deps.onUse?.(tool);
+      },
+    })
+  );
+  modal.dialog.classList.add('modal--help');
+  return modal;
 }

@@ -5,6 +5,8 @@
  * tested in vaultPush.test.js.
  */
 
+import { t } from '../i18n.js';
+import { parseJson as parseExactJson, stringifyJson } from '../tools/exactJson.js';
 import { diffJson, describeDiff } from '../tools/diff.js';
 
 /** What stands in for a value until the user asks to see it. A fixed length, so it says nothing about the value. */
@@ -14,20 +16,23 @@ export const MASK = '••••••';
 export const DEFAULT_ROW_LIMIT = 200;
 
 /** A displayed value is cut here so one huge string cannot flood the dialog. */
-const MAX_VALUE_LENGTH = 120;
+const MAX_VALUE_LENGTH = 2000;
+
+/** What stays visible before the first difference of a value that is cut. */
+const LEAD = 60;
 
 /** Above this many line pairs the line diff is not computed exactly. */
 const MAX_LINE_PAIRS = 4_000_000;
 
 const ENVIRONMENTS = Object.freeze({
-  dev: Object.freeze({ id: 'dev', label: 'Development', short: 'DEV', tone: 'neutral' }),
+  dev: Object.freeze({ id: 'dev', label: t('Development'), short: 'DEV', tone: 'neutral' }),
   qa: Object.freeze({ id: 'qa', label: 'QA', short: 'QA', tone: 'caution' }),
-  stg: Object.freeze({ id: 'stg', label: 'Staging', short: 'STG', tone: 'caution' }),
-  prod: Object.freeze({ id: 'prod', label: 'Production', short: 'PROD', tone: 'danger' }),
+  stg: Object.freeze({ id: 'stg', label: t('Staging'), short: 'STG', tone: 'caution' }),
+  prod: Object.freeze({ id: 'prod', label: t('Production'), short: 'PROD', tone: 'danger' }),
   unknown: Object.freeze({
     id: 'unknown',
-    label: 'Unknown environment',
-    short: 'UNKNOWN',
+    label: t('Unknown environment'),
+    short: t('UNKNOWN'),
     tone: 'danger',
   }),
 });
@@ -77,29 +82,51 @@ export function maskValue(value) {
   return value === undefined ? '' : MASK;
 }
 
-function shorten(text) {
-  return text.length > MAX_VALUE_LENGTH ? `${text.slice(0, MAX_VALUE_LENGTH)}…` : text;
-}
-
-function displayValue(value) {
-  const text = JSON.stringify(value);
-  return text === undefined ? '' : shorten(text);
+/** `text` cut to a length that can be shown, around where it stops being like `other`. */
+function shorten(text, other = '') {
+  if (text.length <= MAX_VALUE_LENGTH) return text;
+  let first = 0;
+  while (first < text.length && text[first] === other[first]) first += 1;
+  const from = first < MAX_VALUE_LENGTH - LEAD ? 0 : Math.min(first - LEAD, text.length - MAX_VALUE_LENGTH);
+  const to = from + MAX_VALUE_LENGTH;
+  return `${from > 0 ? '…' : ''}${text.slice(from, to)}${to < text.length ? '…' : ''}`;
 }
 
 /** One side of a changed line: the line as it is, and its mask. */
-function lineCell(text) {
-  return { text: shorten(text), masked: MASK };
+function lineCell(text, other) {
+  return { text: shorten(text, other), masked: MASK };
 }
 
 /** One side of a changed row: the real text (shown only on request) and its mask. */
-function cell(value) {
-  return value === undefined ? null : { text: displayValue(value), masked: maskValue(value) };
+function cell(value, other) {
+  if (value === undefined) return null;
+  return { text: shorten(stringifyJson(value) ?? '', stringifyJson(other) ?? ''), masked: maskValue(value) };
+}
+
+/** The line each one replaces, so both are cut at the same place. */
+function lineRowsToShow(changes) {
+  const rows = [];
+  for (let i = 0; i < changes.length; ) {
+    let added = i;
+    while (changes[added]?.kind === 'removed') added += 1;
+    let end = added;
+    while (changes[end]?.kind === 'added') end += 1;
+    for (let k = i; k < end; k += 1) {
+      const { kind, line, text } = changes[k];
+      const twin = kind === 'removed' ? k - i + added : k - added + i;
+      const paired = kind === 'removed' ? twin < end : twin < added;
+      const shown = lineCell(text, paired ? changes[twin].text : undefined);
+      rows.push({ kind, line, before: kind === 'removed' ? shown : null, after: kind === 'removed' ? null : shown });
+    }
+    i = end;
+  }
+  return rows;
 }
 
 function parseJson(text) {
   if (typeof text !== 'string') return { ok: false };
   try {
-    return { ok: true, value: JSON.parse(text) };
+    return { ok: true, value: parseExactJson(text) };
   } catch {
     return { ok: false };
   }
@@ -113,7 +140,7 @@ const KIND_OF_DIFF = { added: 'added', removed: 'removed', modified: 'changed', 
 
 /**
  * The key-level differences between two JSON texts, built on `diffJson`. The
- * values are for display only (a parsed number loses its exact spelling);
+ * values are for display only (a parsed number may be spelled differently);
  * what is pushed is decided by the backend.
  * @param {string} fromText
  * @param {string} toText
@@ -133,8 +160,8 @@ export function diffRows(fromText, toText, { limit = DEFAULT_ROW_LIMIT } = {}) {
     return {
       path: change.path,
       kind,
-      before: kind === 'moved' ? null : cell(change.oldValue),
-      after: kind === 'moved' ? null : cell(change.newValue),
+      before: kind === 'moved' ? null : cell(change.oldValue, change.newValue),
+      after: kind === 'moved' ? null : cell(change.newValue, change.oldValue),
     };
   });
   const counts = emptyCounts();
@@ -176,18 +203,13 @@ export function lineRows(fromText, toText, { limit = DEFAULT_ROW_LIMIT } = {}) {
     endB -= 1;
   }
 
-  const rows = [];
+  const changes = [];
   const counts = emptyCounts();
   let total = 0;
   const push = (kind, line, text) => {
     total += 1;
     counts[kind] += 1;
-    if (rows.length >= limit) return;
-    rows.push(
-      kind === 'removed'
-        ? { kind, line, before: lineCell(text), after: null }
-        : { kind, line, before: null, after: lineCell(text) }
-    );
+    if (changes.length < limit) changes.push({ kind, line, text });
   };
 
   const n = endA - start;
@@ -222,7 +244,7 @@ export function lineRows(fromText, toText, { limit = DEFAULT_ROW_LIMIT } = {}) {
       }
     }
   }
-  return { ok: true, rows, total, truncated: total > rows.length, counts };
+  return { ok: true, rows: lineRowsToShow(changes), total, truncated: total > changes.length, counts };
 }
 
 function withoutOk({ rows, total, truncated, counts }) {
@@ -247,8 +269,8 @@ export function changeRows(format, fromText, toText, options) {
   return { mode: 'lines', ...withoutOk(lines) };
 }
 
-function plural(count, one, many) {
-  return `${count} ${count === 1 ? one : many}`;
+function countLines(count) {
+  return t(count === 1 ? '{0} line' : '{0} lines', count);
 }
 
 /**
@@ -261,22 +283,22 @@ function plural(count, one, many) {
 export function changeSummary(change) {
   if (change.total === 0) {
     return change.mode === 'keys'
-      ? 'No key-level changes (formatting or key order only)'
-      : 'No line changes';
+      ? t('No key-level changes (formatting or key order only)')
+      : t('No line changes');
   }
   const { added, removed, changed, moved } = change.counts;
   const parts = [];
   if (change.mode === 'keys') {
-    if (added) parts.push(`${added} added`);
-    if (changed) parts.push(`${changed} changed`);
-    if (removed) parts.push(`${removed} removed`);
-    if (moved) parts.push(`${moved} moved`);
+    if (added) parts.push(t('{0} added', added));
+    if (changed) parts.push(t('{0} changed', changed));
+    if (removed) parts.push(t('{0} removed', removed));
+    if (moved) parts.push(t('{0} moved', moved));
   } else {
-    if (added) parts.push(`${plural(added, 'line', 'lines')} added`);
-    if (removed) parts.push(`${plural(removed, 'line', 'lines')} removed`);
+    if (added) parts.push(t('{0} added', countLines(added)));
+    if (removed) parts.push(t('{0} removed', countLines(removed)));
   }
   const text = parts.join(' · ');
-  return change.truncated ? `${text} (showing ${change.rows.length})` : text;
+  return change.truncated ? t('{0} (showing {1})', text, change.rows.length) : text;
 }
 
 /**
@@ -296,7 +318,7 @@ export function shortVersion(version) {
  */
 export function pushSuccessMessage(name, newVersion) {
   const short = shortVersion(newVersion);
-  if (short === '') return `Pushed ${name}`;
+  if (short === '') return t('Pushed {0}', name);
   const ellipsis = newVersion.length > short.length ? '…' : '';
-  return `Pushed ${name} (v ${short}${ellipsis})`;
+  return t('Pushed {0} (v {1}{2})', name, short, ellipsis);
 }

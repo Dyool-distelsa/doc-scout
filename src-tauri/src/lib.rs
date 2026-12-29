@@ -1,42 +1,76 @@
 mod cli;
 mod document;
 mod drafts;
+mod error_log;
 mod fs_ops;
 mod git_status;
 mod shell_integration;
 mod vault;
 
+use std::path::Path;
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
-/// The most recent startup payload (initial launch argv, or the argv
-/// handed to us by a later invocation via the single-instance plugin).
-pub struct StartupState(pub Mutex<cli::StartupPayload>);
+/// What the app was asked to open before the frontend could listen: the
+/// initial argv, and those of later launches handed over by the
+/// single-instance plugin (Explorer starts one process per selected file).
+/// `None` once the frontend took them and listens to `startup-payload`.
+pub struct StartupState(pub Mutex<Option<Vec<cli::StartupPayload>>>);
 
-/// The frontend calls this once it has mounted, in case it registers
-/// its `startup-payload` event listener too late to catch an event
-/// emitted before the window existed.
+impl StartupState {
+    /// Keep `payload` for the frontend, or give it back when it already
+    /// listens and an event has to be sent instead.
+    fn queue(&self, payload: cli::StartupPayload) -> Option<cli::StartupPayload> {
+        match self.0.lock().unwrap().as_mut() {
+            Some(waiting) => {
+                waiting.push(payload);
+                None
+            }
+            None => Some(payload),
+        }
+    }
+
+    fn take(&self) -> Vec<cli::StartupPayload> {
+        self.0.lock().unwrap().take().unwrap_or_default()
+    }
+}
+
+/// The frontend calls this once, after registering its `startup-payload`
+/// listener, so nothing is lost nor opened twice.
 #[tauri::command]
-fn get_startup_payload(state: tauri::State<StartupState>) -> cli::StartupPayload {
-    state.0.lock().unwrap().clone()
+fn take_startup_payloads(state: tauri::State<StartupState>) -> Vec<cli::StartupPayload> {
+    state.take()
+}
+
+/// Start the app again, for a setting that is only read at startup. The
+/// frontend has already asked about anything that would be lost.
+#[tauri::command]
+fn restart_app(app: tauri::AppHandle) {
+    app.request_restart();
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let args: Vec<String> = std::env::args().collect();
-    let initial_payload = cli::parse_argv(&args);
+    let cwd = std::env::current_dir().unwrap_or_default();
+    let initial_payload = cli::parse_argv(&args, &cwd);
 
     tauri::Builder::default()
         // Ensures a second "Open with" / context-menu click reuses this
         // running instance instead of spawning a duplicate window.
-        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            let payload = cli::parse_argv(&argv);
-            if let Some(state) = app.try_state::<StartupState>() {
-                *state.0.lock().unwrap() = payload.clone();
-            }
+        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+            let payload = cli::parse_argv(&argv, Path::new(&cwd));
+            let event = match app.try_state::<StartupState>() {
+                Some(state) => state.queue(payload),
+                None => Some(payload),
+            };
             if let Some(window) = app.get_webview_window("main") {
+                // A minimized window ignores the focus request.
+                let _ = window.unminimize();
                 let _ = window.set_focus();
-                let _ = window.emit("startup-payload", payload);
+                if let Some(payload) = event {
+                    let _ = window.emit("startup-payload", payload);
+                }
             }
         }))
         .plugin(tauri_plugin_dialog::init())
@@ -58,15 +92,20 @@ pub fn run() {
         })
         // Startup cleanup also covers a crash, which skips the exit hook above.
         .setup(|app| {
+            error_log::log_panics(app.handle());
             vault::commands::cleanup_workspace(app.handle());
+            shell_integration::refresh_context_menu();
             Ok(())
         })
-        .manage(StartupState(Mutex::new(initial_payload)))
+        .manage(StartupState(Mutex::new(Some(vec![initial_payload]))))
         // Shared by every vault command call, so a push preview made by one
         // call is seen by the push of the next.
         .manage(vault::preview_gate::PreviewGate::default())
         .invoke_handler(tauri::generate_handler![
-            get_startup_payload,
+            take_startup_payloads,
+            restart_app,
+            error_log::log_error,
+            error_log::show_log,
             fs_ops::read_json_file,
             fs_ops::duplicate_file,
             document::open_document,
@@ -94,5 +133,24 @@ pub fn run() {
             vault::commands::vault_local_changes,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running json-scout");
+        .expect("error while running doc-scout");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn launches_wait_until_the_frontend_takes_them_and_then_are_sent() {
+        let file = |name: &str| cli::StartupPayload {
+            kind: cli::PayloadKind::File,
+            path: Some(name.to_string()),
+        };
+        let state = StartupState(Mutex::new(Some(vec![file("a")])));
+        assert!(state.queue(file("b")).is_none());
+        let taken: Vec<_> = state.take().into_iter().filter_map(|p| p.path).collect();
+        assert_eq!(taken, ["a", "b"]);
+        assert_eq!(state.queue(file("c")).and_then(|p| p.path).as_deref(), Some("c"));
+        assert!(state.take().is_empty());
+    }
 }

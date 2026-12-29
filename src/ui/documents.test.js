@@ -113,6 +113,21 @@ describe('documents', () => {
     expect(onActiveChange).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'json' }));
   });
 
+  it('reads a file with another extension by its contents, and keeps that kind', () => {
+    const { docs } = setup();
+    docs.openFile('C:/x/notes.md.txt', '# Title');
+    const id = docs.active().id;
+    expect(docs.active().kind).toBe('markdown');
+    docs.openFile('C:/x/data.txt', '{"a":1}');
+    expect(docs.active().kind).toBe('json');
+    docs.activate(id);
+    expect(docs.active().kind).toBe('markdown');
+    docs.retarget('C:/x/notes.md.txt', 'C:/x/other.txt');
+    expect(docs.active().kind).toBe('markdown');
+    docs.retarget('C:/x/other.txt', 'C:/x/other.json');
+    expect(docs.active().kind).toBe('json');
+  });
+
   it('keeps each tab’s text when switching', () => {
     const { docs, editor } = setup();
     const first = docs.newUntitled();
@@ -347,6 +362,29 @@ describe('documents', () => {
       expect(docs.tabs()).toHaveLength(1);
     });
   });
+});
+
+describe('a draft that could not be written', () => {
+  it('is reported as unsaved and written on the next flush', async () => {
+    const { docs, editor, drafts } = setup();
+    docs.newUntitled();
+    const { id, title } = docs.active();
+    drafts.save.mockRejectedValueOnce('locked');
+    editor.type('text');
+    docs.markEdited();
+    await docs.flushDrafts();
+    expect(docs.unsavedFiles()).toEqual([title]);
+    await docs.flushDrafts();
+    expect(drafts.map.get(id)).toBe('text');
+    expect(docs.unsavedFiles()).toEqual([]);
+  });
+});
+
+it('follows a renamed file whatever the case of its path', () => {
+  const { docs } = setup();
+  docs.openFile('C:\\Dir\\a.json', 'a');
+  docs.retarget('c:/dir', 'C:\\new');
+  expect(docs.active().path).toBe('C:\\new\\a.json');
 });
 
 describe('saving while the user keeps working', () => {

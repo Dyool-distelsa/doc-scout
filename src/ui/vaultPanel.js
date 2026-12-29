@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import {
   filterSecrets,
   isValidVaultName,
@@ -24,11 +25,11 @@ import { closeDecision, askDiscardOnClose } from './closeGuard.js';
 
 const RECENT_STORAGE_KEY = 'json-scout.vault.recent';
 const INVALID_NAME_MESSAGE =
-  'Vault names use letters, digits and hyphens only, and cannot start with a hyphen.';
+  t('Vault names use letters, digits and hyphens only, and cannot start with a hyphen.');
 const BADGE_TITLES = {
-  remote: 'Not pulled yet',
-  clean: 'Pulled, no local edits',
-  modified: 'Pulled, edited locally',
+  remote: t('Not pulled yet'),
+  clean: t('Pulled, no local edits'),
+  modified: t('Pulled, edited locally'),
 };
 
 function readRecentVaults() {
@@ -67,24 +68,26 @@ function writeRecentVaults(list) {
  *   notify: (message: string, kind?: 'success'|'error'|'info') => void,
  *   isTauri: boolean,
  *   onCleared?: () => void,
+ *   getUnsavedSecrets?: () => Array<{ vault: string, title: string, path: string }>,
  *   onVaultChanged?: (vault: string|null) => void,
  * }} deps
  *   `onCleared` runs after Clear removed the pulled files, so editors showing
- *   them can be closed.
+ *   them can be closed. `getUnsavedSecrets` lists the open ones with edits that
+ *   were never saved, which the backend cannot see.
  * @returns {{
  *   activate: () => void,
  *   deactivate: () => void,
  *   refreshLocalStates: () => Promise<void>,
  * }}
  */
-export function createVaultPanel(container, { invoke, openFile, notify, isTauri, onCleared, onVaultChanged }) {
+export function createVaultPanel(container, { invoke, openFile, notify, isTauri, onCleared, onVaultChanged, getUnsavedSecrets = () => [] }) {
   container.innerHTML = '';
   const root = el('div', 'vault-panel');
   container.appendChild(root);
 
   if (!isTauri) {
     root.appendChild(
-      el('p', 'vault-panel__notice', 'Azure Key Vault sync is only available in the desktop app.')
+      el('p', 'vault-panel__notice', t('Azure Key Vault sync is only available in the desktop app.'))
     );
     return { activate() {}, deactivate() {}, refreshLocalStates: async () => {} };
   }
@@ -120,18 +123,18 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
   form.noValidate = true;
   const nameInput = el('input', 'vault-input');
   nameInput.type = 'text';
-  nameInput.placeholder = 'Key Vault name';
-  nameInput.setAttribute('aria-label', 'Key Vault name');
+  nameInput.placeholder = t('Key Vault name');
+  nameInput.setAttribute('aria-label', t('Key Vault name'));
   nameInput.autocomplete = 'off';
   nameInput.spellcheck = false;
-  const loadButton = el('button', 'primary vault-load', 'Load');
+  const loadButton = el('button', 'primary vault-load', t('Load'));
   loadButton.type = 'submit';
-  const clearButton = button('Clear', 'vault-btn vault-clear', () => clear());
-  clearButton.title = 'Clear the loaded vault and delete the pulled secret files';
+  const clearButton = button(t('Clear'), 'vault-btn vault-clear', () => clear());
+  clearButton.title = t('Clear the loaded vault and delete the pulled secret files');
   form.append(nameInput, loadButton, clearButton);
 
   const chips = el('div', 'vault-chips');
-  chips.setAttribute('aria-label', 'Recent vaults');
+  chips.setAttribute('aria-label', t('Recent vaults'));
   const messageEl = el('div', 'vault-message');
   messageEl.setAttribute('role', 'status');
   messageEl.setAttribute('aria-live', 'polite');
@@ -139,11 +142,11 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
   const diagnosticEl = el('section', 'vault-diagnostic');
   diagnosticEl.setAttribute('aria-labelledby', 'vault-diagnostic-title');
   diagnosticEl.hidden = true;
-  const diagnosticTitle = el('h3', 'vault-diagnostic__title', 'Last diagnostic');
+  const diagnosticTitle = el('h3', 'vault-diagnostic__title', t('Last diagnostic'));
   diagnosticTitle.id = 'vault-diagnostic-title';
   const diagnosticSummary = el('p', 'vault-diagnostic__summary');
   const diagnosticTools = el('div', 'vault-diagnostic__tools');
-  const diagnosticCopy = button('Copy report', 'vault-btn vault-diagnostic__copy', () => {
+  const diagnosticCopy = button(t('Copy report'), 'vault-btn vault-diagnostic__copy', () => {
     copyDiagnosticReport();
   });
   const diagnosticStatus = el('p', 'vault-diagnostic__status');
@@ -151,9 +154,9 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
   diagnosticStatus.setAttribute('aria-live', 'polite');
   const diagnosticDetails = document.createElement('details');
   diagnosticDetails.className = 'vault-diagnostic__details';
-  const diagnosticDetailsSummary = el('summary', undefined, 'View full report');
+  const diagnosticDetailsSummary = el('summary', undefined, t('View full report'));
   const diagnosticReportEl = el('textarea', 'vault-diagnostic__report');
-  diagnosticReportEl.setAttribute('aria-label', 'Diagnostic report');
+  diagnosticReportEl.setAttribute('aria-label', t('Diagnostic report'));
   diagnosticReportEl.readOnly = true;
   diagnosticReportEl.rows = 7;
   diagnosticReportEl.spellcheck = false;
@@ -165,14 +168,14 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
   const identityEl = el('div', 'vault-identity');
   const searchInput = el('input', 'vault-input vault-search');
   searchInput.type = 'search';
-  searchInput.placeholder = 'Search secrets';
-  searchInput.setAttribute('aria-label', 'Search secrets');
+  searchInput.placeholder = t('Search secrets');
+  searchInput.setAttribute('aria-label', t('Search secrets'));
   searchInput.autocomplete = 'off';
   searchInput.spellcheck = false;
   const summaryEl = el('div', 'vault-summary');
   summaryEl.setAttribute('aria-live', 'polite');
   const listEl = el('ul', 'vault-list');
-  listEl.setAttribute('aria-label', 'Secrets');
+  listEl.setAttribute('aria-label', t('Secrets'));
   const listSection = el('div', 'vault-results');
   listSection.append(identityEl, searchInput, summaryEl, listEl);
   root.append(authEl, form, chips, messageEl, diagnosticEl, listSection);
@@ -209,7 +212,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
         nameInput.value = name;
         load(name);
       });
-      chip.title = `Load ${name}`;
+      chip.title = t('Load {0}', name);
       chip.disabled = state.busy !== null;
       chips.appendChild(chip);
     }
@@ -232,13 +235,13 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       diagnosticDetails.open = false;
       return;
     }
-    diagnosticSummary.textContent = diagnosticToast(entry.diagnostic) ?? 'Diagnostic report available.';
+    diagnosticSummary.textContent = diagnosticToast(entry.diagnostic) ?? t('Diagnostic report available.');
     diagnosticReportEl.value = entry.report;
     diagnosticReportEl.hidden = false;
     if (entry.copyState === 'copied') {
-      diagnosticStatus.textContent = 'Report copied.';
+      diagnosticStatus.textContent = t('Report copied.');
     } else if (entry.copyState === 'fallback') {
-      diagnosticStatus.textContent = 'Clipboard unavailable. Select and copy the report below.';
+      diagnosticStatus.textContent = t('Clipboard unavailable. Select and copy the report below.');
       diagnosticDetails.open = true;
     } else {
       diagnosticStatus.textContent = '';
@@ -251,7 +254,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       identityEl.textContent = '';
       return;
     }
-    const parts = [`Signed in as ${identity.user}`];
+    const parts = [t('Signed in as {0}', identity.user)];
     if (identity.subscription) parts.push(identity.subscription);
     identityEl.textContent = parts.join(' · ');
   }
@@ -259,9 +262,9 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
   function renderBusy() {
     const busy = state.busy !== null;
     loadButton.disabled = busy;
-    loadButton.textContent = state.busy?.kind === 'load' ? 'Loading…' : 'Load';
+    loadButton.textContent = state.busy?.kind === 'load' ? t('Loading…') : t('Load');
     clearButton.disabled = busy;
-    clearButton.textContent = state.busy?.kind === 'clear' ? 'Clearing…' : 'Clear';
+    clearButton.textContent = state.busy?.kind === 'clear' ? t('Clearing…') : t('Clear');
     root.setAttribute('aria-busy', busy ? 'true' : 'false');
     renderChips();
   }
@@ -271,7 +274,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     if (item.enabled === false) row.classList.add('vault-row--disabled');
 
     const nameEl = el('span', 'vault-row__name', item.name);
-    nameEl.title = item.enabled === false ? `${item.name} (disabled in Key Vault)` : item.name;
+    nameEl.title = item.enabled === false ? t('{0} (disabled in Key Vault)', item.name) : item.name;
     const badge = el('span', `vault-badge vault-badge--${item.localState}`, item.localState);
     badge.title = BADGE_TITLES[item.localState] ?? '';
     row.append(nameEl);
@@ -279,20 +282,20 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     row.appendChild(badge);
 
     const isPulling = state.busy?.kind === 'pull' && state.busy.name === item.name;
-    const pullButton = el('button', 'primary vault-row__action', isPulling ? 'Pulling…' : 'Pull');
+    const pullButton = el('button', 'primary vault-row__action', isPulling ? t('Pulling…') : t('Pull'));
     pullButton.type = 'button';
     pullButton.disabled = state.busy !== null;
-    pullButton.setAttribute('aria-label', `Pull ${item.name}`);
+    pullButton.setAttribute('aria-label', t('Pull {0}', item.name));
     pullButton.addEventListener('click', () => requestPull(item));
     row.appendChild(pullButton);
 
     let pushButton = null;
     if (item.localState === 'modified') {
       const isPreviewing = state.busy?.kind === 'push-preview' && state.busy.name === item.name;
-      pushButton = el('button', 'vault-btn vault-row__action', isPreviewing ? 'Checking…' : 'Push');
+      pushButton = el('button', 'vault-btn vault-row__action', isPreviewing ? t('Checking…') : t('Push'));
       pushButton.type = 'button';
       pushButton.disabled = state.busy !== null;
-      pushButton.setAttribute('aria-label', `Push ${item.name}`);
+      pushButton.setAttribute('aria-label', t('Push {0}', item.name));
       pushButton.addEventListener('click', () => requestPush(item));
       row.appendChild(pushButton);
       focusTargets?.set(`${item.name}:push`, pushButton);
@@ -303,13 +306,13 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       if (pushButton) pushButton.hidden = true;
       const confirm = el('div', 'vault-confirm');
       confirm.setAttribute('role', 'group');
-      confirm.setAttribute('aria-label', `Confirm discarding local edits to ${item.name}`);
-      confirm.appendChild(el('span', 'vault-confirm__text', 'Discard local edits?'));
-      const discard = button('Discard and pull', 'danger vault-confirm__btn', () => {
+      confirm.setAttribute('aria-label', t('Confirm discarding local edits to {0}', item.name));
+      confirm.appendChild(el('span', 'vault-confirm__text', t('Discard local edits?')));
+      const discard = button(t('Discard and pull'), 'danger vault-confirm__btn', () => {
         state.confirmName = null;
-        pull(item);
+        pull(item, { confirmed: true });
       });
-      const cancel = button('Cancel', 'vault-btn vault-confirm__btn', () => {
+      const cancel = button(t('Cancel'), 'vault-btn vault-confirm__btn', () => {
         state.confirmName = null;
         renderList();
         focusTargets?.get(item.name)?.focus();
@@ -337,15 +340,15 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     listEl.replaceChildren(...matches.map((item) => renderRow(item, rowFocusTargets)));
 
     if (state.items.length === 0) {
-      summaryEl.textContent = `${state.vault} has no secrets.`;
+      summaryEl.textContent = t('{0} has no secrets.', state.vault);
     } else if (matches.length === 0) {
-      summaryEl.textContent = `No secrets match "${state.query.trim()}".`;
+      summaryEl.textContent = t('No secrets match "{0}".', state.query.trim());
     } else {
       const total = state.items.length;
       summaryEl.textContent =
         matches.length === total
-          ? `${state.vault} · ${total} ${total === 1 ? 'secret' : 'secrets'}`
-          : `${state.vault} · ${matches.length} of ${total} secrets`;
+          ? t(total === 1 ? '{0} · {1} secret' : '{0} · {1} secrets', state.vault, total)
+          : t('{0} · {1} of {2} secrets', state.vault, matches.length, total);
     }
     searchInput.hidden = state.items.length === 0;
   }
@@ -547,11 +550,14 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       } catch (err) {
         changes = err;
       }
-      const decision = closeDecision(changes, { verb: 'Clear' });
+      const decision = closeDecision(changes, {
+        verb: t('Clear'),
+        unsavedFiles: getUnsavedSecrets().map(({ path }) => path),
+      });
       if (decision.action === 'ask') {
         const confirmed = await askDiscardOnClose(decision, {
-          title: 'Clear pulled secrets',
-          confirmLabel: 'Discard and clear',
+          title: t('Clear pulled secrets'),
+          confirmLabel: t('Discard and clear'),
         });
         if (!confirmed) return;
       }
@@ -567,13 +573,21 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     }
   }
 
+  /** Whether an open tab holds edits of this secret that were never saved. */
+  const hasUnsavedEdits = (item) =>
+    getUnsavedSecrets().some(
+      ({ vault, title }) =>
+        // Azure ignores the case of both names.
+        vault?.toLowerCase() === state.vault?.toLowerCase() && title.toLowerCase().startsWith(`${item.name.toLowerCase()}.`)
+    );
+
   /**
-   * Entry point for a click on Pull. A `modified` secret asks before its
-   * local edits are overwritten.
+   * Entry point for a click on Pull. A secret with local edits, saved or still
+   * in an open tab, asks before they are overwritten.
    */
   function requestPull(item) {
     if (state.busy) return;
-    if (needsPullConfirmation(item)) {
+    if (needsPullConfirmation(item) || hasUnsavedEdits(item)) {
       state.confirmName = item.name;
       renderList();
       rowFocusTargets.get(`${item.name}:cancel`)?.focus();
@@ -582,7 +596,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     pull(item);
   }
 
-  async function pull(item) {
+  async function pull(item, { confirmed = false } = {}) {
     if (state.busy) return;
     const vault = state.vault;
     state.busy = { kind: 'pull', name: item.name };
@@ -605,12 +619,22 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
         // do not go on to fetch the secret and open it.
         if (!state.active) return;
       }
+      // Typed while the state was being read.
+      if (!confirmed && hasUnsavedEdits(item)) {
+        state.confirmName = item.name;
+        return;
+      }
       const result = await invoke('vault_pull', { vault, name: item.name });
       const current = state.items.find((entry) => entry.name === item.name);
       if (current) current.localState = 'clean';
       state.itemsGen += 1;
+      // Typed while it was being pulled: saving that tab asks which version to keep.
+      if (!confirmed && hasUnsavedEdits(item)) {
+        notify?.(t('Pulled "{0}", but its open tab was edited meanwhile and keeps your edits.', item.name), 'info');
+        return;
+      }
       const opened = await openFile(result.path, { vaultName: vault });
-      if (opened !== false) notify?.(`Pulled "${item.name}" from ${vault}.`, 'success');
+      if (opened !== false) notify?.(t('Pulled "{0}" from {1}.', item.name, vault), 'success');
     } catch (err) {
       handleCallError(err);
     } finally {
@@ -656,7 +680,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     }
     if (preview?.changed !== true) {
       render();
-      notify?.('No changes to push', 'info');
+      notify?.(t('No changes to push'), 'info');
       focusRow();
       return;
     }

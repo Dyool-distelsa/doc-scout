@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { parseDocument } from './parseDocument.js';
 import { repairJson } from './repair.js';
 import { sortKeysJson } from './sortKeys.js';
@@ -22,7 +23,7 @@ import { formatJson } from './format.js';
 export function processPastedJson(text, { indent = 2 } = {}) {
   const original = text ?? '';
   if (original.trim() === '') {
-    return { ok: false, text: original, error: 'Nothing to process: the text is empty.' };
+    return { ok: false, text: original, error: t('Nothing to process: the text is empty.') };
   }
 
   const steps = [];
@@ -38,7 +39,7 @@ export function processPastedJson(text, { indent = 2 } = {}) {
     }
     parsed = parseDocument(repairedText);
     if (!parsed.valid || parsed.value === null || typeof parsed.value !== 'object') {
-      return { ok: false, text: original, error: 'The text is not JSON and could not be repaired.' };
+      return { ok: false, text: original, error: t('The text is not JSON and could not be repaired.') };
     }
     source = repairedText;
     steps.push('repaired');

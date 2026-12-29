@@ -24,7 +24,7 @@ describe('createHelpPanel', () => {
     document.body.appendChild(container);
     createHelpPanel(container, { isTauri: false, notify: vi.fn() });
     const text = container.textContent;
-    expect(text).toContain('github.com/Dyool-distelsa/json-scout');
+    expect(text).toContain('github.com/Dyool-distelsa/doc-scout');
     expect(text).toContain('Contributing');
     expect(text).toContain('npm run tauri dev');
     expect(text).toContain('Created and maintained by Dylan Yool, owner of the repository.');

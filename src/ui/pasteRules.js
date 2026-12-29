@@ -3,15 +3,17 @@
  * editor's DOM glue so they can be unit tested (see pasteRules.test.js).
  */
 
+import { t } from '../i18n.js';
+
 const STEP_LABELS = {
-  repaired: 'repaired',
-  sorted: 'sorted keys',
-  formatted: 'formatted',
+  repaired: t('repaired'),
+  sorted: t('sorted keys'),
+  formatted: t('formatted'),
 };
 
 /** Toast shown when pasted text is left untouched because it cannot be repaired. */
 export const PASTE_FAILURE_MESSAGE =
-  'Pasted text is not valid JSON and could not be repaired; it was inserted as-is.';
+  t('Pasted text is not valid JSON and could not be repaired; it was inserted as-is.');
 
 /**
  * The pipeline only runs when the paste would replace the whole document:
@@ -33,8 +35,8 @@ export function shouldProcessPaste(docLength, selectionFrom, selectionTo) {
  */
 export function describePasteSuccess(steps) {
   const labels = steps.map((step) => STEP_LABELS[step] ?? step);
-  if (labels.length === 0) return 'Pasted';
+  if (labels.length === 0) return t('Pasted');
   const last = labels[labels.length - 1];
   const head = labels.slice(0, -1);
-  return head.length === 0 ? `Pasted and ${last}` : `Pasted, ${head.join(', ')} and ${last}`;
+  return head.length === 0 ? t('Pasted and {0}', last) : t('Pasted, {0} and {1}', head.join(', '), last);
 }

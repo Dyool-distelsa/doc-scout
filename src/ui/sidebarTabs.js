@@ -3,9 +3,11 @@
  * main.js; everything here is unit tested in sidebarTabs.test.js.
  */
 
+import { t } from '../i18n.js';
+
 /** `plugin`: id of the plugin that owns the tab, or null for a built-in tab. */
 export const SIDEBAR_TABS = Object.freeze([
-  Object.freeze({ id: 'files', label: 'Files', plugin: null }),
+  Object.freeze({ id: 'files', label: t('Files'), plugin: null }),
   Object.freeze({ id: 'vault', label: 'Vault', plugin: 'vault' }),
 ]);
 
@@ -39,7 +41,7 @@ export function resolveSidebarTab(requested, visible) {
  * @returns {string}
  */
 export function sidebarTabLabel(id) {
-  return SIDEBAR_TABS.find((tab) => tab.id === id)?.label ?? 'Files';
+  return SIDEBAR_TABS.find((tab) => tab.id === id)?.label ?? t('Files');
 }
 
 /**

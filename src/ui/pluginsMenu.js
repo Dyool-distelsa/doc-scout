@@ -1,3 +1,4 @@
+import { t } from '../i18n.js';
 import { clampMenuPosition } from './menuState.js';
 
 /**
@@ -25,7 +26,7 @@ export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle })
   button.type = 'button';
   button.className = 'tool-btn';
   button.textContent = 'Plugins';
-  button.title = 'Turn optional plugins on or off';
+  button.title = t('Turn optional plugins on or off');
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', popoverId);
@@ -55,7 +56,7 @@ export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle })
     const note = document.createElement('div');
     note.className = 'plugins-row__note';
     note.id = `plugin-${plugin.id}-note`;
-    note.textContent = 'Needs the desktop app.';
+    note.textContent = t('Needs the desktop app.');
     text.append(label, description, note);
 
     const toggle = document.createElement('button');

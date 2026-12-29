@@ -1,3 +1,6 @@
+import { t } from '../i18n.js';
+import { button } from './dom.js';
+
 /**
  * Render the Files panel: the JSON files of the opened folder as a tree
  * (folders first, then files). Folders start collapsed except the root;
@@ -6,8 +9,9 @@
  * @param {(path: string) => void} onSelect called with the file's full path
  * @param {(path: string, event: MouseEvent, kind: 'file'|'dir') => void} [onContextMenu]
  *   a file or folder was right-clicked; the caller shows its menu
+ * @param {() => void} [onOpenFolder] offered while no folder is open
  */
-export function createSidebar(container, onSelect, onContextMenu) {
+export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) {
   /** @type {{ root: TreeDir, truncated?: boolean } | null} */
   let tree = null;
   let activePath = null;
@@ -17,7 +21,8 @@ export function createSidebar(container, onSelect, onContextMenu) {
   function render() {
     container.innerHTML = '';
     if (!tree) {
-      container.appendChild(message('No folder loaded'));
+      container.appendChild(message(t('No folder loaded')));
+      if (onOpenFolder) container.appendChild(button(t('Open Folder…'), 'vault-btn sidebar__open', onOpenFolder));
       return;
     }
     const { root } = tree;
@@ -28,10 +33,10 @@ export function createSidebar(container, onSelect, onContextMenu) {
     list.appendChild(renderDir(root, 0));
     container.appendChild(list);
     if (root.dirs.length === 0 && root.files.length === 0) {
-      container.appendChild(message('No JSON files in this folder'));
+      container.appendChild(message(t('No files to open in this folder')));
     }
     if (tree.truncated) {
-      container.appendChild(message('Large folder: only part of it is shown'));
+      container.appendChild(message(t('Large folder: only part of it is shown')));
     }
   }
 
