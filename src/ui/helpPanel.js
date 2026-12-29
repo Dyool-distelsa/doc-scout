@@ -80,10 +80,11 @@ function toolList(tools, onUse) {
  *   notify: (message: string, kind?: string) => void,
  *   kind?: import('./docKind.js').DocKind,
  *   onUse?: (tool: import('./toolCatalog.js').Tool) => void,
+ *   onShowLog?: () => void,
  * }} deps `kind` is the type of the open document, whose tools show first and
- *   can be used from here through `onUse`
+ *   can be used from here through `onUse`; `onShowLog` shows the error log
  */
-export function createHelpPanel(container, { isTauri, notify, kind = 'json', onUse }) {
+export function createHelpPanel(container, { isTauri, notify, kind = 'json', onUse, onShowLog }) {
   container.replaceChildren();
   const root = el('div', 'help-panel');
 
@@ -129,6 +130,13 @@ export function createHelpPanel(container, { isTauri, notify, kind = 'json', onU
     facts.append(el('dt', undefined, term), el('dd', 'help-mono', value));
   }
   about.appendChild(facts);
+
+  // Error log
+  const log = section(t('Error log'));
+  log.appendChild(
+    el('p', 'help-text', t('When something fails, the details are written to a file on this computer. It never holds the text of your documents, though it can name files and folders, and nothing is sent anywhere.'))
+  );
+  if (onShowLog) log.appendChild(button(t('Show the log'), 'vault-btn', onShowLog));
 
   // Repository
   const repo = section(t('Repository'));
@@ -187,7 +195,7 @@ export function createHelpPanel(container, { isTauri, notify, kind = 'json', onU
   const shortcutsPage = el('div', 'help-page');
   shortcutsPage.append(keys, tabs);
   const aboutPage = el('div', 'help-page');
-  aboutPage.append(about, credits, repo, contrib);
+  aboutPage.append(about, log, credits, repo, contrib);
 
   const pages = { tools: guide, shortcuts: shortcutsPage, about: aboutPage };
   const pageSwitch = createSegmented(

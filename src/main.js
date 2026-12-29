@@ -25,6 +25,8 @@ import { createSaver } from './ui/saveDocument.js';
 import { createBrandMark } from './ui/brandMark.js';
 import { createLoadingOverlay } from './ui/loadingOverlay.js';
 import { createBusyWork } from './ui/busyWork.js';
+import { createErrorLog, isUnexpected } from './ui/errorLog.js';
+import { readBuildInfo } from './ui/buildTag.js';
 import { createChangesPanel } from './ui/changesPanel.js';
 import { openChangeDiffDialog } from './ui/changeDiffDialog.js';
 import { initRightPanel } from './ui/rightPanel.js';
@@ -560,7 +562,43 @@ const changesPanel = createChangesPanel(document.getElementById('sidebar-changes
 
 async function tauriInvoke(command, args) {
   const { invoke } = await import('@tauri-apps/api/core');
-  return invoke(command, args);
+  try {
+    return await invoke(command, args);
+  } catch (err) {
+    // The vault has its own diagnostic report, made to leave secrets out.
+    if (command !== 'log_error' && !command.startsWith('vault_')) errorLog.record(command, err);
+    throw err;
+  }
+}
+
+const errorLog = createErrorLog({
+  write: async (entry) => {
+    if (isTauriRuntime()) await tauriInvoke('log_error', { entry });
+  },
+  describe: () => {
+    const { version, commit } = readBuildInfo();
+    return `v${version} ${commit} | ${state.kind}, ${editor.getState().doc.length} characters`;
+  },
+});
+errorLog.watch(window);
+
+/** Show an error of a tool; a fault of the app also goes to the log. */
+function reportToolError(err, tool) {
+  const message = err.message ?? String(err);
+  if (!isUnexpected(err)) {
+    toast.showToast(message, 'error');
+    return;
+  }
+  errorLog.record(tool, err);
+  toast.showToast(t('Something failed inside the app: {0}. The details are in the error log (Help → About).', message), 'error');
+}
+
+async function showLog() {
+  try {
+    if (!(await tauriInvoke('show_log'))) toast.showToast(t('The log is empty: nothing has failed.'), 'info');
+  } catch (err) {
+    toast.showToast(t('Could not open the log: {0}', err), 'error');
+  }
 }
 
 /**
@@ -916,7 +954,7 @@ function withToastOnError(fn) {
     fn();
     toast.dismissToastsByVariant('error');
   } catch (err) {
-    toast.showToast(err.message ?? String(err), 'error');
+    reportToolError(err, runningTool);
   }
 }
 
@@ -929,7 +967,7 @@ function runTool(fn) {
   try {
     fn();
   } catch (err) {
-    toast.showToast(err.message ?? String(err), 'error');
+    reportToolError(err, runningTool);
   }
 }
 
@@ -1141,6 +1179,7 @@ const handlers = {
       isTauri: isTauriRuntime(),
       notify: (msg, kind) => toast.showToast(msg, kind),
       kind: state.kind,
+      onShowLog: isTauriRuntime() ? showLog : undefined,
       onUse: (tool) => (tool.action ? handlers[tool.action]() : handlers.showPanel(tool.tab)),
     }),
   toolsHelp: () => handlers.help(),
@@ -1155,6 +1194,9 @@ const handlers = {
   modeChange: (kind) => docs.setActiveKind(kind),
   markdownViewChange: (view) => setMarkdownView(view),
 };
+
+/** The last tool that ran, for the error log. */
+let runningTool = 'tool';
 
 /** What each tool that goes over the whole document says while it runs. */
 const BUSY_STEPS = {
@@ -1173,7 +1215,11 @@ const BUSY_STEPS = {
 };
 for (const [action, step] of Object.entries(BUSY_STEPS)) {
   const run = handlers[action];
-  handlers[action] = () => runBusy(step, run);
+  handlers[action] = () =>
+    runBusy(step, () => {
+      runningTool = action;
+      run();
+    });
 }
 
 for (const [action, kinds] of Object.entries(ACTION_KINDS)) {

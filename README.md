@@ -51,6 +51,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **Auto-clean on paste**: pasting into an empty editor, or over a selection that covers the whole document, validates, repairs, sorts keys and formats the text using the current indent. Text that cannot be repaired is pasted as-is with a notice; pasting a fragment into existing content stays a plain paste
 - **Copy button** in the top-right corner of the editor copies the full editor content
 - Toast notifications (e.g. minify saving), dark/light theme, animations (always on, or following the system setting, from Settings), the loading animation while a tool works on a large document, collapsible sidebar and side panel, drag-and-drop, non-blocking error banners
+- **Error log**: unexpected errors are written to a file on this computer, without the text of your documents; Help → About → **Show the log** opens its folder
 - Debounced re-processing with a lazily rendered tree, so large documents stay responsive
 
 ## Windows Explorer integration

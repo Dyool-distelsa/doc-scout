@@ -286,6 +286,14 @@ export const ES = {
   'Released under the MIT License.': 'Publicado con la licencia MIT.',
   Shortcuts: 'Atajos',
   About: 'Acerca de',
+  'Error log': 'Registro de errores',
+  'When something fails, the details are written to a file on this computer. It never holds the text of your documents, though it can name files and folders, and nothing is sent anywhere.':
+    'Cuando algo falla, los detalles se guardan en un archivo en este equipo. Nunca incluye el texto de tus documentos, aunque puede nombrar archivos y carpetas, y no se envía a ningún lado.',
+  'Show the log': 'Mostrar el registro',
+  'The log is empty: nothing has failed.': 'El registro está vacío: nada ha fallado.',
+  'Could not open the log: {0}': 'No se pudo abrir el registro: {0}',
+  'Something failed inside the app: {0}. The details are in the error log (Help → About).':
+    'Algo falló dentro de la app: {0}. Los detalles están en el registro de errores (Ayuda → Acerca de).',
 
   // Paste
   'sorted keys': 'se ordenaron las claves',

@@ -1,6 +1,7 @@
 mod cli;
 mod document;
 mod drafts;
+mod error_log;
 mod fs_ops;
 mod git_status;
 mod shell_integration;
@@ -65,6 +66,7 @@ pub fn run() {
         })
         // Startup cleanup also covers a crash, which skips the exit hook above.
         .setup(|app| {
+            error_log::log_panics(app.handle());
             vault::commands::cleanup_workspace(app.handle());
             shell_integration::refresh_context_menu();
             Ok(())
@@ -76,6 +78,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_startup_payload,
             restart_app,
+            error_log::log_error,
+            error_log::show_log,
             fs_ops::read_json_file,
             fs_ops::duplicate_file,
             document::open_document,

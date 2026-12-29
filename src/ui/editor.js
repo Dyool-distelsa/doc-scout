@@ -360,6 +360,8 @@ export function createEditor(parent, options = {}) {
       pasteHandler,
       emptyHint ? placeholder(emptyHint) : [],
       EditorView.lineWrapping,
+      // Faults inside the editor's own plugins reach the error log this way.
+      EditorView.exceptionSink.of((err) => window.reportError?.(err)),
     ],
   });
 
