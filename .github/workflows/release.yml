@@ -38,8 +38,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          # Tag pushes have no inputs, so they default to a pre-release (the app is in beta).
-          PRERELEASE: ${{ github.event_name != 'workflow_dispatch' || inputs.prerelease }}
+          # Only a manual run can ask for a pre-release.
+          PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
         run: |
           api="repos/$GITHUB_REPOSITORY/releases"
           filter=".[] | select(.tag_name == \"$TAG\") | \"\(.id) \(.draft)\""

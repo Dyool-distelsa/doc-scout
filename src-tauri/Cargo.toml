@@ -1,6 +1,6 @@
 [package]
 name = "doc-scout"
-version = "0.2.11"
+version = "1.0.0"
 description = "A lightweight cross-platform desktop editor for JSON, Markdown, YAML, .env and text files"
 authors = ["doc-scout"]
 edition = "2021"

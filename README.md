@@ -6,7 +6,7 @@ Doc Scout was called JSON Scout up to v0.2.11. It keeps using the same settings,
 
 ## Release status
 
-See the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) for published versions and available Windows/Linux installers. The [v0.2.11 notes](docs/releases/v0.2.11.md) describe safer saving, faster clicks and exact JSON tools, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
+See the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) for published versions and available Windows/Linux installers. The [v1.0.0 notes](docs/releases/v1.0.0.md) describe the rename, the new kinds of file and the tools for each, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
 
 ## Quick install
 
