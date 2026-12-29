@@ -24,6 +24,9 @@ function describeMongoCount(count, returned, shown) {
 import { diffJson, describeDiff } from '../tools/diff.js';
 import { jsonToYaml, yamlToJson, jsonToCsv } from '../tools/convert.js';
 import { formatBytes } from '../tools/jsonUtils.js';
+import { el } from './dom.js';
+import { createHelpButton } from './toolStrip.js';
+import { panelTool } from './toolCatalog.js';
 import { debounce } from './debounce.js';
 import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
 
@@ -32,10 +35,12 @@ import { unifiedDiff, hunkHeader } from './unifiedDiff.js';
  * for JSON, Outline / Diff for Markdown (a tab's `data-kinds` lists the
  * document kinds it applies to; see `setKind`).
  * @param {{ tabsEl: HTMLElement, panelsEl: HTMLElement, onCopyPath: (path: string) => void, onNotify: (msg: string, kind?: string) => void,
- *   onCopyText?: (text: string) => void, onOpenText?: (text: string, kind: string) => void }} refs
+ *   onCopyText?: (text: string) => void, onOpenText?: (text: string, kind: string) => void,
+ *   hintEl?: HTMLElement, onHelp?: () => void }} refs
+ *   `hintEl` says what the open panel does, next to a "?" that calls `onHelp`;
  *   `onOpenText` shows a converted document in a tab of its own
  */
-export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyText, onOpenText }) {
+export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyText, onOpenText, hintEl, onHelp }) {
   const tabs = [...tabsEl.querySelectorAll('.tab')];
   const panels = {};
   for (const panel of panelsEl.querySelectorAll('.tab-panel')) {
@@ -68,7 +73,19 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     }
   }
 
+  /** Say what the open panel is for. */
+  function drawHint(tab) {
+    const tool = panelTool(currentKind, tab.dataset.tab);
+    if (!hintEl) return;
+    hintEl.replaceChildren();
+    if (!tool) return;
+    const text = el('p', undefined, tool.what);
+    if (tool.how) text.append(' ', el('span', 'panel-hint__how', tool.how));
+    hintEl.append(text, createHelpButton('What does each tool do?', () => onHelp?.()));
+  }
+
   function selectTab(tab) {
+    drawHint(tab);
     tabs.forEach((t) => t.classList.remove('active'));
     Object.values(panels).forEach((p) => p.classList.remove('active'));
     tab.classList.add('active');
@@ -111,6 +128,15 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     if (next) selectTab(next);
   }
 
+  /** Open the panel `name`, ready to type in when it has a field. */
+  function showTab(name) {
+    const tab = tabs.find((t) => t.dataset.tab === name && !t.hidden);
+    if (!tab) return;
+    selectTab(tab);
+    panels[name].querySelector('input, textarea')?.focus();
+  }
+
+  drawHint(tabs.find((t) => t.classList.contains('active')) ?? tabs[0]);
   placeIndicator();
   if (typeof ResizeObserver !== 'undefined') {
     // Also fires when the panel goes from collapsed (display:none) to visible.
@@ -651,7 +677,7 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
    */
   /** Nothing to compare with: say how instead of keeping the last diff. */
   function clearTextDiff() {
-    panels.diff.textContent = 'Use Diff in the toolbar to compare this document with another one.';
+    panels.diff.textContent = 'Nothing to compare yet. Click Diff in the bar above and pick the other document.';
   }
 
   function renderTextDiff(leftText, rightText) {
@@ -716,5 +742,5 @@ export function initRightPanel({ tabsEl, panelsEl, onCopyPath, onNotify, onCopyT
     panel.appendChild(list);
   }
 
-  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, renderEnvDiff, clearTextDiff, renderOutline, renderFilter, setKind };
+  return { renderTree, renderStats, renderQuery, renderConvert, renderDiff, renderTextDiff, renderEnvDiff, clearTextDiff, renderOutline, renderFilter, setKind, showTab };
 }

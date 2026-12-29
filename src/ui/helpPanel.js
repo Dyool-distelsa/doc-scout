@@ -1,5 +1,9 @@
 import { el, button } from './dom.js';
 import { readBuildInfo } from './buildTag.js';
+import { DOC_KINDS, kindLabel } from './docKind.js';
+import { icon } from './icons.js';
+import { COMMON_TOOLS, TOOLS } from './toolCatalog.js';
+import { createSegmented } from './toolStrip.js';
 import { SHORTCUTS, formatShortcut, detectMac } from './shortcuts.js';
 
 export const REPO_URL = 'https://github.com/Dyool-distelsa/doc-scout';
@@ -41,13 +45,44 @@ function code(text) {
   return el('code', 'help-code', text);
 }
 
+/** One row per tool: what it does and, when it applies here, a way to use it. */
+function toolList(tools, onUse) {
+  const isMac = detectMac();
+  const list = el('ul', 'tool-guide');
+  for (const tool of tools) {
+    const row = el('li', 'tool-guide__item');
+    const badge = el('span', 'tool-guide__icon');
+    badge.appendChild(icon(tool.icon));
+    const text = el('div', 'tool-guide__text');
+    const name = el('div', 'tool-guide__name', tool.name);
+    const shortcut = tool.action && formatShortcut(tool.action, isMac);
+    if (shortcut) name.appendChild(el('kbd', 'kbd', shortcut));
+    text.append(name, el('div', undefined, tool.what));
+    if (tool.how) text.appendChild(el('div', 'help-text--dim', tool.how));
+    row.append(badge, text);
+    if (onUse && (tool.action || tool.tab)) {
+      const use = button(tool.action ? 'Use' : 'Show', 'vault-btn', () => onUse(tool));
+      use.setAttribute('aria-label', `${use.textContent} ${tool.name}`);
+      row.appendChild(use);
+    }
+    list.appendChild(row);
+  }
+  return list;
+}
+
 /**
- * Render the Help panel: version, repository, how to contribute, shortcuts
- * and credits.
+ * Render the Help panel in three pages: what each tool does, the keyboard
+ * shortcuts, and the version, repository, how to contribute and credits.
  * @param {HTMLElement} container
- * @param {{ isTauri: boolean, notify: (message: string, kind?: string) => void }} deps
+ * @param {{
+ *   isTauri: boolean,
+ *   notify: (message: string, kind?: string) => void,
+ *   kind?: import('./docKind.js').DocKind,
+ *   onUse?: (tool: import('./toolCatalog.js').Tool) => void,
+ * }} deps `kind` is the type of the open document, whose tools show first and
+ *   can be used from here through `onUse`
  */
-export function createHelpPanel(container, { isTauri, notify }) {
+export function createHelpPanel(container, { isTauri, notify, kind = 'json', onUse }) {
   container.replaceChildren();
   const root = el('div', 'help-panel');
 
@@ -61,10 +96,32 @@ export function createHelpPanel(container, { isTauri, notify }) {
     return node;
   }
 
+  // Tools, by type of document
+  const guide = el('div', 'help-page');
+  const guideList = el('div');
+  const kindSwitch = createSegmented(
+    'Document type',
+    DOC_KINDS.map((name) => ({ value: name, label: kindLabel(name) })),
+    showKind
+  );
+  function showKind(name) {
+    kindSwitch.set(name);
+    guideList.replaceChildren(toolList(TOOLS[name], name === kind ? onUse : undefined));
+  }
+  showKind(kind);
+  const common = section('In every document');
+  common.appendChild(toolList(COMMON_TOOLS));
+  guide.append(
+    el('p', 'help-text', `The tools change with the type of document. This one is ${kindLabel(kind)}; pick another type to see what it offers.`),
+    kindSwitch.element,
+    guideList,
+    common
+  );
+
   // About
   const about = section('Doc Scout');
   about.appendChild(
-    el('p', 'help-text', 'A fast desktop JSON viewer and editor with optional Azure Key Vault sync.')
+    el('p', 'help-text', 'A light, fast editor for the files you use every day: JSON, Markdown, YAML, .env and text. With optional Azure Key Vault sync.')
   );
   const facts = el('dl', 'help-facts');
   for (const [term, value] of versionRows(readBuildInfo())) {
@@ -126,6 +183,28 @@ export function createHelpPanel(container, { isTauri, notify }) {
   credits.appendChild(el('p', 'help-text', `Created and maintained by ${AUTHOR}, owner of the repository.`));
   credits.appendChild(el('p', 'help-text help-text--dim', 'Released under the MIT License.'));
 
-  root.append(about, credits, repo, contrib, keys, tabs);
+  const shortcutsPage = el('div', 'help-page');
+  shortcutsPage.append(keys, tabs);
+  const aboutPage = el('div', 'help-page');
+  aboutPage.append(about, credits, repo, contrib);
+
+  const pages = { tools: guide, shortcuts: shortcutsPage, about: aboutPage };
+  const pageSwitch = createSegmented(
+    'Help pages',
+    [
+      { value: 'tools', label: 'Tools' },
+      { value: 'shortcuts', label: 'Shortcuts' },
+      { value: 'about', label: 'About' },
+    ],
+    showPage
+  );
+  function showPage(name) {
+    pageSwitch.set(name);
+    for (const [key, page] of Object.entries(pages)) page.hidden = key !== name;
+    container.scrollTop = 0;
+  }
+  showPage('tools');
+
+  root.append(pageSwitch.element, ...Object.values(pages));
   container.appendChild(root);
 }

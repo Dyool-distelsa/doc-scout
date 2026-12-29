@@ -9,6 +9,7 @@ import {
   drawSelection,
   Decoration,
   ViewPlugin,
+  placeholder,
 } from '@codemirror/view';
 import { json } from '@codemirror/lang-json';
 import { markdown } from '@codemirror/lang-markdown';
@@ -323,14 +324,15 @@ const pasteHandler = EditorView.domEventHandlers({
 /**
  * Create a CodeMirror 6 editor for the document kinds of docKind.js.
  * @param {HTMLElement} parent
- * @param {{ doc?: string, theme?: 'dark'|'light', readOnly?: boolean, onChange?: () => void,
+ * @param {{ doc?: string, emptyHint?: string, theme?: 'dark'|'light', readOnly?: boolean, onChange?: () => void,
  *   onPaste?: (text: string) => string | null }} [options]
+ *   `emptyHint` shows while the document is empty.
  *   `onPaste` is offered pasted plain text only when the paste would replace
  *   the whole document; return replacement text to use it instead of the raw
  *   paste, or null to let the default paste happen.
  */
 export function createEditor(parent, options = {}) {
-  const { doc = '', theme = 'dark', readOnly = false, onChange, onPaste } = options;
+  const { doc = '', emptyHint = '', theme = 'dark', readOnly = false, onChange, onPaste } = options;
 
   let currentTheme = theme;
   let currentReadOnly = readOnly;
@@ -356,6 +358,7 @@ export function createEditor(parent, options = {}) {
       secretsCompartment.of(secrets()),
       updateListener,
       pasteHandler,
+      emptyHint ? placeholder(emptyHint) : [],
       EditorView.lineWrapping,
     ],
   });

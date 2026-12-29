@@ -2,6 +2,7 @@ import { initTheme, toggleTheme } from './ui/theme.js';
 import { initMotion } from './ui/motion.js';
 import { createEditor } from './ui/editor.js';
 import { createToolbar } from './ui/toolbar.js';
+import { createToolStrip } from './ui/toolStrip.js';
 import { createStatusBar } from './ui/statusbar.js';
 import { createSidebar } from './ui/sidebar.js';
 import {
@@ -151,12 +152,14 @@ updateFileName(state.currentPath);
 
 const primaryEditor = createEditor(document.getElementById('editor'), {
   doc: '',
+  emptyHint: 'Paste or type here, or drop a file. The tools above change with the type of document.',
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   onChange: () => onEditorChange(0),
   onPaste: (text) => { docs.focusGroup(0); return handlePaste(text); },
 });
 const splitEditor = createEditor(document.getElementById('editor-split'), {
   doc: '',
+  emptyHint: 'Paste or type here, or drop a file. The tools above change with the type of document.',
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   onChange: () => onEditorChange(1),
   onPaste: (text) => { docs.focusGroup(1); return handlePaste(text); },
@@ -228,9 +231,7 @@ function onCompareDocumentChange(tab) {
   document.getElementById('diff-secondary-container').hidden = !state.diffMode;
   document.querySelector('.editor-pane').dataset.mode = state.diffMode ? 'diff' : 'single';
   document.getElementById('compare-pick-label').textContent = tab?.title ?? '';
-  document
-    .querySelector('[data-action="diffToggle"]')
-    ?.setAttribute('aria-pressed', String(state.diffMode));
+  toolStrip.setDiff(state.diffMode);
   applyMarkdownView();
   // A discrete action, not a keystroke burst: reflect it immediately.
   refreshDerivedPanels();
@@ -279,6 +280,8 @@ document.getElementById('compare-close').addEventListener('click', () => docs.se
 const rightPanel = initRightPanel({
   tabsEl: document.getElementById('right-panel-tabs'),
   panelsEl: document.getElementById('right-panel-panels'),
+  hintEl: document.getElementById('panel-hint'),
+  onHelp: () => handlers.toolsHelp(),
   onCopyPath: async (path) => {
     try {
       await navigator.clipboard.writeText(path);
@@ -495,7 +498,7 @@ async function showChange(change) {
   }
 }
 
-const sidebar = createSidebar(document.getElementById('sidebar-list'), (path) => loadFileFromDisk(path), openFileMenu);
+const sidebar = createSidebar(document.getElementById('sidebar-list'), (path) => loadFileFromDisk(path), openFileMenu, () => handlers.openFolder());
 
 // Git changes of the opened folder, under the Files tree (desktop app only).
 const changesPanel = createChangesPanel(document.getElementById('sidebar-changes'), {
@@ -580,7 +583,9 @@ function computeDerivedState() {
     return;
   }
   const { result: parseResult, elapsed } = runTiming(() => parseDocument(text));
-  statusBar.setValid(parseResult.valid, parseResult.valid ? '' : parseResult.error.message);
+  // Nothing written yet is not a mistake.
+  if (text.trim() === '') statusBar.setSummary('JSON · empty');
+  else statusBar.setValid(parseResult.valid, parseResult.valid ? '' : parseResult.error.message);
   statusBar.setByteSize(utf8ByteLength(text));
   statusBar.setParseTime(elapsed);
   refreshDerivedPanels(parseResult);
@@ -761,7 +766,7 @@ primaryEditor.view.scrollDOM.addEventListener('scroll', () => {
 function setMarkdownView(view) {
   state.markdownView = resolveMarkdownView(view);
   writeSetting(MARKDOWN_VIEW_KEY, state.markdownView);
-  toolbar.setMarkdownView(state.markdownView);
+  toolStrip.setMarkdownView(state.markdownView);
   applyMarkdownView();
   if (previewShown()) drawPreview(editor.getContent());
 }
@@ -807,7 +812,7 @@ function onActiveDocumentChange(tab) {
   state.currentPath = tab?.path ?? null;
   state.kind = tab?.kind ?? 'json';
   editor.setKind(state.kind);
-  toolbar.setMode(state.kind);
+  toolStrip.setMode(state.kind);
   rightPanel.setKind(state.kind);
   applyMarkdownView();
   updateFileName(state.currentPath, tab?.title);
@@ -973,7 +978,7 @@ function changeLines(change) {
 
 function applySecretsHidden() {
   for (const each of [primaryEditor, splitEditor, secondaryEditor]) each.setSecretsHidden(state.secretsHidden);
-  toolbar.setSecretsHidden(state.secretsHidden);
+  toolStrip.setSecretsHidden(state.secretsHidden);
 }
 
 const handlers = {
@@ -1081,7 +1086,17 @@ const handlers = {
   saveAs: () => saveActiveDocument({ askPath: true }),
   settings: () => openSettingsDialog((msg, kind) => toast.showToast(msg, kind)),
   help: () =>
-    openHelpDialog({ isTauri: isTauriRuntime(), notify: (msg, kind) => toast.showToast(msg, kind) }),
+    openHelpDialog({
+      isTauri: isTauriRuntime(),
+      notify: (msg, kind) => toast.showToast(msg, kind),
+      kind: state.kind,
+      onUse: (tool) => (tool.action ? handlers[tool.action]() : handlers.showPanel(tool.tab)),
+    }),
+  toolsHelp: () => handlers.help(),
+  showPanel: (tab) => {
+    rightPanelCollapse.setCollapsed(false);
+    rightPanel.showTab(tab);
+  },
   new: () => docs.newUntitled(),
   closeTab: () => docs.requestClose(),
   nextTab: () => docs.cycle(1),
@@ -1282,7 +1297,8 @@ function pluginStorage() {
 let pluginState = loadPluginState(pluginStorage());
 const isActive = (id) => isPluginActive(pluginState, id, pluginEnv);
 
-const toolbar = createToolbar(document.getElementById('toolbar'), handlers, {
+const toolStrip = createToolStrip(document.getElementById('tool-strip'), handlers);
+createToolbar(document.getElementById('toolbar'), handlers, {
   plugins: {
     plugins: PLUGINS,
     isEnabled: (id) => isPluginEnabled(pluginState, id),
@@ -1290,8 +1306,8 @@ const toolbar = createToolbar(document.getElementById('toolbar'), handlers, {
     onToggle: onPluginToggle,
   },
 });
-toolbar.setMode(state.kind);
-toolbar.setMarkdownView(state.markdownView);
+toolStrip.setMode(state.kind);
+toolStrip.setMarkdownView(state.markdownView);
 applySecretsHidden();
 
 /**

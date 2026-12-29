@@ -23,7 +23,20 @@ export function openSettingsDialog(notify) {
   return openPanelDialog('Settings', (body) => createSettingsPanel(body, notify));
 }
 
-/** @param {{ isTauri: boolean, notify: (message: string, kind?: string) => void }} deps */
+/**
+ * `deps.onUse` runs a tool picked in the dialog, once it has closed.
+ * @param {Parameters<typeof createHelpPanel>[1]} deps
+ */
 export function openHelpDialog(deps) {
-  return openPanelDialog('Help', (body) => createHelpPanel(body, deps));
+  const modal = openPanelDialog('Help', (body) =>
+    createHelpPanel(body, {
+      ...deps,
+      onUse: (tool) => {
+        modal.close();
+        deps.onUse?.(tool);
+      },
+    })
+  );
+  modal.dialog.classList.add('modal--help');
+  return modal;
 }

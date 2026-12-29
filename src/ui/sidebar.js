@@ -1,3 +1,5 @@
+import { button } from './dom.js';
+
 /**
  * Render the Files panel: the JSON files of the opened folder as a tree
  * (folders first, then files). Folders start collapsed except the root;
@@ -6,8 +8,9 @@
  * @param {(path: string) => void} onSelect called with the file's full path
  * @param {(path: string, event: MouseEvent, kind: 'file'|'dir') => void} [onContextMenu]
  *   a file or folder was right-clicked; the caller shows its menu
+ * @param {() => void} [onOpenFolder] offered while no folder is open
  */
-export function createSidebar(container, onSelect, onContextMenu) {
+export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) {
   /** @type {{ root: TreeDir, truncated?: boolean } | null} */
   let tree = null;
   let activePath = null;
@@ -18,6 +21,7 @@ export function createSidebar(container, onSelect, onContextMenu) {
     container.innerHTML = '';
     if (!tree) {
       container.appendChild(message('No folder loaded'));
+      if (onOpenFolder) container.appendChild(button('Open Folder…', 'vault-btn sidebar__open', onOpenFolder));
       return;
     }
     const { root } = tree;

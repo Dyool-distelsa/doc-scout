@@ -1,4 +1,5 @@
 import { createDropdownMenu } from './fileMenu.js';
+import { createPluginsMenu } from './pluginsMenu.js';
 import { formatShortcut, detectMac } from './shortcuts.js';
 
 const isMac = detectMac();
@@ -7,53 +8,11 @@ function withHint(title, action) {
   const hint = formatShortcut(action, isMac);
   return hint ? `${title} (${hint})` : title;
 }
-import { createPluginsMenu } from './pluginsMenu.js';
-import { DOC_KINDS, MARKDOWN_VIEWS, kindLabel } from './docKind.js';
-
-const VIEW_LABELS = { raw: 'Raw', split: 'Split', preview: 'Preview' };
-const VIEW_TITLES = {
-  raw: 'Markdown source only',
-  split: 'Source and preview side by side',
-  preview: 'Rendered preview only',
-};
 
 /**
- * A row of toggle buttons where exactly one is pressed.
- * @param {string} label accessible name of the group
- * @param {{ value: string, label: string, title: string }[]} options
- * @param {(value: string) => void} onPick
- */
-function createSegmented(label, options, onPick) {
-  const element = document.createElement('div');
-  element.className = 'segmented';
-  element.setAttribute('role', 'group');
-  element.setAttribute('aria-label', label);
-  const buttons = options.map((option) => {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.className = 'segmented__btn';
-    el.textContent = option.label;
-    el.title = option.title;
-    el.dataset.value = option.value;
-    el.setAttribute('aria-pressed', 'false');
-    el.addEventListener('click', () => onPick(option.value));
-    element.appendChild(el);
-    return el;
-  });
-  return {
-    element,
-    set(value) {
-      for (const el of buttons) el.setAttribute('aria-pressed', String(el.dataset.value === value));
-    },
-  };
-}
-
-/**
- * Build the main toolbar. `handlers` is a map of action name -> callback,
- * e.g. { format, minify, validate, repair, diffToggle, sortKeys, escape,
- * unescape, save, saveAs, open, themeToggle, indentChange, modeChange,
- * markdownViewChange, ... }. Each group of tools shows only while the active
- * document is of its kind (see `setMode`).
+ * Build the header: File menu, Settings, Help, Plugins and theme. The tools of
+ * the document live in the bar below it (see toolStrip.js).
+ * `handlers` maps action names to callbacks.
  * `options.plugins`, when given, adds the Plugins menu (see createPluginsMenu).
  * @param {HTMLElement} container
  * @param {Record<string, Function>} handlers
@@ -61,47 +20,6 @@ function createSegmented(label, options, onPick) {
  */
 export function createToolbar(container, handlers, options = {}) {
   container.innerHTML = '';
-
-  const groups = [
-    {
-      kind: 'json',
-      buttons: [
-        { key: 'format', label: 'Format', title: withHint('Format', 'format') },
-        { key: 'minify', label: 'Minify', title: withHint('Minify', 'minify') },
-        { key: 'validate', label: 'Validate', title: withHint('Validate JSON', 'validate') },
-        { key: 'repair', label: 'Repair', title: withHint('Repair malformed JSON', 'repair') },
-        { key: 'sortKeys', label: 'Sort Keys', title: withHint('Sort object keys alphabetically', 'sortKeys') },
-      ],
-    },
-    {
-      kind: 'json',
-      buttons: [
-        { key: 'escape', label: 'Escape', title: 'Escape the current text as a JSON string' },
-        { key: 'unescape', label: 'Unescape', title: 'Unescape a JSON string body' },
-      ],
-    },
-    {
-      kind: 'yaml',
-      buttons: [{ key: 'format', label: 'Format', title: withHint('Even out indentation, keeping comments and values', 'format') }],
-    },
-    {
-      kind: 'markdown',
-      buttons: [
-        { key: 'contents', label: 'Contents', title: 'Insert or update the table of contents' },
-        { key: 'format', label: 'Align Tables', title: withHint('Line up the columns of every table', 'format') },
-      ],
-    },
-    {
-      kind: 'env',
-      buttons: [
-        { key: 'sortKeys', label: 'Sort', title: withHint('Sort variables by name inside each group', 'sortKeys') },
-        { key: 'toggleSecrets', label: 'Hide Values', title: 'Cover the values, for example while sharing the screen' },
-      ],
-    },
-    {
-      buttons: [{ key: 'diffToggle', label: 'Diff', title: withHint('Toggle two-pane compare mode', 'diffToggle') }],
-    },
-  ];
 
   // File menu: New / Open / Open Folder / Save / Save As / Close Tab live in one dropdown.
   const fileGroup = document.createElement('div');
@@ -122,90 +40,6 @@ export function createToolbar(container, handlers, options = {}) {
   fileGroup.appendChild(fileMenu.element);
   container.appendChild(fileGroup);
 
-  // Document mode: how the active tab is read (it follows the file name
-  // when a file opens, and can be switched by hand, e.g. for a pasted draft).
-  const modeGroup = document.createElement('div');
-  modeGroup.className = 'toolbar__group';
-  const modeSelect = document.createElement('select');
-  modeSelect.title = 'How this document is read';
-  modeSelect.setAttribute('aria-label', 'Document mode');
-  for (const kind of DOC_KINDS) modeSelect.add(new Option(kindLabel(kind), kind));
-  modeSelect.addEventListener('change', () => handlers.modeChange?.(modeSelect.value));
-  modeGroup.appendChild(modeSelect);
-  container.appendChild(modeGroup);
-
-  /** Groups shown only for one document kind. */
-  const kindGroups = [];
-
-  const viewGroup = document.createElement('div');
-  viewGroup.className = 'toolbar__group';
-  const viewSwitch = createSegmented(
-    'Markdown view',
-    MARKDOWN_VIEWS.map((view) => ({ value: view, label: VIEW_LABELS[view], title: VIEW_TITLES[view] })),
-    (view) => handlers.markdownViewChange?.(view)
-  );
-  viewGroup.appendChild(viewSwitch.element);
-  container.appendChild(viewGroup);
-  kindGroups.push({ kind: 'markdown', element: viewGroup });
-
-  for (const group of groups) {
-    const groupEl = document.createElement('div');
-    groupEl.className = 'toolbar__group';
-    if (group.kind) kindGroups.push({ kind: group.kind, element: groupEl });
-    for (const btn of group.buttons) {
-      const el = document.createElement('button');
-      el.className = 'tool-btn';
-      el.textContent = btn.label;
-      el.title = btn.title;
-      el.dataset.action = btn.key;
-      el.addEventListener('click', () => handlers[btn.key]?.());
-      groupEl.appendChild(el);
-    }
-    container.appendChild(groupEl);
-  }
-
-  const linesGroup = document.createElement('div');
-  linesGroup.className = 'toolbar__group';
-  linesGroup.appendChild(
-    createDropdownMenu({
-      label: 'Lines',
-      title: 'Clean up the selected lines, or all of them',
-      items: [
-        { key: 'sortLines', label: 'Sort' },
-        { key: 'uniqueLines', label: 'Remove Duplicates' },
-        { key: 'removeBlankLines', label: 'Remove Blank Lines' },
-        { key: 'trimLineEnds', label: 'Trim Trailing Spaces' },
-      ],
-      onSelect: (key) => handlers[key]?.(),
-    }).element
-  );
-  container.appendChild(linesGroup);
-  kindGroups.push({ kind: 'text', element: linesGroup });
-
-  // Indent selector
-  const indentGroup = document.createElement('div');
-  indentGroup.className = 'toolbar__group';
-  const indentSelect = document.createElement('select');
-  indentSelect.title = 'Indent style used by Format';
-  indentSelect.setAttribute('aria-label', 'Indent');
-  for (const [value, label] of [
-    ['2', '2 spaces'],
-    ['4', '4 spaces'],
-    ['tab', 'Tab'],
-  ]) {
-    const opt = document.createElement('option');
-    opt.value = value;
-    opt.textContent = label;
-    indentSelect.appendChild(opt);
-  }
-  indentSelect.addEventListener('change', () => {
-    const value = indentSelect.value === 'tab' ? 'tab' : Number(indentSelect.value);
-    handlers.indentChange?.(value);
-  });
-  indentGroup.appendChild(indentSelect);
-  container.appendChild(indentGroup);
-  kindGroups.push({ kind: 'json', element: indentGroup });
-
   const spacer = document.createElement('div');
   spacer.className = 'toolbar__spacer';
   container.appendChild(spacer);
@@ -215,7 +49,7 @@ export function createToolbar(container, handlers, options = {}) {
   appGroup.className = 'toolbar__group';
   for (const [key, label, title] of [
     ['settings', 'Settings', 'Settings'],
-    ['help', 'Help', 'Version, repository, contributing and shortcuts'],
+    ['help', 'Help', 'What each tool does, shortcuts and version'],
   ]) {
     const el = document.createElement('button');
     el.type = 'button';
@@ -251,25 +85,5 @@ export function createToolbar(container, handlers, options = {}) {
   themeGroup.appendChild(themeBtn);
   container.appendChild(themeGroup);
 
-  return {
-    indentSelect,
-    pluginsMenu,
-    /**
-     * Reflect the active document's kind: select its mode and show
-     * only the tools that apply to it.
-     * @param {import('./docKind.js').DocKind} kind
-     */
-    setMode(kind) {
-      modeSelect.value = kind;
-      for (const group of kindGroups) group.element.hidden = group.kind !== kind;
-    },
-    /** @param {boolean} hidden whether `.env` values are covered */
-    setSecretsHidden(hidden) {
-      container.querySelector('[data-action="toggleSecrets"]').setAttribute('aria-pressed', String(hidden));
-    },
-    /** @param {import('./docKind.js').MarkdownView} view */
-    setMarkdownView(view) {
-      viewSwitch.set(view);
-    },
-  };
+  return { pluginsMenu };
 }

@@ -24,11 +24,12 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 
 ## Features
 
-- **Opens** JSON, Markdown, YAML, `.env` (and `.env.*`), `.txt` and `.log` files. The kind follows the file name, or the contents when the name does not settle it, and can be changed in the toolbar
+- **Opens** JSON, Markdown, YAML, `.env` (and `.env.*`), `.txt` and `.log` files. The kind follows the file name, or the contents when the name does not settle it, and can be changed in the tools bar
+- **Tools bar**: under the header, only the tools of the open document's type, each explained when the pointer rests on it. The **?** at its end (also in **Help → Tools**, and in every side panel) lists what each tool does for each type of document
 - **YAML tools**: Tree, Query and YAML → JSON work on YAML too (anchors, `<<` merges and several documents included), and **Format** evens out indentation while keeping comments and every value as written
-- **`.env` tools**: **Diff** compares two files by variable (missing, extra and different ones, whatever their order), **Hide Values** covers the values while you share the screen, **Sort** orders each group and keeps its comments, and **Convert** goes from `.env` to JSON and back (nested names are joined with `__`)
-- **Markdown tools**: **Contents** inserts or updates a table of contents, **Align Tables** lines up columns, pasting cells copied from a spreadsheet makes a table, pasting an address over selected text links it, and tasks can be ticked in the preview
-- **Text and logs**: the **Filter** panel lists the lines that match a text or `/regex/` (or, with `!` first, the ones that do not) and goes to the one you click; **Lines** sorts, removes duplicates and blank lines, and trims trailing spaces
+- **`.env` tools**: **Diff** compares two files by variable (missing, extra and different ones, whatever their order), **Hide Values** covers the values while you share the screen, **Sort Variables** orders each group and keeps its comments, and **Convert** goes from `.env` to JSON and back (nested names are joined with `__`)
+- **Markdown tools**: **Table of Contents** inserts or updates a table of contents, **Align Tables** lines up columns, pasting cells copied from a spreadsheet makes a table, pasting an address over selected text links it, and tasks can be ticked in the preview
+- **Text and logs**: the **Filter** panel lists the lines that match a text or `/regex/` (or, with `!` first, the ones that do not) and goes to the one you click; the bar sorts lines, removes duplicates and blank lines, and trims trailing spaces, in the selected lines or all of them
 - **YAML and `.env` checks**: syntax errors, repeated variables and unclosed quotes are marked in the editor, and the Outline lists the keys or variables
 - **Format** JSON with configurable indent (2 spaces, 4 spaces, or tab)
 - **Minify**
