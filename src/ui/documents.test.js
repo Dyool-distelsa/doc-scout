@@ -364,6 +364,29 @@ describe('documents', () => {
   });
 });
 
+describe('a draft that could not be written', () => {
+  it('is reported as unsaved and written on the next flush', async () => {
+    const { docs, editor, drafts } = setup();
+    docs.newUntitled();
+    const { id, title } = docs.active();
+    drafts.save.mockRejectedValueOnce('locked');
+    editor.type('text');
+    docs.markEdited();
+    await docs.flushDrafts();
+    expect(docs.unsavedFiles()).toEqual([title]);
+    await docs.flushDrafts();
+    expect(drafts.map.get(id)).toBe('text');
+    expect(docs.unsavedFiles()).toEqual([]);
+  });
+});
+
+it('follows a renamed file whatever the case of its path', () => {
+  const { docs } = setup();
+  docs.openFile('C:\\Dir\\a.json', 'a');
+  docs.retarget('c:/dir', 'C:\\new');
+  expect(docs.active().path).toBe('C:\\new\\a.json');
+});
+
 describe('saving while the user keeps working', () => {
   it('marks only the tab that was saved after switching to another one', () => {
     const { docs, editor } = setup();

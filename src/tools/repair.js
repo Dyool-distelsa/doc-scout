@@ -2,6 +2,7 @@ import { t } from '../i18n.js';
 import { jsonrepair } from 'jsonrepair';
 import { stripBOM } from './jsonUtils.js';
 import { detectUnmatchedCloser } from './jsonParser.js';
+import { parseDocument } from './parseDocument.js';
 
 /**
  * Attempt to repair common JSON mistakes: trailing commas, single-quoted
@@ -19,11 +20,14 @@ import { detectUnmatchedCloser } from './jsonParser.js';
  * repaired, surface a clear, actionable message instead of the library's
  * internal wording or a silently wrong result.
  * @param {string} text
+ * Valid JSON comes back as it is: `jsonrepair` can damage it, for example a
+ * text that starts with a brace.
  * @returns {string} repaired JSON text
  * @throws {Error} if the input cannot be repaired
  */
 export function repairJson(text) {
   const cleaned = stripBOM(text ?? '');
+  if (parseDocument(cleaned).valid) return cleaned;
   try {
     return jsonrepair(cleaned);
   } catch (err) {

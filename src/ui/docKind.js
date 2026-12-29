@@ -54,12 +54,14 @@ export function isSupportedPath(path) {
 
 /**
  * The kind of a file being opened: its name when that settles it, its contents
- * otherwise (`notes.md.txt`, a file with no extension).
+ * otherwise (`notes.md.txt`, a file with no extension). A `.txt` with nothing
+ * in it yet is text.
  * @param {string} path
  * @param {string} contents
  * @returns {DocKind}
  */
 export function kindForFile(path, contents) {
+  if (/\.txt$/i.test(path) && contents.trim() === '') return 'text';
   return kindFromName(path) ?? guessKind(contents);
 }
 

@@ -68,17 +68,19 @@ function writeRecentVaults(list) {
  *   notify: (message: string, kind?: 'success'|'error'|'info') => void,
  *   isTauri: boolean,
  *   onCleared?: () => void,
+ *   getUnsavedSecrets?: () => Array<{ vault: string, title: string, path: string }>,
  *   onVaultChanged?: (vault: string|null) => void,
  * }} deps
  *   `onCleared` runs after Clear removed the pulled files, so editors showing
- *   them can be closed.
+ *   them can be closed. `getUnsavedSecrets` lists the open ones with edits that
+ *   were never saved, which the backend cannot see.
  * @returns {{
  *   activate: () => void,
  *   deactivate: () => void,
  *   refreshLocalStates: () => Promise<void>,
  * }}
  */
-export function createVaultPanel(container, { invoke, openFile, notify, isTauri, onCleared, onVaultChanged }) {
+export function createVaultPanel(container, { invoke, openFile, notify, isTauri, onCleared, onVaultChanged, getUnsavedSecrets = () => [] }) {
   container.innerHTML = '';
   const root = el('div', 'vault-panel');
   container.appendChild(root);
@@ -308,7 +310,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       confirm.appendChild(el('span', 'vault-confirm__text', t('Discard local edits?')));
       const discard = button(t('Discard and pull'), 'danger vault-confirm__btn', () => {
         state.confirmName = null;
-        pull(item);
+        pull(item, { confirmed: true });
       });
       const cancel = button(t('Cancel'), 'vault-btn vault-confirm__btn', () => {
         state.confirmName = null;
@@ -548,7 +550,10 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
       } catch (err) {
         changes = err;
       }
-      const decision = closeDecision(changes, { verb: t('Clear') });
+      const decision = closeDecision(changes, {
+        verb: t('Clear'),
+        unsavedFiles: getUnsavedSecrets().map(({ path }) => path),
+      });
       if (decision.action === 'ask') {
         const confirmed = await askDiscardOnClose(decision, {
           title: t('Clear pulled secrets'),
@@ -568,13 +573,17 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     }
   }
 
+  /** Whether an open tab holds edits of this secret that were never saved. */
+  const hasUnsavedEdits = (item) =>
+    getUnsavedSecrets().some(({ vault, title }) => vault === state.vault && title.startsWith(`${item.name}.`));
+
   /**
-   * Entry point for a click on Pull. A `modified` secret asks before its
-   * local edits are overwritten.
+   * Entry point for a click on Pull. A secret with local edits, saved or still
+   * in an open tab, asks before they are overwritten.
    */
   function requestPull(item) {
     if (state.busy) return;
-    if (needsPullConfirmation(item)) {
+    if (needsPullConfirmation(item) || hasUnsavedEdits(item)) {
       state.confirmName = item.name;
       renderList();
       rowFocusTargets.get(`${item.name}:cancel`)?.focus();
@@ -583,7 +592,7 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
     pull(item);
   }
 
-  async function pull(item) {
+  async function pull(item, { confirmed = false } = {}) {
     if (state.busy) return;
     const vault = state.vault;
     state.busy = { kind: 'pull', name: item.name };
@@ -605,6 +614,11 @@ export function createVaultPanel(container, { invoke, openFile, notify, isTauri,
         // Hidden meanwhile (the plugin was switched off or the tab changed):
         // do not go on to fetch the secret and open it.
         if (!state.active) return;
+      }
+      // Typed while the state was being read.
+      if (!confirmed && hasUnsavedEdits(item)) {
+        state.confirmName = item.name;
+        return;
       }
       const result = await invoke('vault_pull', { vault, name: item.name });
       const current = state.items.find((entry) => entry.name === item.name);

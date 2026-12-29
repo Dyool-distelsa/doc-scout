@@ -1,4 +1,5 @@
 import { createDocuments } from './documents.js';
+import { samePath } from './tabs.js';
 
 /** Coordinate at most two independent document collections. */
 export function createEditorGroups({ editors, strips, onActiveChange, onLayout = () => {}, ...deps }) {
@@ -101,7 +102,7 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
     },
     openFile(path, contents, options = {}) {
       if (options.compare) join();
-      const index = groups.findIndex((group) => group.tabs().some((tab) => tab.path === path));
+      const index = groups.findIndex((group) => group.tabs().some((tab) => tab.path !== null && samePath(tab.path, path)));
       if (index >= 0 && !options.compare) focusGroup(index);
       return current().openFile(path, contents, options);
     },
@@ -117,7 +118,7 @@ export function createEditorGroups({ editors, strips, onActiveChange, onLayout =
     lengthOf: (id) => groups[owner(id)]?.lengthOf(id) ?? 0,
     textOf: (id) => groups[owner(id)]?.textOf(id) ?? '',
     reload(id, contents, disk) { groups[owner(id)]?.reload(id, contents, disk); },
-    setActiveKind: (kind) => current().setActiveKind(kind),
+    setActiveKind: (kind, options) => (options?.compare ? groups[0] : current()).setActiveKind(kind, options),
     setCompare(id) { if (id !== null) join(); groups[0].setCompare(id); },
     requestClose,
     async closeMany(ids) { for (const id of ids) if (!(await requestClose(id))) return false; return true; },

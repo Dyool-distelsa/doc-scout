@@ -314,6 +314,7 @@ export const ES = {
   'The new language needs a restart. Your unsaved drafts come back; the files you have open are closed.':
     'El nuevo idioma necesita un reinicio. Tus borradores sin guardar vuelven a aparecer; los archivos que tienes abiertos se cierran.',
   'Not sorted: {0} uses {1}, which would end up below it.': 'Sin ordenar: {0} usa {1}, que quedaría debajo.',
+  'There is nothing to repair.': 'No hay nada que reparar.',
   'Restart now': 'Reiniciar ahora',
   Later: 'Más tarde',
   Restart: 'Reiniciar',

@@ -41,6 +41,7 @@ import { compareChoices, fileChoices, tabChoices, openComparePicker } from './ui
 import { findTab, tabsToClose } from './ui/tabs.js';
 import { createTauriDraftStore, createLocalDraftStore } from './ui/drafts.js';
 import { collapseToggleState, shouldToggleOnHeaderClick } from './ui/collapsible.js';
+import { isModalOpen } from './ui/modal.js';
 import { matchShortcut, shouldFireShortcut } from './ui/shortcuts.js';
 import { flashEditor } from './ui/feedback.js';
 import {
@@ -180,7 +181,7 @@ const secondaryEditor = createEditor(document.getElementById('editor-secondary')
     docs.markEdited({ compare: true });
     debouncedRefreshSecondaryPanels();
   },
-  onPaste: handlePaste,
+  onPaste: (text) => handlePaste(text, { compare: true }),
 });
 
 // Open documents: one tab per file or Untitled draft. Untitled text is kept
@@ -320,6 +321,11 @@ const vaultPanel = createVaultPanel(document.getElementById('sidebar-vault'), {
   openFile: (path, origin) => loadFileFromDisk(path, { fromVault: true, replace: true, ...origin }),
   notify: (msg, kind) => toast.showToast(msg, kind),
   isTauri: isTauriRuntime(),
+  getUnsavedSecrets: () =>
+    docs
+      .tabs()
+      .filter((tab) => tab.fromVault && tab.dirty)
+      .map(({ vaultName, title, path }) => ({ vault: vaultName, title, path })),
   // The pulled files are gone: close the tabs that showed them.
   onCleared: () => {
     for (const tab of docs.tabs().filter((t) => t.fromVault)) docs.forceClose(tab.id);
@@ -874,13 +880,13 @@ const debouncedRefreshSecondaryPanels = debounce(
  * @param {string} text
  * @returns {string | null}
  */
-function handlePaste(text) {
+function handlePaste(text, { compare = false } = {}) {
   // Pasting a whole document of another kind into an Untitled JSON tab: switch
   // the tab to that kind rather than reporting it as broken JSON.
-  const active = docs.active();
+  const target = compare ? docs.compared() : docs.active();
   const kind = guessKind(text);
-  if (active?.path === null && kind !== 'json') {
-    docs.setActiveKind(kind);
+  if (target?.path === null && kind !== 'json') {
+    docs.setActiveKind(kind, { compare });
     return null;
   }
   const result = processPastedJson(text, { indent: state.indent });
@@ -1111,11 +1117,7 @@ const handlers = {
         goToPosition(line, column);
       }
     }),
-  repair: () =>
-    withToastOnError(() => {
-      setEditorContentAndFlush(repairJson(editor.getContent()));
-      flashPrimaryEditor();
-    }),
+  repair: () => rewriteDocument(repairJson, t('There is nothing to repair.')),
   contents: () => rewriteDocument(updateContents, t('The contents are up to date.')),
   toggleSecrets: () => {
     state.secretsHidden = !state.secretsHidden;
@@ -1595,7 +1597,7 @@ window.addEventListener('keydown', (e) => {
   if (!action || !shortcutActions[action]) return;
   // Swallow the browser default even on auto-repeat, but only run once.
   e.preventDefault();
-  if (shouldFireShortcut(e) && !busyWork.isBusy()) shortcutActions[action]();
+  if (shouldFireShortcut(e) && !busyWork.isBusy() && !isModalOpen()) shortcutActions[action]();
 });
 
 // Startup payload: CLI-launched file/dir, or a second-instance re-invoke.
@@ -1617,8 +1619,9 @@ docs.newUntitled();
   try {
     const { listen } = await import('@tauri-apps/api/event');
     await listen('startup-payload', (event) => handleStartupPayload(event.payload));
-    const initial = await tauriInvoke('get_startup_payload').catch(() => null);
-    if (initial) await handleStartupPayload(initial);
+    // Everything asked for until now; from here on it comes as events.
+    const asked = await tauriInvoke('take_startup_payloads').catch(() => []);
+    for (const payload of asked ?? []) await handleStartupPayload(payload);
   } catch {
     // Not running inside Tauri (e.g. `vite dev` preview in a browser).
   }

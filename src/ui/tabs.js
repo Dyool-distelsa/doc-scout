@@ -47,8 +47,14 @@ export function baseName(path) {
 
 /** Paths compare without regard to separator style or (Windows) case. */
 export function samePath(a, b) {
-  const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
-  return norm(a) === norm(b);
+  return comparable(a) === comparable(b);
+}
+
+const comparable = (path) => String(path).replace(/\\/g, '/').toLowerCase();
+
+/** Whether `path` is `parent` or something inside that folder. */
+export function isWithin(path, parent) {
+  return samePath(path, parent) || comparable(path).startsWith(`${comparable(parent)}/`);
 }
 
 /** Lowest "Untitled N" not already taken. */
@@ -171,12 +177,17 @@ export function updateTab(state, id, patch) {
 
 /**
  * The tab now lives at `path`: it is a clean file tab from here on. Its
- * name decides its kind when it can; otherwise it keeps the one it had.
+ * name decides its kind when it can; otherwise it keeps the one it had. A
+ * pulled secret saved elsewhere is an ordinary file, not part of the vault.
  */
 export function markSaved(state, id, path) {
   const tab = findTab(state, id);
   const kind = kindFromName(path) ?? tab?.kind ?? 'json';
-  return updateTab(state, id, { path, title: baseName(path), dirty: false, kind });
+  const moved = tab?.fromVault && !samePath(tab.path, path);
+  return updateTab(state, id, {
+    path, title: baseName(path), dirty: false, kind,
+    ...(moved ? { fromVault: false, vaultName: undefined } : {}),
+  });
 }
 
 /** Tab after (`step` 1) or before (`step` -1) the active one, wrapping. */
