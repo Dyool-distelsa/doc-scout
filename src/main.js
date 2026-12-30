@@ -1453,6 +1453,15 @@ createToolbar(document.getElementById('toolbar'), handlers, {
     isEnabled: (id) => isPluginEnabled(pluginState, id),
     isAvailable: (id) => isPluginAvailable(id, pluginEnv),
     onToggle: onPluginToggle,
+    extras: [
+      {
+        id: 'game',
+        label: 'Scout Attack',
+        description: t('A small arcade game: the logo against broken JSON.'),
+        action: t('Play'),
+        onOpen: playGame,
+      },
+    ],
   },
 });
 toolStrip.setMode(state.kind);
@@ -1570,6 +1579,17 @@ sidebarTabsEl.addEventListener('keydown', (event) => {
   event.preventDefault();
   showSidebarTab(moveSidebarTab(sidebarTab, visibleSidebarTabs(isActive), event.key), { focus: true });
 });
+
+/** The game is not part of the app until someone plays: its files load here. */
+async function playGame() {
+  const restoreFocus = document.activeElement;
+  try {
+    const { openGame } = await import('./game/index.js');
+    if (!isModalOpen()) openGame({ restoreFocus });
+  } catch (err) {
+    toast.showToast(t('Could not open the game: {0}', err), 'error');
+  }
+}
 
 /** A plugin switch changed in the Plugins menu. */
 function onPluginToggle(id, on) {

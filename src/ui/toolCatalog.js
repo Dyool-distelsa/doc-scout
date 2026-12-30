@@ -115,7 +115,7 @@ export const COMMON_TOOLS = [
   { name: t('Document type'), icon: 'convert', what: t('Doc Scout picks it from the file; the first selector of the tools bar changes it.'), how: t('Each type has its own tools.') },
   { name: t('Split editor'), icon: 'preview', what: t('Shows two documents at once, with the button at the end of the tabs.') },
   { name: t('Drag and drop'), icon: 'paste', what: t('Drop a file on the window to open it, or drag a tab to move it.') },
-  { name: 'Plugins', icon: 'repair', what: t('Turns on Azure Key Vault, to read and change the secrets of a vault.'), how: t('It needs the Azure CLI, already signed in.') },
+  { name: 'Plugins', icon: 'repair', what: t('Turns on Azure Key Vault, to read and change the secrets of a vault. Extras has a small game.'), how: t('It needs the Azure CLI, already signed in.') },
 ];
 
 /**

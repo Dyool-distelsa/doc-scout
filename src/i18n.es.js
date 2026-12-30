@@ -347,6 +347,10 @@ export const ES = {
   'Browse and pull Key Vault secrets from the sidebar.': 'Explora y trae secretos de Key Vault desde el panel lateral.',
   'Turn optional plugins on or off': 'Activar o desactivar plugins opcionales',
   'Needs the desktop app.': 'Necesita la app de escritorio.',
+  Extras: 'Extras',
+  'A small arcade game: the logo against broken JSON.': 'Un juego arcade: el logo contra el JSON roto.',
+  Play: 'Jugar',
+  'Could not open the game: {0}': 'No se pudo abrir el juego: {0}',
 
   // Tool panels
   '{0} document{1} matched': (count) => `${count} documento${s(count)} encontrado${s(count)}`,
@@ -492,8 +496,8 @@ export const ES = {
   'Drag and drop': 'Arrastrar y soltar',
   'Drop a file on the window to open it, or drag a tab to move it.':
     'Suelta un archivo en la ventana para abrirlo, o arrastra una pestaña para moverla.',
-  'Turns on Azure Key Vault, to read and change the secrets of a vault.':
-    'Activa Azure Key Vault, para leer y cambiar los secretos de un vault.',
+  'Turns on Azure Key Vault, to read and change the secrets of a vault. Extras has a small game.':
+    'Activa Azure Key Vault, para leer y cambiar los secretos de un vault. En Extras hay un juego.',
   'It needs the Azure CLI, already signed in.': 'Necesita Azure CLI con la sesión iniciada.',
   Raw: 'Texto',
   Split: 'Dividido',

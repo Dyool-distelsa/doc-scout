@@ -72,7 +72,7 @@ export default defineConfig(async () => ({
 
   test: {
     environment: 'node',
-    include: ['tools/**/*.test.js', 'ui/**/*.test.js'],
+    include: ['tools/**/*.test.js', 'ui/**/*.test.js', 'game/**/*.test.js'],
     watch: false,
   },
 }));
