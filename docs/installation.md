@@ -2,7 +2,7 @@
 
 This is the canonical runbook for installing Doc Scout across machines and for deciding whether the optional Azure Key Vault plugin is ready. It is written for people and for AI agents acting on a user's instructions.
 
-> **Release selection:** use the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) to confirm the exact version's current publication state and assets. The [v1.1.0 notes](releases/v1.1.0.md) describe the latest prepared changes and their validation boundaries; the v0.2.4 snapshots below are historical evidence, not the current release status. Install only an asset visibly present in a human-approved release or draft. Never turn a tag, a draft, or an expected filename into a published-download claim.
+> **Release selection:** use the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) to confirm the exact version's current publication state and assets. The [v1.2.0 notes](releases/v1.2.0.md) describe the latest prepared changes and their validation boundaries; the v0.2.4 snapshots below are historical evidence, not the current release status. Install only an asset visibly present in a human-approved release or draft. Never turn a tag, a draft, or an expected filename into a published-download claim.
 
 > **Important before closing or updating:** the Key Vault workspace is cleared when Doc Scout starts and when its main window closes. That includes saved, but unpushed, edits. Push explicitly, or manually export a protected copy with the editor's **File > Save As** before closing or updating. Doc Scout never exports secrets automatically. Protect any backup with the operating system's normal access controls and do not put secret values in logs.
 
