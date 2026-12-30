@@ -1,4 +1,6 @@
-import { el } from './dom.js';
+import { t } from '../i18n.js';
+import { button, el } from './dom.js';
+import { icon } from './icons.js';
 
 /**
  * A small accessible modal: `role="dialog"` and `aria-modal`, focus held inside
@@ -31,12 +33,16 @@ function focusables(root) {
  *   tone?: 'neutral'|'caution'|'danger',
  *   restoreFocus?: HTMLElement | (() => HTMLElement|null|undefined),
  *   escapeCloses?: () => boolean,
+ *   dismissible?: boolean,
+ *   outsideCloses?: () => boolean,
  *   onClose?: () => void,
  * }} options
  *   `restoreFocus` is where focus goes on close (default: what had it on
  *   open); a function is called at close time, for a trigger that may have
  *   been re-rendered meanwhile. `escapeCloses` lets the caller refuse Escape
- *   while work is in flight.
+ *   while work is in flight. `dismissible` is for a dialog that asks nothing:
+ *   it gets an X in its corner and closes with a click outside, unless
+ *   `outsideCloses` refuses it (as Escape by default).
  * @returns {{
  *   dialog: HTMLElement, header: HTMLElement, titleEl: HTMLElement,
  *   body: HTMLElement, footer: HTMLElement,
@@ -51,6 +57,8 @@ export function openModal({
   tone = 'neutral',
   restoreFocus = document.activeElement,
   escapeCloses = () => true,
+  dismissible = false,
+  outsideCloses = escapeCloses,
   onClose,
 }) {
   const titleId = `modal-title-${(nextId += 1)}`;
@@ -64,10 +72,28 @@ export function openModal({
   const titleEl = el('h2', 'modal__title', title);
   titleEl.id = titleId;
   header.appendChild(titleEl);
+  if (dismissible) {
+    const x = button('', 'icon-btn modal__x', () => close());
+    x.title = t('Close');
+    x.setAttribute('aria-label', t('Close'));
+    x.append(icon('close'));
+    header.append(x);
+  }
   const body = el('div', 'modal__body');
   const footer = el('footer', 'modal__footer');
   dialog.append(header, body, footer);
   backdrop.appendChild(dialog);
+
+  if (dismissible) {
+    // Pressed and released outside: selecting text that ends out there is not a click.
+    let pressedOutside = false;
+    backdrop.addEventListener('pointerdown', (event) => {
+      pressedOutside = event.target === backdrop;
+    });
+    backdrop.addEventListener('click', (event) => {
+      if (pressedOutside && event.target === backdrop && outsideCloses()) close();
+    });
+  }
 
   let open = true;
   let currentTone = null;

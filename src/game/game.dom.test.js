@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  while (document.querySelector('.modal--game')) [...document.querySelectorAll('.modal--game .modal__footer button')].at(-1).click();
+  for (const x of document.querySelectorAll('.modal--game .modal__x')) x.click();
   vi.unstubAllGlobals();
 });
 
@@ -61,7 +61,7 @@ it('leaves no clock and no listeners when it closes', () => {
   for (const spy of spies) for (const [type, , options] of spy.mock.calls) if (options?.signal) signals.push([type, options.signal]);
   go().click();
   advance();
-  document.querySelector('.modal--game .modal__footer button').click();
+  document.querySelector('.modal--game .modal__x').click();
   expect(game()).toBeNull();
   expect(frames.size).toBe(0);
   expect(signals.length).toBeGreaterThan(3);
@@ -76,6 +76,22 @@ it('pauses with the first Escape and closes with the second', () => {
   expect(cover().hidden).toBe(false);
   expect(go().textContent).toBe('Resume');
   press('Escape');
+  expect(game()).toBeNull();
+});
+
+it('does not lose a game to a click outside: it pauses, and closes only with no game going', () => {
+  const clickOutside = () => {
+    for (const type of ['pointerdown', 'click']) document.querySelector('.modal-backdrop').dispatchEvent(new Event(type, { bubbles: true }));
+  };
+  openGame();
+  go().click();
+  clickOutside();
+  expect(go().textContent).toBe('Resume');
+  clickOutside();
+  expect(game()).not.toBeNull();
+  document.querySelector('.modal__x').click();
+  openGame();
+  clickOutside();
   expect(game()).toBeNull();
 });
 

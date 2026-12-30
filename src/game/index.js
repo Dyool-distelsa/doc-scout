@@ -57,11 +57,17 @@ export function openGame({ restoreFocus } = {}) {
   const modal = openModal({
     title: 'Scout Attack',
     restoreFocus,
+    dismissible: true,
     // During play the first Escape pauses, so one slip does not lose the game.
     escapeCloses: () => {
       if (mode !== 'playing') return true;
       pause();
       return false;
+    },
+    // A click that slips out while aiming pauses; one more never costs the game.
+    outsideCloses: () => {
+      pause();
+      return mode !== 'paused';
     },
     onClose: () => {
       stopClock();
@@ -100,9 +106,7 @@ export function openGame({ restoreFocus } = {}) {
   stage.append(canvas, cover);
   modal.body.append(stage);
 
-  const close = el('button', 'vault-btn', text('close'));
-  close.type = 'button';
-  modal.footer.append(el('span', 'game__keys', text('keys')), close);
+  modal.footer.append(el('span', 'game__keys', text('keys')));
 
   const view = createView(canvas, { calm: motionReduced() });
 
@@ -189,13 +193,12 @@ export function openGame({ restoreFocus } = {}) {
   }
 
   go.addEventListener('click', play, { signal });
-  close.addEventListener('click', () => modal.close(), { signal });
   window.addEventListener('keydown', (event) => {
     if (mode !== 'playing' || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.code === 'KeyP') {
       event.preventDefault();
       pause();
-    } else if (KEYS[event.code] && !(event.code === 'Space' && event.target === close)) {
+    } else if (KEYS[event.code] && !(event.code === 'Space' && event.target.closest?.('button'))) {
       event.preventDefault();
       setHeld(event.code, KEYS[event.code], true);
     }

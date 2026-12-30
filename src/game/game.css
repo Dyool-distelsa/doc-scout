@@ -1,5 +1,9 @@
 /* Loaded with the game, never with the app. The field is dark in both themes. */
 .modal--game {
+  /* Solid whatever the theme says: a blur behind would be redone every frame. */
+  background: var(--color-bg-elevated);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   width: min(960px, 94vw, calc((100vh - 170px) * 1.5));
   max-width: none;
 }

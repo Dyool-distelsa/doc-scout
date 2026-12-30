@@ -18,7 +18,6 @@ export const TEXTS = {
     boss: 'Minified JSON!',
     lives: 'Lives',
     keys: 'P or Esc pauses · Esc again leaves',
-    close: 'Close',
   },
   es: {
     start: 'Defiende tus documentos',
@@ -36,7 +35,6 @@ export const TEXTS = {
     boss: '¡JSON minificado!',
     lives: 'Vidas',
     keys: 'P o Esc pausa · Esc otra vez sale',
-    close: 'Cerrar',
   },
 };
 

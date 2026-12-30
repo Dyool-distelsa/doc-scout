@@ -1,6 +1,7 @@
 import { getLanguagePreference, saveLanguagePreference, t } from '../i18n.js';
 import { applyMotion, getMotionPreference, systemReducesMotion } from './motion.js';
 import { supportsContextMenu } from './runtime.js';
+import { createThemePicker } from './themePicker.js';
 
 /** Row that picks the language of the app, from the next start on. */
 function createLanguageRow(onNotify, onLanguageChange) {
@@ -52,7 +53,7 @@ function createMotionRow() {
 }
 
 /**
- * Render the Settings panel: the language, the animations preference and a toggle to install/remove the Windows
+ * Render the Settings panel: the theme, the language, the animations preference and a toggle to install/remove the Windows
  * Explorer context-menu entries (backed by Rust `winreg` commands under
  * HKCU). On other platforms the row is rendered disabled as "Windows
  * only" and no Tauri command is invoked. Falls back to a disabled
@@ -65,6 +66,7 @@ function createMotionRow() {
  */
 export function createSettingsPanel(container, onNotify, { onLanguageChange } = {}) {
   container.innerHTML = '';
+  const stop = createThemePicker(container, onNotify);
 
   const row = document.createElement('div');
   row.className = 'settings-row';
@@ -133,5 +135,6 @@ export function createSettingsPanel(container, onNotify, { onLanguageChange } = 
     button.disabled = true;
   }
 
-  return { refresh };
+  // `stop` is for when the panel goes away: the theme picker follows the theme.
+  return { refresh, stop };
 }

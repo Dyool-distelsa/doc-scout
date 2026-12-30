@@ -96,49 +96,26 @@ const envLanguage = StreamLanguage.define({
 });
 
 /**
- * Editor palette. The base values (bg, bgAlt, text, dim, accent) MUST stay in
- * sync with the matching tokens in src/styles/main.css (--color-bg,
- * --color-bg-alt, --color-text, --color-text-dim, --color-accent): CodeMirror
- * themes are built in JS, so they cannot read the CSS custom properties.
+ * Editor colours: the custom properties of the theme in use (see ui/theme.js),
+ * so changing the theme needs nothing from CodeMirror.
  */
 const palette = {
-  dark: {
-    bg: '#0f1012',
-    bgAlt: '#16171a',
-    text: '#e6e7ea',
-    dim: '#8a8f98',
-    accent: '#5e6ad2',
-    activeLine: 'rgba(255, 255, 255, 0.04)',
-    activeGutter: 'rgba(255, 255, 255, 0.07)',
-    selection: 'rgba(94, 106, 210, 0.38)',
-    match: 'rgba(226, 179, 64, 0.25)',
-    tooltipBg: '#1c1d21',
-    border: 'rgba(255, 255, 255, 0.12)',
-    // JSON syntax colors
-    key: '#9aa4f5',
-    string: '#7fd3a7',
-    number: '#f0b072',
-    keyword: '#d68cf0', // true / false / null
-    punctuation: '#6d727c',
-  },
-  light: {
-    bg: '#ffffff',
-    bgAlt: '#f7f7f8',
-    text: '#1c1d21',
-    dim: '#6b6f76',
-    accent: '#5e6ad2',
-    activeLine: 'rgba(15, 16, 20, 0.035)',
-    activeGutter: 'rgba(15, 16, 20, 0.06)',
-    selection: 'rgba(94, 106, 210, 0.22)',
-    match: 'rgba(183, 121, 31, 0.22)',
-    tooltipBg: '#ffffff',
-    border: 'rgba(15, 16, 20, 0.14)',
-    key: '#4a55b8',
-    string: '#1f8a55',
-    number: '#b4581a',
-    keyword: '#9a3fc0',
-    punctuation: '#9a9ea6',
-  },
+  bg: 'var(--color-bg)',
+  bgAlt: 'var(--color-bg-alt)',
+  text: 'var(--color-text)',
+  dim: 'var(--color-text-dim)',
+  accent: 'var(--color-accent-text)',
+  activeLine: 'var(--code-active-line)',
+  activeGutter: 'var(--code-active-gutter)',
+  selection: 'var(--code-selection)',
+  match: 'color-mix(in srgb, var(--color-warning) 24%, transparent)',
+  tooltipBg: 'var(--color-bg-elevated)',
+  border: 'var(--color-border-strong)',
+  key: 'var(--code-key)',
+  string: 'var(--code-string)',
+  number: 'var(--code-number)',
+  keyword: 'var(--code-keyword)', // true / false / null
+  punctuation: 'var(--code-punctuation)',
 };
 
 function buildTheme(p, dark) {
@@ -189,8 +166,10 @@ function buildHighlight(p) {
   ]);
 }
 
-const darkPalette = [buildTheme(palette.dark, true), syntaxHighlighting(buildHighlight(palette.dark))];
-const lightPalette = [buildTheme(palette.light, false), syntaxHighlighting(buildHighlight(palette.light))];
+// `dark` only picks which of CodeMirror's own defaults fill in the rest.
+const highlight = syntaxHighlighting(buildHighlight(palette));
+const darkPalette = [buildTheme(palette, true), highlight];
+const lightPalette = [buildTheme(palette, false), highlight];
 
 /**
  * A CodeMirror lint source that runs our own strict JSON validator and
@@ -413,6 +392,7 @@ export function createEditor(parent, options = {}) {
       });
     },
     setTheme: (nextTheme) => {
+      if (nextTheme === currentTheme) return;
       currentTheme = nextTheme;
       view.dispatch({
         effects: themeCompartment.reconfigure(nextTheme === 'light' ? lightPalette : darkPalette),

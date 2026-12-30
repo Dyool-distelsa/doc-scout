@@ -1,5 +1,4 @@
 import { t } from '../i18n.js';
-import { button } from './dom.js';
 import { openModal } from './modal.js';
 import { createSettingsPanel } from './settings.js';
 import { createHelpPanel } from './helpPanel.js';
@@ -9,13 +8,10 @@ import { createHelpPanel } from './helpPanel.js';
  * fresh dialog, so Settings re-reads the current state every time.
  */
 
-function openPanelDialog(title, fill) {
-  const modal = openModal({ title });
+function openPanelDialog(title, fill, onClose) {
+  const modal = openModal({ title, dismissible: true, onClose });
   modal.dialog.classList.add('modal--panel');
   fill(modal.body);
-  const close = button(t('Close'), 'primary', () => modal.close());
-  modal.footer.appendChild(close);
-  modal.focus(close);
   return modal;
 }
 
@@ -24,7 +20,12 @@ function openPanelDialog(title, fill) {
  * @param {Parameters<typeof createSettingsPanel>[2]} [options]
  */
 export function openSettingsDialog(notify, options) {
-  return openPanelDialog(t('Settings'), (body) => createSettingsPanel(body, notify, options));
+  let settings;
+  return openPanelDialog(
+    t('Settings'),
+    (body) => { settings = createSettingsPanel(body, notify, options); },
+    () => settings?.stop()
+  );
 }
 
 /**

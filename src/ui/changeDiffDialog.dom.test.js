@@ -36,15 +36,15 @@ describe('openChangeDiffDialog', () => {
   it('opens the file from the dialog', () => {
     const onOpen = vi.fn();
     openChangeDiffDialog({ change: change('modified'), baseText: '{}', workingText: '{"a":1}', onOpen });
-    expect(buttons()).toEqual(['Close', 'Open file']);
+    expect(buttons()).toEqual(['Open file']);
     dialog().querySelector('.modal__footer .primary').click();
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(dialog()).toBeNull();
   });
 
-  it('offers only Close for a deleted file', () => {
+  it('offers nothing to open for a deleted file', () => {
     openChangeDiffDialog({ change: change('deleted'), baseText: '{"a":1}', workingText: '', onOpen: vi.fn() });
-    expect(buttons()).toEqual(['Close']);
+    expect(buttons()).toEqual([]);
     expect(dialog().textContent).toContain('Deleted');
   });
 });
