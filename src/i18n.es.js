@@ -120,10 +120,14 @@ export const ES = {
   'Resize Tools panel': 'Cambiar el ancho del panel Herramientas',
   'Resize {0} panel': 'Cambiar el ancho del panel {0}',
   'No folder loaded': 'Ninguna carpeta abierta',
+  'Recent files': 'Archivos recientes',
+  'Clear list': 'Vaciar lista',
+  'Remove from the list': 'Quitar de la lista',
+  'Remove {0} from the list': 'Quitar {0} de la lista',
   'Open Folder…': 'Abrir carpeta…',
   'No files to open in this folder': 'No hay archivos que abrir en esta carpeta',
   'Large folder: only part of it is shown': 'Carpeta grande: solo se muestra una parte',
-  'Copy editor content': 'Copiar el contenido del editor',
+  'Copy the whole document': 'Copiar todo el documento',
   'Choose what to compare with': 'Elegir con qué comparar',
 
   // Changes

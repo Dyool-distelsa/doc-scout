@@ -3,7 +3,7 @@ import {
   INITIAL_TABS,
   newTabId,
   baseName,
-  nextUntitledTitle,
+  nextUntitledNumber,
   activeTab,
   findTabByPath,
   addUntitled,
@@ -39,7 +39,7 @@ describe('untitled tabs', () => {
     state = addUntitled(state, 'b');
     expect(state.tabs.map((t) => t.title)).toEqual(['Untitled 1', 'Untitled 2']);
     state = closeTab(state, 'a');
-    expect(nextUntitledTitle(state.tabs)).toBe('Untitled 1');
+    expect(nextUntitledNumber(state.tabs)).toBe(1);
   });
 
   it('inserts after the active tab and activates it', () => {

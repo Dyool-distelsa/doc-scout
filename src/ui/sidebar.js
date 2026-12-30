@@ -1,5 +1,6 @@
 import { t } from '../i18n.js';
-import { button } from './dom.js';
+import { button, el } from './dom.js';
+import { baseName, samePath } from './tabs.js';
 
 /**
  * Render the Files panel: the JSON files of the opened folder as a tree
@@ -10,11 +11,15 @@ import { button } from './dom.js';
  * @param {(path: string, event: MouseEvent, kind: 'file'|'dir') => void} [onContextMenu]
  *   a file or folder was right-clicked; the caller shows its menu
  * @param {() => void} [onOpenFolder] offered while no folder is open
+ * @param {{ onRemove?: (path: string) => void, onClear?: () => void }} [recentActions]
+ *   for the recent files, listed while no folder is open
  */
-export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) {
+export function createSidebar(container, onSelect, onContextMenu, onOpenFolder, { onRemove, onClear } = {}) {
   /** @type {{ root: TreeDir, truncated?: boolean } | null} */
   let tree = null;
   let activePath = null;
+  /** @type {string[]} */
+  let recent = [];
   /** Folder paths currently expanded. */
   const expanded = new Set();
 
@@ -23,6 +28,7 @@ export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) 
     if (!tree) {
       container.appendChild(message(t('No folder loaded')));
       if (onOpenFolder) container.appendChild(button(t('Open Folder…'), 'vault-btn sidebar__open', onOpenFolder));
+      if (recent.length) container.appendChild(renderRecent());
       return;
     }
     const { root } = tree;
@@ -38,6 +44,30 @@ export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) 
     if (tree.truncated) {
       container.appendChild(message(t('Large folder: only part of it is shown')));
     }
+  }
+
+  function renderRecent() {
+    const section = el('section', 'recent-files');
+    section.setAttribute('aria-label', t('Recent files'));
+    const head = el('div', 'recent-files__head');
+    head.append(el('span', undefined, t('Recent files')), button(t('Clear list'), 'recent-files__clear', () => onClear?.()));
+    section.append(head);
+    for (const path of recent) {
+      const row = el('div', 'sidebar__item recent-files__row');
+      const active = activePath !== null && samePath(path, activePath);
+      row.classList.toggle('active', active);
+      const open = button('', 'recent-files__open', () => onSelect(path));
+      open.title = path;
+      if (active) open.setAttribute('aria-current', 'true');
+      const folder = path.split(/[\\/]/).at(-2) ?? '';
+      open.append(el('span', 'recent-files__name', baseName(path)), el('span', 'recent-files__folder', folder));
+      const remove = button('×', 'recent-files__remove', () => onRemove?.(path));
+      remove.title = t('Remove from the list');
+      remove.setAttribute('aria-label', t('Remove {0} from the list', baseName(path)));
+      row.append(open, remove);
+      section.append(row);
+    }
+    return section;
   }
 
   function message(text) {
@@ -162,6 +192,11 @@ export function createSidebar(container, onSelect, onContextMenu, onOpenFolder) 
         if (activePath) revealPath(tree.root, activePath);
       }
       render();
+    },
+    /** @param {string[]} paths newest first */
+    setRecent(paths) {
+      recent = paths;
+      if (!tree) render();
     },
     /** @param {string | null} path */
     setActive(path) {

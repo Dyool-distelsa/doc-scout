@@ -237,9 +237,26 @@ describe('documents', () => {
     const { docs, editor } = setup({ drafts });
     docs.newUntitled();
     await docs.restore();
-    expect(titles(docs)).toEqual(['Untitled 1', 'Untitled 2']);
+    expect(titles(docs)).toEqual(['first', 'second']);
     expect(docs.tabs().every((t) => t.dirty)).toBe(true);
     expect(editor.getContent()).toBe('first');
+  });
+
+  it('numbers from 1 the restored drafts their text cannot name', async () => {
+    const drafts = memoryDrafts([{ id: 'a', contents: '[1]' }, { id: 'b', contents: 'notes' }, { id: 'c', contents: '[2]' }]);
+    const { docs } = setup({ drafts });
+    docs.newUntitled();
+    await docs.restore();
+    expect(titles(docs)).toEqual(['Untitled 1', 'notes', 'Untitled 3']);
+  });
+
+  it('asks about a draft by the name its text has now', async () => {
+    const { docs, editor, askSave } = setup();
+    docs.newUntitled();
+    editor.type('shopping list');
+    docs.markEdited();
+    await docs.requestClose();
+    expect(askSave.mock.lastCall[0].title).toBe('shopping list');
   });
 
   it('restores drafts beside a file that was already opened', async () => {
@@ -248,7 +265,7 @@ describe('documents', () => {
     docs.newUntitled();
     docs.openFile('/x/a.json', 'file');
     await docs.restore();
-    expect(titles(docs)).toEqual(['a.json', 'Untitled 1']);
+    expect(titles(docs)).toEqual(['a.json', 'draft']);
     expect(editor.getContent()).toBe('file');
   });
 
@@ -368,12 +385,12 @@ describe('a draft that could not be written', () => {
   it('is reported as unsaved and written on the next flush', async () => {
     const { docs, editor, drafts } = setup();
     docs.newUntitled();
-    const { id, title } = docs.active();
+    const { id } = docs.active();
     drafts.save.mockRejectedValueOnce('locked');
     editor.type('text');
     docs.markEdited();
     await docs.flushDrafts();
-    expect(docs.unsavedFiles()).toEqual([title]);
+    expect(docs.unsavedFiles()).toEqual(['text']);
     await docs.flushDrafts();
     expect(drafts.map.get(id)).toBe('text');
     expect(docs.unsavedFiles()).toEqual([]);

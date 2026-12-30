@@ -5,6 +5,7 @@ import {
   activeTab,
   findTab,
   addUntitled,
+  untitledTitle,
   openFileTab,
   activate,
   closeTab,
@@ -17,6 +18,7 @@ import {
   isWithin,
 } from './tabs.js';
 import { guessKind, kindFromName } from './docKind.js';
+import { draftTitle } from './draftTitle.js';
 
 /** Quiet time after the last keystroke before an Untitled draft is written. */
 export const DRAFT_DELAY_MS = 500;
@@ -37,6 +39,7 @@ export const DRAFT_DELAY_MS = 500;
  *   onActiveChange: (tab: import('./tabs.js').Tab) => void,
  *   compareEditor?: { getState: () => any, setState: (state: any) => void, getContent: () => string },
  *   onCompareChange?: (tab: import('./tabs.js').Tab|null) => void,
+ *   onTitleChange?: (tab: import('./tabs.js').Tab) => void,
  *   onError?: (message: string) => void,
  *   newId?: () => string,
  *   draftDelayMs?: number,
@@ -53,6 +56,7 @@ export function createDocuments({
   onActiveChange,
   compareEditor,
   onCompareChange = () => {},
+  onTitleChange = () => {},
   onError,
   newId = () => newTabId(),
   draftDelayMs = DRAFT_DELAY_MS,
@@ -177,6 +181,17 @@ export function createDocuments({
     else render();
   }
 
+  /** Name an Untitled tab after its text. */
+  function retitle(id, text = textOf(id)) {
+    const tab = findTab(state, id);
+    if (!tab || tab.path !== null) return;
+    const title = untitledTitle(tab.number, draftTitle(text, tab.kind));
+    if (title === tab.title) return;
+    state = updateTab(state, id, { title });
+    render();
+    onTitleChange(findTab(state, id));
+  }
+
   function forgetDraft(id) {
     pendingDrafts.delete(id);
     failedDrafts.delete(id);
@@ -202,6 +217,7 @@ export function createDocuments({
         const tab = findTab(state, id);
         if (!tab || tab.path !== null) return;
         const text = textOf(id);
+        retitle(id, text);
         try {
           if (text === '') await drafts.remove(id);
           else await drafts.save(id, text);
@@ -229,8 +245,9 @@ export function createDocuments({
    */
   function newUntitled(text = '', { compare = false, kind = text === '' ? activeTab(state)?.kind ?? 'json' : guessKind(text) } = {}) {
     const id = newId();
+    const name = draftTitle(text, kind);
     if (compare) {
-      state = addUntitled(state, id, { dirty: text !== '', activate: false, kind });
+      state = addUntitled(state, id, { dirty: text !== '', activate: false, kind, name });
       stashed.set(id, editor.createState(text, kind));
       setCompare(id);
       if (text !== '') scheduleDraft(id);
@@ -238,7 +255,7 @@ export function createDocuments({
     }
     const current = state.activeId;
     if (current !== null) stashed.set(current, editor.getState());
-    state = addUntitled(state, id, { dirty: text !== '', kind });
+    state = addUntitled(state, id, { dirty: text !== '', kind, name });
     editor.setState(editor.createState(text, kind));
     render();
     onActiveChange(activeTab(state));
@@ -337,9 +354,10 @@ export function createDocuments({
   async function requestClose(id = state.activeId) {
     const tab = findTab(state, id);
     if (!tab) return false;
+    retitle(id);
     const loses = tab.dirty && (tab.path !== null || textOf(id) !== '');
     if (loses) {
-      const choice = await askSave(tab);
+      const choice = await askSave(findTab(state, id));
       if (!findTab(state, id)) return false;
       if (choice === 'cancel') return false;
       if (choice === 'save') {
@@ -386,14 +404,16 @@ export function createDocuments({
     for (const draft of usable) {
       if (findTab(state, draft.id)) continue;
       const kind = guessKind(draft.contents);
-      state = addUntitled(state, draft.id, { dirty: true, activate: false, atEnd: true, kind });
+      state = addUntitled(state, draft.id, { dirty: true, activate: false, atEnd: true, kind,
+        name: draftTitle(draft.contents, kind) });
       stashed.set(draft.id, editor.createState(draft.contents, kind));
     }
     if (replacePlaceholder) {
       state = closeTab(state, placeholder.id);
       stashed.delete(placeholder.id);
       // Re-number from 1 now that the placeholder is gone.
-      const restored = state.tabs.map((tab, i) => ({ ...tab, title: t('Untitled {0}', i + 1) }));
+      const restored = state.tabs.map((tab, i) => ({ ...tab, number: i + 1,
+        title: tab.title === untitledTitle(tab.number) ? untitledTitle(i + 1) : tab.title }));
       state = { tabs: restored, activeId: null };
       show(restored[0].id);
       return;
@@ -512,6 +532,7 @@ export function createDocuments({
       if (!tab || tab.kind === kind) return;
       state = updateTab(state, tab.id, { kind });
       (compare ? compareEditor : editor).setKind(kind);
+      retitle(tab.id);
       render();
       if (compare) onCompareChange(findTab(state, compareId));
       else onActiveChange(activeTab(state));

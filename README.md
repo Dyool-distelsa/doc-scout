@@ -6,7 +6,7 @@ Doc Scout was called JSON Scout up to v0.2.11. It keeps using the same settings,
 
 ## Release status
 
-See the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) for published versions and available Windows/Linux installers. The [v1.0.0 notes](docs/releases/v1.0.0.md) describe the rename, the new kinds of file and the tools for each, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
+See the [Releases page](https://github.com/Dyool-distelsa/doc-scout/releases) for published versions and available Windows/Linux installers. The [v1.1.0 notes](docs/releases/v1.1.0.md) describe the latest changes and the [v1.0.0 notes](docs/releases/v1.0.0.md) the rename and the tools for each kind of file, including validation limitations. macOS remains a separate experimental target; the [macOS v0.2.4 notes](docs/releases/macos-v0.2.4.md) are historical preparation evidence, not a current download promise.
 
 ## Quick install
 
@@ -31,6 +31,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **`.env` tools**: **Diff** compares two files by variable (missing, extra and different ones, whatever their order), **Hide Values** covers the values while you share the screen, **Sort Variables** orders each group and keeps its comments, and **Convert** goes from `.env` to JSON and back (nested names are joined with `__`)
 - **Markdown tools**: **Table of Contents** inserts or updates a table of contents, **Align Tables** lines up columns, pasting cells copied from a spreadsheet makes a table, pasting an address over selected text links it, and tasks can be ticked in the preview
 - **Text and logs**: the **Filter** panel lists the lines that match a text or `/regex/` (or, with `!` first, the ones that do not) and goes to the one you click; the bar sorts lines, removes duplicates and blank lines, and trims trailing spaces, in the selected lines or all of them
+- **Log levels in colour**: errors and warnings stand out in text and log files, including `[error]`, `level=warn` and the numeric levels of JSON logs
 - **YAML and `.env` checks**: syntax errors, repeated variables and unclosed quotes are marked in the editor, and the Outline lists the keys or variables
 - **Format** JSON with configurable indent (2 spaces, 4 spaces, or tab)
 - **Minify**
@@ -46,10 +47,12 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **File menu** grouping Open, Open Folder, Save and Save As (keyboard accessible: arrow keys, Escape, outside click); native dialogs via `tauri-plugin-dialog`, and Save writes atomically back to the opened file
 - **Open Folder** shows every file the app opens under the chosen folder as a collapsible tree in the Files panel (subfolders without any, hidden folders and `node_modules`/`target`/`dist`/`build` are left out); right-click a file there to **Open** it or **Compare with active tab** in Diff mode
 - **Changes** panel under the Files tree lists the opened folder's files that git reports as modified, added, deleted, renamed, untracked or in conflict (shown only when the folder is inside a git repository); it refreshes on save and when the window regains focus. Click an entry (or right-click → **Show Changes**) to see what changed since the last commit, key by key like the Vault push review but with the values shown
+- **Recent files**: with no folder open, the Files panel lists the last files opened or saved (pulled Vault secrets are left out); only their paths are kept, on this computer
+- **Drafts named by their text**: a document never saved takes its first line as its name, or its first keys or variables (never their values) when it holds data
 - **Tab menu**: right-click a tab header to **Close**, **Close All**, **Close to the Right** or **Close to the Left** (each tab with unsaved work still asks first)
 - **Movable tabs and split editor**: drag a tab to reorder it (or Alt+Shift+Left/Right with a tab focused). Use **Split editor** to open a second panel with its own tabs and drag tabs between the two panels to read two documents side by side; toolbar actions apply to the focused panel
 - **Auto-clean on paste**: pasting into an empty editor, or over a selection that covers the whole document, validates, repairs, sorts keys and formats the text using the current indent. Text that cannot be repaired is pasted as-is with a notice; pasting a fragment into existing content stays a plain paste
-- **Copy button** in the top-right corner of the editor copies the full editor content
+- **Copy**, at the end of the tab strip, copies the whole document
 - Toast notifications (e.g. minify saving), dark/light theme, animations (always on, or following the system setting, from Settings), the loading animation while a tool works on a large document, collapsible sidebar and side panel, drag-and-drop, non-blocking error banners
 - **Error log**: unexpected errors are written to a file on this computer, without the text of your documents; Help → About → **Show the log** opens its folder
 - Debounced re-processing with a lazily rendered tree, so large documents stay responsive

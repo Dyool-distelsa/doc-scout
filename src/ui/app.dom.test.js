@@ -170,3 +170,49 @@ it('Hide Values also covers a converted .env', async () => {
   document.querySelector('[data-action="toggleSecrets"]').click();
   expect(hidden()).toBe(before);
 });
+
+it('copies the whole document from the tab strip, not over the text', async () => {
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  await open('C:\\d\\copy.json', '{"copy":1}');
+  expect(button('Copy', document.querySelector('.editor-pane__body'))).toBeUndefined();
+  button('Copy', document.getElementById('doc-tabs')).click();
+  await until(() => writeText.mock.calls.length);
+  expect(writeText).toHaveBeenCalledWith('{"copy":1}');
+});
+
+it('names a draft after its text, in the tab and the status bar', async () => {
+  press('n');
+  await until(() => text() === '');
+  type('{"password":"hunter2","user":"ana"}');
+  await until(() => tab('password, user'));
+  expect(document.getElementById('statusbar').textContent).toContain('password, user');
+  expect(document.title + document.getElementById('doc-tabs').textContent).not.toContain('hunter2');
+  view().dispatch({ changes: { from: 0, to: view().state.doc.length } });
+  await until(() => !tab('password, user'));
+  expect(document.querySelector('#doc-tabs [aria-selected=true]').textContent).toMatch(/Untitled \d/);
+});
+
+it('colours the levels of a log', async () => {
+  await open('C:\\d\\app.log', '10:00 INFO up\n10:01 ERROR down\n10:02 an error in prose');
+  expect([...document.querySelectorAll('#editor .cm-log-level')].map((node) => node.textContent)).toEqual(['INFO', 'ERROR']);
+  expect(document.querySelector('#editor .cm-log-line--error').textContent).toBe('10:01 ERROR down');
+  await open('C:\\d\\level.json', '{"a":"ERROR"}');
+  expect(document.querySelector('#editor .cm-log-level')).toBeNull();
+});
+
+it('lists the recent files while no folder is open, without pulled secrets', async () => {
+  const names = () => [...document.querySelectorAll('.recent-files__name')].map((node) => node.textContent);
+  await open('C:\\d\\older.json', '{}');
+  await open('C:\\d\\newer.json', '{}');
+  expect(names().slice(0, 2)).toEqual(['newer.json', 'older.json']);
+  expect(names()).toContain('mine.json');
+  expect(names()).not.toContain('sec.json');
+  document.querySelector('.recent-files__open[title="C:\\\\d\\\\older.json"]').click();
+  await until(() => tab('older.json').getAttribute('aria-selected') === 'true');
+  await until(() => names()[0] === 'older.json');
+  document.querySelector('[aria-label="Remove newer.json from the list"]').click();
+  expect(names()).not.toContain('newer.json');
+  button('Clear list').click();
+  expect(document.querySelector('.recent-files')).toBeNull();
+});
