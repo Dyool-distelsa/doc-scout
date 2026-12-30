@@ -1,4 +1,4 @@
-import { EditorState, Compartment, Facet } from '@codemirror/state';
+import { EditorState, Compartment, Facet, StateEffect, StateField } from '@codemirror/state';
 import {
   EditorView,
   keymap,
@@ -35,6 +35,7 @@ import { inspectYaml } from '../tools/yamlDocument.js';
 import { resolveLineColumnOffset } from './editorPosition.js';
 import { shouldProcessPaste } from './pasteRules.js';
 import { logHighlight } from './logHighlight.js';
+import { editorPhrases } from './editorPhrases.js';
 
 const themeCompartment = new Compartment();
 const readOnlyCompartment = new Compartment();
@@ -226,6 +227,38 @@ const secretsPlugin = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations }
 );
 
+/** @type {import('@codemirror/state').StateEffectType<import('./compareMarks.js').CompareMark[]>} */
+const setCompareMarksEffect = StateEffect.define();
+
+/** Colours of Diff mode; they follow the text until the next comparison. */
+const compareField = StateField.define({
+  create: () => Decoration.none,
+  update(decorations, transaction) {
+    for (const effect of transaction.effects) {
+      if (effect.is(setCompareMarksEffect)) return compareDecorations(transaction.state.doc, effect.value);
+    }
+    return decorations.map(transaction.changes);
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+const compareLine = {
+  only: Decoration.line({ class: 'cm-compare-line cm-compare-line--only' }),
+  changed: Decoration.line({ class: 'cm-compare-line cm-compare-line--changed' }),
+};
+const comparePart = Decoration.mark({ class: 'cm-compare-part' });
+
+function compareDecorations(doc, marks) {
+  const ranges = [];
+  for (const { line, type, from, to } of marks) {
+    if (line > doc.lines) break;
+    const { from: start } = doc.line(line);
+    ranges.push(compareLine[type].range(start));
+    if (from !== undefined) ranges.push(comparePart.range(start + from, start + to));
+  }
+  return Decoration.set(ranges);
+}
+
 /** One character of error at a 1-based line and column. */
 function diagnosticAt(doc, { line, column, message }) {
   const clampedLine = Math.min(Math.max(line, 1), doc.lines);
@@ -336,6 +369,8 @@ export function createEditor(parent, options = {}) {
       themeCompartment.of(currentTheme === 'light' ? lightPalette : darkPalette),
       readOnlyCompartment.of(EditorState.readOnly.of(currentReadOnly)),
       secretsCompartment.of(secrets()),
+      compareField,
+      EditorState.phrases.of(editorPhrases),
       updateListener,
       pasteHandler,
       emptyHint ? placeholder(emptyHint) : [],
@@ -388,6 +423,7 @@ export function createEditor(parent, options = {}) {
           themeCompartment.reconfigure(currentTheme === 'light' ? lightPalette : darkPalette),
           readOnlyCompartment.reconfigure(EditorState.readOnly.of(currentReadOnly)),
           secretsCompartment.reconfigure(secrets()),
+          setCompareMarksEffect.of([]),
         ],
       });
     },
@@ -406,6 +442,14 @@ export function createEditor(parent, options = {}) {
     setSecretsHidden: (hidden) => {
       secretsHidden = hidden;
       view.dispatch({ effects: secretsCompartment.reconfigure(secrets()) });
+    },
+    /**
+     * Colour the lines that differ from the other document of Diff mode.
+     * @param {import('./compareMarks.js').CompareMark[]} marks sorted by line; none clears them
+     */
+    setCompareMarks: (marks) => {
+      if (marks.length === 0 && view.state.field(compareField).size === 0) return;
+      view.dispatch({ effects: setCompareMarksEffect.of(marks) });
     },
     /**
      * Rewrite the lines the selection touches, or the whole document when

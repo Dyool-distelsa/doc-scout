@@ -6,8 +6,11 @@
 /** Above this many cells (old × new changed lines) the LCS table is too costly. */
 const MAX_LCS_CELLS = 4_000_000;
 
+/** Large texts are aligned only while they differ in at most this many lines. */
+const MAX_EDITS = 1500;
+
 /** @param {string} text */
-function splitLines(text) {
+export function splitLines(text) {
   if (text === '') return [];
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
   if (lines[lines.length - 1] === '') lines.pop();
@@ -17,9 +20,11 @@ function splitLines(text) {
 /**
  * The edit script between two line lists: common prefix and suffix are kept
  * as context, the middle is aligned with a longest common subsequence.
+ * @param {string[]} a
+ * @param {string[]} b
  * @returns {{ type: ' '|'-'|'+', text: string }[]}
  */
-function editScript(a, b) {
+export function editScript(a, b) {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let endA = a.length;
@@ -35,8 +40,11 @@ function editScript(a, b) {
   const m = midB.length;
 
   if (n * m > MAX_LCS_CELLS) {
-    for (const text of midA) ops.push({ type: '-', text });
-    for (const text of midB) ops.push({ type: '+', text });
+    const script = sparseScript(midA, midB) ?? [
+      ...midA.map((text) => ({ type: '-', text })),
+      ...midB.map((text) => ({ type: '+', text })),
+    ];
+    for (const op of script) ops.push(op);
   } else {
     // lcs[i][j]: length of the LCS of midA[i..] and midB[j..].
     const lcs = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
@@ -61,6 +69,59 @@ function editScript(a, b) {
   }
   for (const text of a.slice(endA)) ops.push({ type: ' ', text });
   return ops;
+}
+
+/**
+ * Myers' greedy alignment: its cost grows with the differences, not with the
+ * size, so it is the one for large texts that are mostly the same.
+ * @returns {{ type: ' '|'-'|'+', text: string }[]|null} null when they differ too much
+ */
+function sparseScript(a, b) {
+  const most = Math.min(MAX_EDITS, a.length + b.length);
+  // furthest[k + most + 1]: how far into `a` the best path on diagonal k gets.
+  const furthest = new Int32Array(2 * most + 3);
+  const steps = [];
+  for (let edits = 0; edits <= most; edits++) {
+    steps.push(furthest.slice(most + 1 - edits - 1, most + 1 + edits + 2));
+    for (let k = -edits; k <= edits; k += 2) {
+      const at = k + most + 1;
+      const down = k === -edits || (k !== edits && furthest[at - 1] < furthest[at + 1]);
+      let i = down ? furthest[at + 1] : furthest[at - 1] + 1;
+      let j = i - k;
+      while (i < a.length && j < b.length && a[i] === b[j]) {
+        i++;
+        j++;
+      }
+      furthest[at] = i;
+      if (i >= a.length && j >= b.length) return walkBack(steps, a, b);
+    }
+  }
+  return null;
+}
+
+/** The script of the path that `steps` (one row per edit) recorded. */
+function walkBack(steps, a, b) {
+  const ops = [];
+  let i = a.length;
+  let j = b.length;
+  for (let edits = steps.length - 1; edits >= 0; edits--) {
+    const row = steps[edits];
+    const before = (k) => row[k + edits + 1];
+    const k = i - j;
+    const down = k === -edits || (k !== edits && before(k - 1) < before(k + 1));
+    const fromI = edits === 0 ? 0 : down ? before(k + 1) : before(k - 1);
+    const fromJ = edits === 0 ? 0 : fromI - (down ? k + 1 : k - 1);
+    const startI = edits === 0 || down ? fromI : fromI + 1;
+    while (i > startI) {
+      ops.push({ type: ' ', text: a[--i] });
+      j--;
+    }
+    if (edits === 0) break;
+    ops.push(down ? { type: '+', text: b[fromJ] } : { type: '-', text: a[fromI] });
+    i = fromI;
+    j = fromJ;
+  }
+  return ops.reverse();
 }
 
 /**

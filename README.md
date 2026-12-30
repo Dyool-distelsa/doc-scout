@@ -37,7 +37,7 @@ Check the machine's actual architecture, copy the exact approved filename, and r
 - **Minify**
 - **Validate** with precise line/column error reporting, shown in the editor's lint gutter
 - **Repair** common mistakes (trailing commas, single quotes, unquoted keys, missing brackets, comments, newline-delimited JSON) via `jsonrepair`
-- **Diff / Compare** two JSON documents structurally (not a naive text diff), via `jsondiffpatch`
+- **Diff / Compare** two JSON documents structurally (not a naive text diff), via `jsondiffpatch`; in every kind of document the lines that differ also show in colour in both editors, with the part that changed marked
 - **Tree view** of the parsed structure, click a node to copy its path
 - **Query** with JSONPath (`jsonpath-plus`)
 - **Convert**: JSON ↔ YAML, JSON ↔ `.env`, JSON → CSV, with the result ready to copy or open in a new tab (CSV: nested objects flattened with dot notation, arrays of objects become rows)

@@ -26,7 +26,7 @@ const DIFF = {
   tab: 'diff',
   group: 9,
   what: t('Compares this document with another tab or file, side by side.'),
-  how: t('Click it, pick the other document, and the Diff panel lists what changed.'),
+  how: t('Click it, pick the other document, and what changed shows in colour in both and as a list in the Diff panel.'),
 };
 
 const OUTLINE = { name: t('Outline'), icon: 'outline', tab: 'outline' };

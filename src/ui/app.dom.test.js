@@ -216,3 +216,38 @@ it('lists the recent files while no folder is open, without pulled secrets', asy
   button('Clear list').click();
   expect(document.querySelector('.recent-files')).toBeNull();
 });
+
+it('colours what differs while comparing, follows edits, and leaves nothing behind', async () => {
+  const marked = (id) => [...view(id).dom.querySelectorAll('.cm-compare-line')].map((node) => node.textContent);
+  await open('C:\\d\\qa.env', 'PORT=8080\nSAME=1\n');
+  await open('C:\\d\\dev.env', 'SAME=1\nPORT=3000\nDEBUG=1\n');
+  expect(marked('editor')).toEqual([]);
+  document.querySelector('[data-action="diffToggle"]').click();
+  await wait();
+  [...document.querySelectorAll('.compare-menu .dropdown-menu__item')].find((node) => node.textContent.includes('qa.env')).click();
+  await until(() => marked('editor').length);
+  expect(marked('editor')).toEqual(['PORT=3000', 'DEBUG=1']);
+  expect(marked('editor-secondary')).toEqual(['PORT=8080']);
+
+  type('DEBUG=1\n', 'editor-secondary');
+  await until(() => marked('editor').length === 1);
+  expect(marked('editor')).toEqual(['PORT=3000']);
+
+  document.querySelector('[data-action="diffToggle"]').click();
+  await wait();
+  expect(marked('editor')).toEqual([]);
+  tab('qa.env').click();
+  await until(() => text().startsWith('PORT=8080'));
+  expect(marked('editor')).toEqual([]);
+});
+
+it('gives the find panel the texts of the app', async () => {
+  const { openSearchPanel, closeSearchPanel } = await import('@codemirror/search');
+  openSearchPanel(view());
+  const panel = view().dom.querySelector('.cm-search');
+  expect([...panel.querySelectorAll('.cm-button')].map((node) => node.textContent)).toEqual([
+    'Next', 'Previous', 'All', 'Replace', 'Replace all',
+  ]);
+  expect(panel.querySelector('[name=replace]').placeholder).toBe('Replace with');
+  closeSearchPanel(view());
+});

@@ -201,8 +201,13 @@ export function createTabStrip(container, { onActivate, onClose, onNew, onCopy, 
         return node;
       })
     );
-    list.querySelector('.doc-tab--active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    showActive();
   }
+
+  const showActive = () =>
+    list.querySelector('.doc-tab--active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  // The strip narrows when Diff, a split or a side panel opens.
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(showActive).observe(list);
 
   return { render };
 }
