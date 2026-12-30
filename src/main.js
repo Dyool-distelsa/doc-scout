@@ -38,6 +38,7 @@ import { createEnvironmentIndicator } from './ui/environmentIndicator.js';
 import { askBeforeLeaving, installCloseGuard } from './ui/closeGuard.js';
 import { createTabStrip, askSaveChanges } from './ui/tabStrip.js';
 import { createEditorGroups } from './ui/editorGroups.js';
+import { compareMarks } from './ui/compareMarks.js';
 import { compareChoices, fileChoices, tabChoices, openComparePicker } from './ui/comparePicker.js';
 import { findTab, findTabByPath, isWithin, tabsToClose } from './ui/tabs.js';
 import { createTauriDraftStore, createLocalDraftStore } from './ui/drafts.js';
@@ -646,6 +647,16 @@ function runTiming(fn) {
   return { result, elapsed };
 }
 
+/** In Diff mode, colour what differs in both documents; outside it, nothing. */
+function refreshCompareMarks(text) {
+  const marks = state.diffMode
+    ? compareMarks(text, secondaryEditor.getContent(), state.kind === secondaryEditor.getKind() ? state.kind : 'text')
+    : { left: [], right: [] };
+  const active = docs.activeGroup() === 1 ? splitEditor : primaryEditor;
+  for (const one of [primaryEditor, splitEditor]) one.setCompareMarks(one === active ? marks.left : []);
+  secondaryEditor.setCompareMarks(marks.right);
+}
+
 /**
  * Re-render the derived (tree/stats/query/convert/diff) panels for the
  * current editor content.
@@ -657,6 +668,7 @@ function runTiming(fn) {
  */
 function refreshDerivedPanels(parseResult) {
   const text = editor.getContent();
+  refreshCompareMarks(text);
   if (state.kind === 'markdown') {
     refreshMarkdownPanels(text);
     return;
@@ -687,12 +699,14 @@ function computeDerivedState() {
     statusBar.setByteSize(utf8ByteLength(text));
     const { elapsed } = runTiming(() => refreshMarkdownPanels(text));
     statusBar.setParseTime(elapsed);
+    refreshCompareMarks(text);
     return;
   }
   if (state.kind !== 'json') {
     statusBar.setByteSize(utf8ByteLength(text));
     const { elapsed } = runTiming(() => refreshTextPanels(text));
     statusBar.setParseTime(elapsed);
+    refreshCompareMarks(text);
     refreshTextStatus(text);
     return;
   }

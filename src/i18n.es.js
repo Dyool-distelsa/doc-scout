@@ -419,12 +419,33 @@ export const ES = {
     'Todavía no hay títulos. Aquí aparecen las líneas que empiezan con #.',
   'Line {0}': 'Línea {0}',
 
+  // Find panel and folding
+  Find: 'Buscar',
+  'Replace with': 'Reemplazar con',
+  Next: 'Siguiente',
+  Previous: 'Anterior',
+  All: 'Todas',
+  'Match case': 'Mayúsculas',
+  Regex: 'Regex',
+  'Whole word': 'Palabra completa',
+  Replace: 'Reemplazar',
+  'Replace all': 'Reemplazar todas',
+  'Current match': 'Coincidencia actual',
+  'on line': 'en la línea',
+  'Replaced the match on line $': 'Se reemplazó la coincidencia de la línea $',
+  'Replaced $ matches': 'Se reemplazaron $ coincidencias',
+  'Go to line': 'Ir a la línea',
+  Go: 'Ir',
+  Fold: 'Plegar',
+  Unfold: 'Desplegar',
+  'Folded text': 'Texto plegado',
+
   // Tools
   Diff: 'Comparar',
   'Compares this document with another tab or file, side by side.':
     'Compara este documento con otra pestaña o archivo, lado a lado.',
-  'Click it, pick the other document, and the Diff panel lists what changed.':
-    'Haz clic, elige el otro documento y el panel Comparar muestra qué cambió.',
+  'Click it, pick the other document, and what changed shows in colour in both and as a list in the Diff panel.':
+    'Haz clic y elige el otro documento: lo que cambió se ve con color en los dos y como lista en el panel Comparar.',
   Outline: 'Esquema',
   Tree: 'Árbol',
   'Shows the document as folders you can open and close.': 'Muestra el documento como carpetas que se abren y se cierran.',

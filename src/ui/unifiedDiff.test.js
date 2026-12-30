@@ -35,4 +35,23 @@ describe('unifiedDiff', () => {
     expect([added, removed]).toEqual([1, 0]);
     expect(hunks[0].lines.map((l) => l.type + l.text)).toEqual([' a', ' b', '+new', ' c']);
   });
+
+  it('finds the few changes of a large text, far apart as they may be', () => {
+    const other = Array.from({ length: 6000 }, (_, i) => `l${i + 1}`);
+    other[5900] = 'X';
+    other.splice(3000, 2);
+    other.splice(20, 0, 'new');
+    const { hunks, added, removed } = unifiedDiff(lines(6000), `${other.join('\n')}\n`);
+    expect([added, removed]).toEqual([2, 3]);
+    expect(hunks).toHaveLength(3);
+    // Applying the script gives the other text.
+    const kept = unifiedDiff(lines(6000), `${other.join('\n')}\n`, { context: 6000 }).hunks[0].lines;
+    expect(kept.filter((l) => l.type !== '-').map((l) => l.text)).toEqual(other);
+    expect(kept.filter((l) => l.type !== '+')).toHaveLength(6000);
+  });
+
+  it('still gives a whole script for large texts with nothing in common', () => {
+    const { added, removed } = unifiedDiff(lines(3000), lines(3000, (i) => `other ${i}`));
+    expect([added, removed]).toEqual([3000, 3000]);
+  });
 });
