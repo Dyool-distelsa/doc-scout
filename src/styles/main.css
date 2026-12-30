@@ -139,6 +139,11 @@
   box-sizing: border-box;
 }
 
+/* A `display` in any class would otherwise show what was hidden. */
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   height: 100%;

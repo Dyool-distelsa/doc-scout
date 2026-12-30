@@ -26,6 +26,8 @@ const commands = {
 };
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Until `check` holds, however busy the computer is. */
+const until = (check) => vi.waitFor(() => expect(check()).toBeTruthy(), { timeout: 4000 });
 const view = (id = 'editor') => EditorView.findFromDOM(document.querySelector(`#${id} .cm-editor`));
 const text = (id) => view(id).state.doc.toString();
 const type = (added, id) => view(id).dispatch({ changes: { from: view(id).state.doc.length, insert: added } });
@@ -41,7 +43,7 @@ function paste(pasted, id = 'editor') {
 async function open(path, contents) {
   files[path] = contents;
   events['startup-payload']({ payload: { kind: 'file', path } });
-  await wait(80);
+  await until(() => document.querySelector('#doc-tabs [role=tab][aria-selected=true]')?.textContent.includes(path.split('\\').at(-1)) && text() === contents);
 }
 
 beforeAll(async () => {
@@ -74,11 +76,11 @@ it('ignores shortcuts behind a dialog, so closing twice cannot touch another fil
   type(' ');
   press('w');
   press('w');
+  await until(modals);
   await wait();
   expect(modals()).toBe(1);
   button("Don't save").click();
-  await wait();
-  expect(tab('one.json')).toBeUndefined();
+  await until(() => !tab('one.json'));
   expect(calls).not.toContain('save_document');
   expect(text()).toBe('{"two":2} ');
 });
@@ -110,38 +112,35 @@ it('pasting in the compare pane leaves the kind of the other document alone', as
 it('asks before Pull or Clear discard edits that were never saved', async () => {
   files['C:\\ws\\kv\\sec.json'] = '{"s":1}';
   [...document.querySelectorAll('[role=tab]')].find((node) => /vault/i.test(node.textContent)).click();
-  await wait(60);
+  await until(() => document.querySelector('#sidebar-vault form')?.hidden === false);
   const panel = document.getElementById('sidebar-vault');
   const name = panel.querySelector('input');
   name.value = 'kv';
   name.dispatchEvent(new Event('input'));
   button('Load', panel).click();
-  await wait(60);
+  await until(() => button('Pull', panel)?.disabled === false);
   button('Pull', panel).click();
-  await wait(120);
-  expect(text()).toBe('{"s":1}');
+  await until(() => text() === '{"s":1}' && button('Pull', panel)?.disabled === false);
   type(' ');
   calls.length = 0;
   button('Pull', panel).click();
-  await wait(60);
+  await until(() => button('Cancel', panel));
   expect(calls).not.toContain('vault_pull');
   button('Cancel', panel).click();
   button('Clear', panel).click();
-  await wait(60);
-  expect(modals()).toBe(1);
+  await until(modals);
   expect(document.querySelector('.modal').textContent).toContain('sec.json');
   button('Keep editing').click();
-  await wait();
+  await until(() => !modals() && button('Clear', panel)?.disabled === false);
   expect(calls).not.toContain('vault_clean');
 
   // Saved elsewhere, it is an ordinary file and Clear leaves it open.
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', code: 'KeyS', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
-  await wait(60);
+  await until(() => tab('mine.json'));
   expect(files['C:\\docs\\mine.json']).toBe('{"s":1} ');
   type(' ');
   button('Clear', panel).click();
-  await wait(60);
-  expect(calls).toContain('vault_clean');
+  await until(() => calls.includes('vault_clean') && !button('Pull', panel));
   expect(tab('mine.json')).toBeDefined();
   expect(text()).toBe('{"s":1}  ');
 });
@@ -153,9 +152,7 @@ it('forgets the results of the previous document', async () => {
   query.value = 'owner';
   query.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   button('JSON → YAML', panel('convert')).click();
-  await wait();
-  expect(panel('query').textContent).toContain('DOC-ONE');
-  expect(panel('convert').textContent).toContain('DOC-ONE');
+  await until(() => ['query', 'convert'].every((name) => panel(name).textContent.includes('DOC-ONE')));
   await open('C:\\d\\second.json', '{"b":2}');
   expect(panel('query').textContent + panel('convert').textContent).not.toContain('DOC-ONE');
   expect(query.value).toBe('owner');
@@ -165,7 +162,7 @@ it('Hide Values also covers a converted .env', async () => {
   await open('C:\\d\\.env', 'PASSWORD=hunter2');
   const panel = document.querySelector('.tab-panel[data-panel="convert"]');
   button('.env → JSON', panel).click();
-  await wait();
+  await until(() => panel.textContent.includes('PASSWORD'));
   const hidden = () => panel.textContent.includes('PASSWORD') && !panel.textContent.includes('hunter2');
   const before = hidden();
   document.querySelector('[data-action="toggleSecrets"]').click();
