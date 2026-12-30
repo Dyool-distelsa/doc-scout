@@ -6,12 +6,14 @@ import { kindForFile, kindFromName } from './docKind.js';
  * touches no DOM, so it is unit tested in node.
  *
  * A tab is either a file (`path` set) or an Untitled document (`path` null)
- * whose text lives in a recoverable draft until it is saved somewhere.
+ * whose text lives in a recoverable draft until it is saved somewhere. Its
+ * title is taken from the text (see draftTitle.js), or is its `number`.
  *
  * @typedef {{
  *   id: string,
  *   path: string|null,
  *   title: string,
+ *   number?: number,
  *   dirty: boolean,
  *   fromVault: boolean,
  *   vaultName?: string,
@@ -22,8 +24,6 @@ import { kindForFile, kindFromName } from './docKind.js';
 
 /** @type {TabsState} */
 export const INITIAL_TABS = { tabs: [], activeId: null };
-
-const UNTITLED = /^(?:Untitled|Sin título) (\d+)$/;
 
 /**
  * A draft-safe id (`[a-z0-9-]`) that sorts by creation time, so restored
@@ -57,14 +57,17 @@ export function isWithin(path, parent) {
   return samePath(path, parent) || comparable(path).startsWith(`${comparable(parent)}/`);
 }
 
-/** Lowest "Untitled N" not already taken. */
-export function nextUntitledTitle(tabs) {
-  const used = new Set(
-    tabs.filter((t) => t.path === null).map((t) => Number(UNTITLED.exec(t.title)?.[1]))
-  );
+/** Lowest number not taken by another Untitled tab. */
+export function nextUntitledNumber(tabs) {
+  const used = new Set(tabs.filter((t) => t.path === null).map((t) => t.number));
   let n = 1;
   while (used.has(n)) n += 1;
-  return t('Untitled {0}', n);
+  return n;
+}
+
+/** Name of an Untitled tab: `name` when its text gives one. */
+export function untitledTitle(number, name = null) {
+  return name ?? t('Untitled {0}', number);
 }
 
 /** @returns {Tab|null} */
@@ -88,10 +91,11 @@ export function findTabByPath(state, path) {
  * @param {TabsState} state
  * @param {string} id
  * @param {{ dirty?: boolean, activate?: boolean, atEnd?: boolean,
- *   kind?: import('./docKind.js').DocKind }} [options]
+ *   kind?: import('./docKind.js').DocKind, name?: string|null }} [options] `name` as in `untitledTitle`
  */
-export function addUntitled(state, id, { dirty = false, activate = true, atEnd = false, kind = 'json' } = {}) {
-  const tab = { id, path: null, title: nextUntitledTitle(state.tabs), dirty, fromVault: false, kind };
+export function addUntitled(state, id, { dirty = false, activate = true, atEnd = false, kind = 'json', name } = {}) {
+  const number = nextUntitledNumber(state.tabs);
+  const tab = { id, path: null, number, title: untitledTitle(number, name), dirty, fromVault: false, kind };
   return insert(state, tab, activate, atEnd);
 }
 

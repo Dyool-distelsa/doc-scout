@@ -19,7 +19,7 @@ import { samePath } from './tabs.js';
  *   askPath: (tab: any) => Promise<string|null>,
  *   askConflict: (title: string) => Promise<'overwrite'|'reload'|'cancel'>,
  *   notify: (message: string, kind: 'success'|'error'|'info') => void,
- *   onSaved: () => void,
+ *   onSaved: (tab?: import('./tabs.js').Tab) => void,
  * }} deps
  * @returns {{ save: (options?: { askPath?: boolean }) => Promise<boolean>,
  *   exclusive: <T>(work: () => Promise<T>) => Promise<T> }} `save` saves the tab
@@ -77,7 +77,7 @@ export function createSaver({ docs, invoke, askPath, askConflict, notify, onSave
       return false;
     }
     notify(t('Saved.'), 'success');
-    onSaved();
+    onSaved(docs.tabs().find((t) => t.id === id));
     return true;
   }
 

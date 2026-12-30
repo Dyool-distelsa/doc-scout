@@ -1159,6 +1159,76 @@ body.is-resizing .right-panel {
   white-space: normal;
 }
 
+/* Recent files, while no folder is open. */
+.recent-files {
+  margin-top: var(--space-5);
+}
+.recent-files__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-3) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+}
+.recent-files__clear,
+.recent-files__remove {
+  flex: none;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--color-text-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.recent-files__clear:hover,
+.recent-files__remove:hover {
+  color: var(--color-text);
+  background: var(--color-bg-active);
+}
+.recent-files__row {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+.recent-files__open {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  padding: 5px var(--space-3);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recent-files__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recent-files__folder {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--text-xs);
+  color: var(--color-text-dim);
+}
+.recent-files__remove {
+  padding: 2px 6px;
+  opacity: 0;
+}
+.recent-files__row:hover .recent-files__remove,
+.recent-files__remove:focus-visible {
+  opacity: 1;
+}
+
 /* Files panel tree: one row per folder or file, indented by depth inline. */
 .file-tree__dir,
 .file-tree__file {
@@ -1461,40 +1531,24 @@ body.is-resizing .right-panel {
   background: var(--color-bg-active);
 }
 
-/* Copy button: overlay in the top-right corner of the primary editor. The
-   right offset clears the vertical scrollbar so it never covers it. */
-.copy-btn {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-6);
-  z-index: var(--z-raised);
-  background: var(--color-bg-elevated);
+/* Copies the shown document. At the end of the strip, so it covers no text. */
+.doc-tabs__copy {
+  flex: none;
+  align-self: center;
+  margin: 0 var(--space-3) 0 auto;
+  padding: 2px var(--space-3);
+  background: none;
   color: var(--color-text-dim);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  padding: 3px var(--space-3);
   font-size: var(--text-xs);
   font-family: var(--font-ui);
   cursor: pointer;
-  opacity: 0.85;
-  transition: opacity var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard),
-    border-color var(--motion-duration-fast) var(--motion-ease-standard),
-    transform var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.copy-btn:hover {
-  opacity: 1;
+.doc-tabs__copy:hover {
   color: var(--color-text);
   border-color: var(--color-accent);
-}
-
-.copy-btn:active {
-  transform: scale(0.97);
-}
-
-.copy-btn:focus-visible {
-  opacity: 1;
 }
 
 /* Diff mode: a clear divider between the active tab and the compare pane. */
@@ -3449,6 +3503,29 @@ button.danger:hover {
 }
 
 /* --- Tools of each document kind ------------------------------------------ */
+
+/* Logs: the level of each line, and a tint on the ones worth a look. */
+.cm-log-level {
+  font-weight: 600;
+}
+.cm-log-level--error {
+  color: color-mix(in srgb, var(--color-error) 85%, var(--color-text));
+}
+.cm-log-level--warn {
+  color: color-mix(in srgb, var(--color-warning) 75%, var(--color-text));
+}
+.cm-log-level--info {
+  color: var(--color-accent-text);
+}
+.cm-log-level--debug {
+  color: var(--color-text-dim);
+}
+.cm-line.cm-log-line--error {
+  background-color: color-mix(in srgb, var(--color-error) 11%, transparent);
+}
+.cm-line.cm-log-line--warn {
+  background-color: color-mix(in srgb, var(--color-warning) 9%, transparent);
+}
 
 /* Drawn as dots but still text: it can be edited, selected and copied. */
 .cm-secret,

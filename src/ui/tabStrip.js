@@ -11,6 +11,7 @@ import { environmentOf } from './environmentIndicator.js';
  *   onActivate: (id: string) => void,
  *   onClose: (id: string) => void,
  *   onNew: () => void,
+ *   onCopy?: () => void,
  *   onContextMenu?: (id: string, event: MouseEvent) => void,
  * }} handlers
  * @returns {{ render: (state: import('./tabs.js').TabsState, compareId?: string|null) => void }}
@@ -19,7 +20,7 @@ import { environmentOf } from './environmentIndicator.js';
 export const TAB_DRAG_TYPE = 'application/x-doc-scout-tab';
 const stripMoves = new WeakMap();
 
-export function createTabStrip(container, { onActivate, onClose, onNew, onContextMenu, onMove, onSplit, onJoin, onMoveOther }) {
+export function createTabStrip(container, { onActivate, onClose, onNew, onCopy, onContextMenu, onMove, onSplit, onJoin, onMoveOther }) {
   container.replaceChildren();
   const list = el('div', 'doc-tabs__list');
   list.setAttribute('role', 'tablist');
@@ -45,6 +46,12 @@ export function createTabStrip(container, { onActivate, onClose, onNew, onContex
     join.title = t('Join editor groups');
     join.setAttribute('aria-label', t('Join editor groups'));
     container.append(join);
+  }
+  if (onCopy) {
+    const copy = button(t('Copy'), 'doc-tabs__copy', onCopy);
+    copy.title = t('Copy the whole document');
+    copy.setAttribute('aria-label', t('Copy the whole document'));
+    container.append(copy);
   }
   let renderedTabs = [];
   if (onMove) {

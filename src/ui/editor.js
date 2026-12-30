@@ -34,6 +34,7 @@ import { linkFromPaste, tableFromCells } from '../tools/markdownEdit.js';
 import { inspectYaml } from '../tools/yamlDocument.js';
 import { resolveLineColumnOffset } from './editorPosition.js';
 import { shouldProcessPaste } from './pasteRules.js';
+import { logHighlight } from './logHighlight.js';
 
 const themeCompartment = new Compartment();
 const readOnlyCompartment = new Compartment();
@@ -51,7 +52,7 @@ function languageFor(kind) {
   if (kind === 'markdown') return [docKind.of(kind), markdown()];
   if (kind === 'yaml') return [docKind.of(kind), lintGutter(), linter(yamlLintSource), yaml()];
   if (kind === 'env') return [docKind.of(kind), lintGutter(), linter(envLintSource), envLanguage];
-  if (kind === 'text') return docKind.of(kind);
+  if (kind === 'text') return [docKind.of(kind), logHighlight];
   return [docKind.of('json'), lintGutter(), linter(jsonLintSource), json()];
 }
 

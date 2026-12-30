@@ -6,6 +6,7 @@ import { createToolbar } from './ui/toolbar.js';
 import { createToolStrip } from './ui/toolStrip.js';
 import { createStatusBar } from './ui/statusbar.js';
 import { createSidebar } from './ui/sidebar.js';
+import { createRecentFiles } from './ui/recentFiles.js';
 import {
   bulkSummary,
   bulkTitle,
@@ -38,7 +39,7 @@ import { askBeforeLeaving, installCloseGuard } from './ui/closeGuard.js';
 import { createTabStrip, askSaveChanges } from './ui/tabStrip.js';
 import { createEditorGroups } from './ui/editorGroups.js';
 import { compareChoices, fileChoices, tabChoices, openComparePicker } from './ui/comparePicker.js';
-import { findTab, tabsToClose } from './ui/tabs.js';
+import { findTab, findTabByPath, isWithin, tabsToClose } from './ui/tabs.js';
 import { createTauriDraftStore, createLocalDraftStore } from './ui/drafts.js';
 import { collapseToggleState, shouldToggleOnHeaderClick } from './ui/collapsible.js';
 import { isModalOpen } from './ui/modal.js';
@@ -197,6 +198,7 @@ function makeStrip(index, element) {
       ),
     onClose: (id) => docs.requestClose(id),
     onNew: () => { focus(); docs.newUntitled(); },
+    onCopy: () => { focus(); copyDocument(); },
     onMove: (id, beforeId) => {
       if (docs.isSplit()) docs.moveTab(id, index, beforeId);
       else docs.reorder(id, beforeId);
@@ -229,6 +231,10 @@ const docs = createEditorGroups({
   onActiveChange: onActiveDocumentChange,
   compareEditor: secondaryEditor,
   onCompareChange: onCompareDocumentChange,
+  onTitleChange: (tab) => {
+    if (tab.id === docs.active()?.id) updateFileName(null, tab.title);
+    if (tab.id === docs.compared()?.id) document.getElementById('compare-pick-label').textContent = tab.title;
+  },
   onError: (message) => toast.showToast(message, 'error'),
 });
 
@@ -462,6 +468,7 @@ async function renameEntry(path, kind) {
       await tauriInvoke('rename_path', { from: path, to: target });
       docs.retarget(path, target);
     });
+    recentFiles.rename((known) => (isWithin(known, path) ? target + known.slice(path.length) : known));
     if (kind === 'dir') sidebar.renameExpanded(path, target);
     await refreshFolder();
   } catch (err) {
@@ -557,7 +564,17 @@ async function showChange(change) {
   }
 }
 
-const sidebar = createSidebar(document.getElementById('sidebar-list'), (path) => loadFileFromDisk(path), openFileMenu, () => handlers.openFolder());
+const sidebar = createSidebar(document.getElementById('sidebar-list'), (path) => loadFileFromDisk(path), openFileMenu, () => handlers.openFolder(), {
+  onRemove: (path) => recentFiles.remove(path),
+  onClear: () => recentFiles.clear(),
+});
+const recentFiles = createRecentFiles(pluginStorage(), (paths) => sidebar.setRecent(paths));
+
+/** A pulled secret is a temporary file: it is not remembered. */
+function rememberFile(path) {
+  const tab = findTabByPath({ tabs: docs.tabs() }, path);
+  if (tab && !tab.fromVault) recentFiles.add(tab.path);
+}
 
 // Git changes of the opened folder, under the Files tree (desktop app only).
 const changesPanel = createChangesPanel(document.getElementById('sidebar-changes'), {
@@ -1257,7 +1274,8 @@ const saver = createSaver({
   },
   askConflict: askFileChanged,
   notify: (msg, kind) => toast.showToast(msg, kind),
-  onSaved: () => {
+  onSaved: (tab) => {
+    if (tab?.path) rememberFile(tab.path);
     vaultPanel.refreshLocalStates();
     changesPanel.refresh();
   },
@@ -1366,6 +1384,7 @@ async function loadFileFromDisk(path, options = {}) {
       toast.showToast(t('That file is the active tab; pick another one to compare with.'), 'info');
       return false;
     }
+    rememberFile(path);
     toast.dismissToastsByVariant('error');
     if (disk.lossy) {
       toast.showToast(t('{0} is not UTF-8 text; some characters could not be read.', deriveDisplayFileName(path)), 'info');
@@ -1398,7 +1417,8 @@ async function loadDirectory(dirPath, { reveal = true } = {}) {
   }
 }
 
-document.getElementById('copy-btn').addEventListener('click', async () => {
+/** Copy the whole active document. */
+async function copyDocument() {
   const text = editor.getContent();
   if (!isCopyable(text)) {
     toast.showToast(t('Nothing to copy'), 'info');
@@ -1409,7 +1429,7 @@ document.getElementById('copy-btn').addEventListener('click', async () => {
   } else {
     toast.showToast(t('Could not copy to clipboard.'), 'error');
   }
-});
+}
 
 // --- Plugins and the left sidebar tabs (Files | Vault) ---------------------
 const pluginEnv = { isTauri: isTauriRuntime() };
