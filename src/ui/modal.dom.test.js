@@ -177,3 +177,45 @@ describe('openModal', () => {
     expect(lower.dialog.contains(document.activeElement)).toBe(true);
   });
 });
+
+describe('a dismissible modal', () => {
+  const send = (node, ...types) => types.forEach((type) => node.dispatchEvent(new Event(type, { bubbles: true })));
+  const backdrop = (modal) => modal.dialog.parentElement;
+
+  it('closes with the X, named for screen readers', () => {
+    const modal = open({ dismissible: true });
+    const x = modal.header.querySelector('button');
+    expect(x.getAttribute('aria-label')).toBe('Close');
+    x.click();
+    expect(modal.isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('closes with a click outside, not with one inside', () => {
+    const modal = open({ dismissible: true });
+    send(modal.body, 'pointerdown', 'click');
+    expect(modal.isOpen()).toBe(true);
+    send(backdrop(modal), 'pointerdown', 'click');
+    expect(modal.isOpen()).toBe(false);
+  });
+
+  it('stays when text selected inside is let go outside', () => {
+    const modal = open({ dismissible: true });
+    send(modal.body, 'pointerdown');
+    send(backdrop(modal), 'click');
+    expect(modal.isOpen()).toBe(true);
+  });
+
+  it('stays when it refuses', () => {
+    const modal = open({ dismissible: true, outsideCloses: () => false });
+    send(backdrop(modal), 'pointerdown', 'click');
+    expect(modal.isOpen()).toBe(true);
+  });
+
+  it('is not the rule: a dialog that asks something ignores the click outside', () => {
+    const modal = open();
+    send(backdrop(modal), 'pointerdown', 'click');
+    expect(modal.isOpen()).toBe(true);
+    expect(modal.header.querySelector('button')).toBeNull();
+  });
+});

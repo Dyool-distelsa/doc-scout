@@ -1,5 +1,5 @@
 import { language, resolveLanguage, t, translate, translatePage } from './i18n.js';
-import { initTheme, toggleTheme } from './ui/theme.js';
+import { editorMode, initTheme, onThemeChange, toggleTheme } from './ui/theme.js';
 import { initMotion } from './ui/motion.js';
 import { createEditor } from './ui/editor.js';
 import { createToolbar } from './ui/toolbar.js';
@@ -160,14 +160,14 @@ updateFileName(state.currentPath);
 const primaryEditor = createEditor(document.getElementById('editor'), {
   doc: '',
   emptyHint: t('Paste or type here, or drop a file. The tools above change with the type of document.'),
-  theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+  theme: editorMode(),
   onChange: () => onEditorChange(0),
   onPaste: (text) => { docs.focusGroup(0); return handlePaste(text); },
 });
 const splitEditor = createEditor(document.getElementById('editor-split'), {
   doc: '',
   emptyHint: t('Paste or type here, or drop a file. The tools above change with the type of document.'),
-  theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+  theme: editorMode(),
   onChange: () => onEditorChange(1),
   onPaste: (text) => { docs.focusGroup(1); return handlePaste(text); },
 });
@@ -177,12 +177,15 @@ const editor = new Proxy({}, { get: (_, key) => (docs.activeGroup() === 1 ? spli
 // Diff mode: the compare pane shows another open tab beside the active one.
 const secondaryEditor = createEditor(document.getElementById('editor-secondary'), {
   doc: '',
-  theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
+  theme: editorMode(),
   onChange: () => {
     docs.markEdited({ compare: true });
     debouncedRefreshSecondaryPanels();
   },
   onPaste: (text) => handlePaste(text, { compare: true }),
+});
+onThemeChange(() => {
+  for (const one of [primaryEditor, splitEditor, secondaryEditor]) one.setTheme(editorMode());
 });
 
 // Open documents: one tab per file or Untitled draft. Untitled text is kept
@@ -1189,12 +1192,7 @@ const handlers = {
   indentChange: (value) => {
     state.indent = value;
   },
-  themeToggle: () => {
-    const next = toggleTheme();
-    primaryEditor.setTheme(next);
-    splitEditor.setTheme(next);
-    secondaryEditor.setTheme(next);
-  },
+  themeToggle: () => toggleTheme(),
   save: () => saveActiveDocument(),
   open: () => (isTauriRuntime() ? openFileNative() : openFileFallback()),
   openFolder: () => {
@@ -1453,6 +1451,15 @@ createToolbar(document.getElementById('toolbar'), handlers, {
     isEnabled: (id) => isPluginEnabled(pluginState, id),
     isAvailable: (id) => isPluginAvailable(id, pluginEnv),
     onToggle: onPluginToggle,
+    extras: [
+      {
+        id: 'game',
+        label: 'Scout Attack',
+        description: t('A small arcade game: the logo against broken JSON.'),
+        action: t('Play'),
+        onOpen: playGame,
+      },
+    ],
   },
 });
 toolStrip.setMode(state.kind);
@@ -1570,6 +1577,17 @@ sidebarTabsEl.addEventListener('keydown', (event) => {
   event.preventDefault();
   showSidebarTab(moveSidebarTab(sidebarTab, visibleSidebarTabs(isActive), event.key), { focus: true });
 });
+
+/** The game is not part of the app until someone plays: its files load here. */
+async function playGame() {
+  const restoreFocus = document.activeElement;
+  try {
+    const { openGame } = await import('./game/index.js');
+    if (!isModalOpen()) openGame({ restoreFocus });
+  } catch (err) {
+    toast.showToast(t('Could not open the game: {0}', err), 'error');
+  }
+}
 
 /** A plugin switch changed in the Plugins menu. */
 function onPluginToggle(id, on) {

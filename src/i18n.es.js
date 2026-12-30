@@ -313,6 +313,32 @@ export const ES = {
 
   // Settings and plugins
   Settings: 'Ajustes',
+  Theme: 'Tema',
+  Graphite: 'Grafito',
+  Ocean: 'Océano',
+  Forest: 'Bosque',
+  Plum: 'Ciruela',
+  Coffee: 'Café',
+  'Day or night': 'Día o noche',
+  Day: 'Día',
+  Night: 'Noche',
+  'My theme': 'Mi tema',
+  'Your theme': 'Tu tema',
+  'Create a theme from this one': 'Crear un tema a partir de este',
+  'Edit {0}': 'Editar {0}',
+  Name: 'Nombre',
+  Background: 'Fondo',
+  Accent: 'Acento',
+  Keys: 'Claves',
+  'Texts in quotes': 'Textos entre comillas',
+  Numbers: 'Números',
+  'Opacity of menus and windows': 'Opacidad de menús y ventanas',
+  'Round corners': 'Esquinas redondeadas',
+  Done: 'Listo',
+  'Delete theme': 'Eliminar tema',
+  'Click again to delete it': 'Haz clic otra vez para eliminarlo',
+  'Day and night have their own colors. A text that would be hard to read is adjusted. Changes are saved as you make them.':
+    'El día y la noche tienen sus propios colores. Si un texto quedara difícil de leer, se ajusta. Los cambios se guardan mientras los haces.',
   'The change applies the next time you open Doc Scout.': 'El cambio se aplica la próxima vez que abras Doc Scout.',
   'Restart Doc Scout?': '¿Reiniciar Doc Scout?',
   'The new language needs a restart. Your unsaved drafts come back; the files you have open are closed.':
@@ -347,6 +373,10 @@ export const ES = {
   'Browse and pull Key Vault secrets from the sidebar.': 'Explora y trae secretos de Key Vault desde el panel lateral.',
   'Turn optional plugins on or off': 'Activar o desactivar plugins opcionales',
   'Needs the desktop app.': 'Necesita la app de escritorio.',
+  Extras: 'Extras',
+  'A small arcade game: the logo against broken JSON.': 'Un juego arcade: el logo contra el JSON roto.',
+  Play: 'Jugar',
+  'Could not open the game: {0}': 'No se pudo abrir el juego: {0}',
 
   // Tool panels
   '{0} document{1} matched': (count) => `${count} documento${s(count)} encontrado${s(count)}`,
@@ -492,8 +522,8 @@ export const ES = {
   'Drag and drop': 'Arrastrar y soltar',
   'Drop a file on the window to open it, or drag a tab to move it.':
     'Suelta un archivo en la ventana para abrirlo, o arrastra una pestaña para moverla.',
-  'Turns on Azure Key Vault, to read and change the secrets of a vault.':
-    'Activa Azure Key Vault, para leer y cambiar los secretos de un vault.',
+  'Turns on Azure Key Vault, to read and change the secrets of a vault. Extras has a small game.':
+    'Activa Azure Key Vault, para leer y cambiar los secretos de un vault. En Extras hay un juego.',
   'It needs the Azure CLI, already signed in.': 'Necesita Azure CLI con la sesión iniciada.',
   Raw: 'Texto',
   Split: 'Dividido',

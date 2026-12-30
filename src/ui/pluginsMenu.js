@@ -3,23 +3,24 @@ import { clampMenuPosition } from './menuState.js';
 
 /**
  * Build the toolbar "Plugins" button and its popover: one row per plugin with
- * a switch. The popover is attached to <body> with fixed positioning because
+ * a switch, then the extras, each with a button that opens it. The popover is attached to <body> with fixed positioning because
  * the toolbar scrolls horizontally and would otherwise clip it. The plugin
  * state is owned by the caller; this is thin DOM glue (the state rules are in
  * plugins.js, unit tested).
  *
- * Keyboard: Enter/Space toggle the focused switch (native button behaviour),
- * Escape closes and returns focus to the button, Tab leaves the popover and
+ * Keyboard: Enter/Space press the focused control (native button behaviour),
+ * Up/Down move between controls, Escape closes and returns focus to the button, Tab leaves the popover and
  * closes it. A click outside closes it.
  * @param {{
  *   plugins: ReadonlyArray<{ id: string, label: string, description: string, requiresDesktop?: boolean }>,
  *   isEnabled: (id: string) => boolean,
  *   isAvailable: (id: string) => boolean,
  *   onToggle: (id: string, on: boolean) => void,
+ *   extras?: ReadonlyArray<{ id: string, label: string, description: string, action: string, onOpen: () => void }>,
  * }} config
  * @returns {{ element: HTMLButtonElement, refresh: () => void }}
  */
-export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle }) {
+export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle, extras = [] }) {
   const popoverId = 'plugins-popover';
 
   const button = document.createElement('button');
@@ -39,25 +40,32 @@ export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle })
   popover.tabIndex = -1;
   popover.hidden = true;
 
-  const rows = plugins.map((plugin) => {
+  /** A row with the name and description of a plugin or an extra. */
+  function createRow({ id, label: name, description: what }) {
     const row = document.createElement('div');
     row.className = 'plugins-row';
-
     const text = document.createElement('div');
     text.className = 'plugins-row__text';
     const label = document.createElement('div');
     label.className = 'plugins-row__label';
-    label.id = `plugin-${plugin.id}-label`;
-    label.textContent = plugin.label;
+    label.id = `plugin-${id}-label`;
+    label.textContent = name;
     const description = document.createElement('div');
     description.className = 'plugins-row__desc';
-    description.id = `plugin-${plugin.id}-desc`;
-    description.textContent = plugin.description;
+    description.id = `plugin-${id}-desc`;
+    description.textContent = what;
+    text.append(label, description);
+    row.append(text);
+    return { row, text, label, description };
+  }
+
+  const rows = plugins.map((plugin) => {
+    const { row, text, label, description } = createRow(plugin);
     const note = document.createElement('div');
     note.className = 'plugins-row__note';
     note.id = `plugin-${plugin.id}-note`;
     note.textContent = t('Needs the desktop app.');
-    text.append(label, description, note);
+    text.append(note);
 
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -70,10 +78,32 @@ export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle })
       refresh();
     });
 
-    row.append(text, toggle);
+    row.append(toggle);
     popover.appendChild(row);
     return { plugin, toggle, description, note };
   });
+
+  if (extras.length > 0) {
+    const heading = document.createElement('div');
+    heading.className = 'plugins-popover__heading';
+    heading.textContent = t('Extras');
+    popover.append(heading);
+  }
+  for (const extra of extras) {
+    const { row, description } = createRow(extra);
+    const openButton = document.createElement('button');
+    openButton.type = 'button';
+    openButton.className = 'plugins-row__open';
+    openButton.textContent = extra.action;
+    openButton.setAttribute('aria-describedby', description.id);
+    openButton.addEventListener('click', () => {
+      // Focus goes back to the menu button, where it also returns afterwards.
+      setOpen(false, { returnFocus: true });
+      extra.onOpen();
+    });
+    row.append(openButton);
+    popover.append(row);
+  }
   document.body.appendChild(popover);
 
   function refresh() {
@@ -125,6 +155,12 @@ export function createPluginsMenu({ plugins, isEnabled, isAvailable, onToggle })
     if (event.key === 'Escape') {
       event.preventDefault();
       setOpen(false, { returnFocus: true });
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const controls = [...popover.querySelectorAll('button:not(:disabled)')];
+      const at = controls.indexOf(document.activeElement);
+      const next = event.key === 'ArrowDown' ? at + 1 : Math.max(at, 0) - 1;
+      controls.at(next % controls.length)?.focus();
     } else if (event.key === 'Tab') {
       // Focus continues from the button, so Tab moves on to the next toolbar
       // control (Shift+Tab to the previous one) instead of into a closed popover.

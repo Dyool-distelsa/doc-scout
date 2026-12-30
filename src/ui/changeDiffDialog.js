@@ -65,7 +65,7 @@ function diffTable(hunks) {
  * }} options
  */
 export function openChangeDiffDialog({ change, baseText, workingText, onOpen }) {
-  const modal = openModal({ title: change.relative });
+  const modal = openModal({ title: change.relative, dismissible: true });
   modal.dialog.classList.add('modal--panel', 'change-diff');
 
   const { base, working, formatted } = comparableTexts(baseText, workingText);
@@ -83,17 +83,13 @@ export function openChangeDiffDialog({ change, baseText, workingText, onOpen }) 
     hunks.length > 0 ? diffTable(hunks) : el('p', 'change-diff__empty', t('No line changes.'))
   );
 
-  const close = button(t('Close'), onOpen && change.kind !== 'deleted' ? '' : 'primary', () => modal.close());
   if (onOpen && change.kind !== 'deleted') {
     const open = button(t('Open file'), 'primary', () => {
       modal.close();
       onOpen();
     });
-    modal.footer.append(close, open);
+    modal.footer.append(open);
     modal.focus(open);
-  } else {
-    modal.footer.append(close);
-    modal.focus(close);
   }
   return modal;
 }
