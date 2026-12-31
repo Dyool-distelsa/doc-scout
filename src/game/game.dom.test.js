@@ -164,20 +164,11 @@ it('remembers the ten reached, and lets you start over', () => {
   expect(localStorage.getItem('json-scout.game-progress')).toBe('0');
 });
 
-it('saves the progress on entering a new ten, not from a level picked while developing', () => {
+it('saves the progress on entering a new ten', () => {
   openGame();
   go().click();
   advance();
   world().level = 12;
-  advance();
-  expect(localStorage.getItem('json-scout.game-progress')).toBe('10');
-  document.querySelector('.modal__x').click();
-
-  openGame();
-  const picker = document.querySelector('.game__cover input');
-  picker.value = '70';
-  picker.dispatchEvent(new Event('change'));
-  go().click();
   advance();
   expect(localStorage.getItem('json-scout.game-progress')).toBe('10');
 });
@@ -186,16 +177,6 @@ it('ignores a damaged record', () => {
   localStorage.setItem('json-scout.game-record', '{"x":1}');
   openGame();
   expect(document.querySelector('.game__hud').textContent).toContain('Record 0');
-});
-
-it('can start at a chosen level while developing', () => {
-  openGame();
-  const picker = document.querySelector('.game__cover input');
-  picker.value = '130';
-  picker.dispatchEvent(new Event('change'));
-  go().click();
-  advance();
-  expect(world().level).toBe(99);
 });
 
 it('has every text in both languages', () => {

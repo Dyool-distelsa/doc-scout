@@ -69,8 +69,6 @@ export function openGame({ restoreFocus } = {}) {
   let mode = 'ready';
   let progress = loadProgress();
   let world = createWorld({ startLevel: progress });
-  /** A game started at a level picked while developing: it saves no progress. */
-  let trial = false;
   let record = loadRecord();
   let frame = 0;
   let last = 0;
@@ -144,7 +142,7 @@ export function openGame({ restoreFocus } = {}) {
   }
 
   function keepProgress(level) {
-    if (trial || level === progress) return;
+    if (level === progress) return;
     progress = level;
     saveProgress(level);
   }
@@ -171,27 +169,6 @@ export function openGame({ restoreFocus } = {}) {
     for (const name of ['left', 'right', 'up', 'down', 'fire']) input[name] = false;
   }
 
-  // Only under `npm run dev`: start at any level to try it. The app is built without it.
-  let picker = null;
-  if (import.meta.env.DEV) {
-    picker = el('input');
-    Object.assign(picker, { type: 'number', min: 0, max: LAST_LEVEL, value: progress });
-    const label = el('label', 'game__note', `${text('level')} (dev) `);
-    label.append(picker);
-    cover.append(label);
-    picker.addEventListener('change', () => {
-      const startLevel = Math.min(LAST_LEVEL, Math.max(0, Math.trunc(Number(picker.value)) || 0));
-      picker.value = startLevel;
-      world = createWorld({ startLevel });
-      trial = true;
-      over.hidden = true;
-      mode = 'ready';
-      go.textContent = text('play');
-      view.draw(world, 0);
-      showCounters();
-    }, { signal });
-  }
-
   /** `again`: also offer to leave the progress behind and start at level 0. */
   function showCover(heading, detail, action, again = false) {
     over.hidden = !again;
@@ -214,7 +191,6 @@ export function openGame({ restoreFocus } = {}) {
   }
 
   function startOver() {
-    trial = false;
     keepProgress(0);
     world = createWorld();
     mode = 'ready';
