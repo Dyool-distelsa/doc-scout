@@ -16,6 +16,11 @@ const ENEMY_SPEED = 62;
 const SAFE_TIME = 2;
 const LEVEL_PAUSE = 1.6;
 const WAVE_PAUSE = 0.6;
+/** A wave comes in together and fast, until its highest enemy is on screen. */
+const ENTRY_SPEED = 220;
+const ENTRY_Y = 40;
+/** Seconds between two flashes of an enemy under constant fire. */
+const FLASH_GAP = 0.25;
 /** More than this on the field and the game holds its fire: keeps every frame short. */
 const MAX_ENEMY_SHOTS = 80;
 
@@ -68,7 +73,7 @@ function prune(list, keep) {
 export function createEnemy(type, level, x, y) {
   const { scale, hit } = SIZES[type] ?? COMMON;
   const hp = hpFor(type, level);
-  return { type, x, y, w: hit[0] * scale, h: hit[1] * scale, scale, hp, maxHp: hp, age: 0, flash: 0, phase: 0, flipped: false, dir: 1 };
+  return { type, x, y, w: hit[0] * scale, h: hit[1] * scale, scale, hp, maxHp: hp, age: 0, entering: 0, flash: 0, flashed: -1, phase: 0, flipped: false, dir: 1 };
 }
 
 /**
@@ -111,9 +116,12 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     const { waves } = LEVELS[world.level];
     const { enemies, formation } = waves[world.wave];
     const types = enemies.flatMap(({ type, count }) => Array(count).fill(type));
+    const places = types.map((_, i) => FORMATIONS[formation](i, types.length));
+    const entering = ENTRY_Y - Math.min(...places.map(([, y]) => y));
     types.forEach((type, i) => {
-      const [x, y] = FORMATIONS[formation](i, types.length);
+      const [x, y] = places[i];
       const enemy = createEnemy(type, world.level, x, y);
+      enemy.entering = entering;
       enemy.age = random() * 6;
       enemy.dir = x < WIDTH / 2 ? 1 : -1;
       world.enemies.push(enemy);
@@ -182,7 +190,11 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     const speed = ENEMY_SPEED * ENEMIES[enemy.type].speed * LEVELS[world.level].speedMultiplier;
     const patrol = PATROLS[enemy.type];
     const edge = enemy.w / 2 + 10;
-    if (patrol) {
+    if (enemy.entering > 0) {
+      const way = Math.min(enemy.entering, ENTRY_SPEED * dt);
+      enemy.entering -= way;
+      enemy.y += way;
+    } else if (patrol) {
       enemy.y = Math.min(patrol.y, enemy.y + 90 * dt);
       enemy.x += enemy.dir * speed * (1 + enemy.phase * 0.5) * dt;
     } else {
@@ -223,7 +235,10 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
 
   function damage(enemy, amount) {
     const { alternateSprite, phases } = ENEMIES[enemy.type];
-    enemy.flash = 0.08;
+    if (!(enemy.age - enemy.flashed < FLASH_GAP)) {
+      enemy.flash = 0.08;
+      enemy.flashed = enemy.age;
+    }
     // It flips with every hit and only the flipped side can be hurt.
     if (alternateSprite) {
       enemy.flipped = !enemy.flipped;
@@ -232,7 +247,7 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     enemy.hp -= amount;
     if (enemy.hp <= 0) {
       world.score += pointsFor(enemy.type, world.level);
-      world.hits.push({ x: enemy.x, y: enemy.y, type: enemy.type });
+      world.hits.push({ x: enemy.x, y: enemy.y, type: enemy.type, size: enemy.scale });
       return;
     }
     if (!phases) return;

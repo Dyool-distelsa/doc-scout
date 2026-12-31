@@ -41,6 +41,7 @@ export function createView(canvas, { calm = false } = {}) {
   // Opaque: the browser does not have to blend it with the app behind.
   const context = canvas.getContext('2d', { alpha: false });
   const sparks = [];
+  const booms = [];
   const stars = Array.from({ length: STARS }, () => ({
     x: Math.random() * WIDTH,
     y: Math.random() * HEIGHT,
@@ -131,7 +132,20 @@ export function createView(canvas, { calm = false } = {}) {
     for (const { x, y, life } of blasts) sprite(fx, `explosion_${Math.min(4, Math.floor((1 - life / BLAST_TIME) * 5))}`, x, y, 8);
   }
 
-  function burst({ x, y, type }) {
+  /** The explosion of what was destroyed, at the size it had. */
+  function drawBooms(dt) {
+    let kept = 0;
+    for (const boom of booms) {
+      boom.life -= dt;
+      if (boom.life <= 0) continue;
+      booms[kept++] = boom;
+      sprite(fx, `explosion_${Math.min(4, Math.floor((1 - boom.life / BLAST_TIME) * 5))}`, boom.x, boom.y, boom.size);
+    }
+    booms.length = kept;
+  }
+
+  function burst({ x, y, type, size }) {
+    if (size) booms.push({ x, y, size: size * 1.4, life: BLAST_TIME });
     const count = type === 'boss_root' || type === 'syntax_error' || type === 'ship' ? 40 : 12;
     for (let i = 0; i < count && sparks.length < MAX_SPARKS; i += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -223,6 +237,7 @@ export function createView(canvas, { calm = false } = {}) {
       for (const shot of world.shots) drawShot(shot);
       for (const enemy of world.enemies) drawEnemy(enemy, world.level);
       drawEffects(world);
+      drawBooms(dt);
       for (const shot of world.enemyShots) sprite(fx, shot.look, shot.x, shot.y, 2.5);
       if (!world.over) drawShip(world.ship);
       drawSparks(dt);

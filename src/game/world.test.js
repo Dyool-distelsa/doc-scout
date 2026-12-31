@@ -241,6 +241,16 @@ describe('enemies', () => {
     expect(world.enemyShots).toHaveLength(1);
   });
 
+  it('come in as a whole wave, soon, keeping its formation', () => {
+    const world = createWorld({ random: seeded() });
+    run(world, 1.7);
+    const shape = () => world.enemies.map((enemy) => Math.round(enemy.y - world.enemies[0].y));
+    const before = shape();
+    run(world, 1.2);
+    expect(shape()).toEqual(before);
+    expect(Math.min(...world.enemies.map((enemy) => enemy.y))).toBeGreaterThan(0);
+  });
+
   it('come back from the top after getting past', () => {
     const world = quiet();
     world.ship.x = 60;
