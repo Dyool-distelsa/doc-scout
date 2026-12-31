@@ -182,6 +182,6 @@ export function beam(world, firing, { damage, reach }) {
   }
   world.beam = { x: ship.x, y: ship.y, angle: ship.angle, length, look: weapon.projectile };
   if (ship.reload > 0) return;
-  ship.reload = 1 / weapon.shotsPerSecond;
+  ship.reload = 1 / weapon.shotsPerSecond / (world.power.rapid ? 2 : 1);
   if (target) damage(target, weapon.damage);
 }

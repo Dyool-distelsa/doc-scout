@@ -7,9 +7,10 @@ import CONFIG from './assets/game_config.json';
 export const LEVELS = CONFIG.levels;
 export const ENEMIES = CONFIG.enemies;
 export const LIVES = CONFIG.lives;
+export const POWERUPS = CONFIG.powerups;
 export const LAST_LEVEL = LEVELS.length - 1;
 
-const WEAPONS = new Map(CONFIG.weapons.map((weapon) => [weapon.id, weapon]));
+export const WEAPONS = new Map(CONFIG.weapons.map((weapon) => [weapon.id, weapon]));
 
 /** The weapon the ship carries when it reaches `level`. */
 export const weaponFor = (level) => WEAPONS.get(LEVELS[level].expectedWeapon);

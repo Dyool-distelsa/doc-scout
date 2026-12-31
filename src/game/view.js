@@ -5,6 +5,9 @@ import enemiesAtlas from './assets/enemies.json';
 import enemiesUrl from './assets/enemies.png';
 import fxAtlas from './assets/fx.json';
 import fxUrl from './assets/fx.png';
+import itemsAtlas from './assets/items.json';
+import itemsUrl from './assets/items.png';
+import { BLINK_TIME, spriteOf } from './items.js';
 import { LEVELS, spriteName } from './levels.js';
 import { text } from './texts.js';
 import { BLAST_TIME } from './weapons.js';
@@ -49,7 +52,7 @@ export function createView(canvas, { calm = false } = {}) {
   }));
   let scale = 1;
   let images = {};
-  const [enemies, bosses, fx] = [[enemiesAtlas, enemiesUrl], [bossesAtlas, bossesUrl], [fxAtlas, fxUrl]].map(([atlas, url]) => {
+  const [enemies, bosses, fx, items] = [[enemiesAtlas, enemiesUrl], [bossesAtlas, bossesUrl], [fxAtlas, fxUrl], [itemsAtlas, itemsUrl]].map(([atlas, url]) => {
     const node = new Image();
     node.src = url;
     return { node, frames: atlas.frames, perPixel: Number(atlas.meta.scale) };
@@ -142,6 +145,44 @@ export function createView(canvas, { calm = false } = {}) {
       sprite(fx, `explosion_${Math.min(4, Math.floor((1 - boom.life / BLAST_TIME) * 5))}`, boom.x, boom.y, boom.size);
     }
     booms.length = kept;
+  }
+
+  function drawItems(list) {
+    const beat = calm ? 0 : Math.floor(performance.now() / 250) % 2;
+    for (const { id, x, y, life } of list) {
+      // Blinks when it is about to go.
+      if (life < BLINK_TIME && Math.floor(life * 8) % 2) continue;
+      sprite(items, `${spriteOf(id)}_${beat}`, x, y, 1.7);
+    }
+  }
+
+  /** The shield around the ship and the drone beside it. */
+  function drawAid({ ship, shield, drone }) {
+    if (shield > 0) {
+      context.strokeStyle = '#4cc3ff';
+      context.lineWidth = shield;
+      context.beginPath();
+      context.arc(ship.x, ship.y, 34, 0, Math.PI * 2);
+      context.stroke();
+    }
+    if (drone) sprite(items, 'power_drone_0', drone.x, drone.y, 1.2);
+  }
+
+  /** Hearts and fragments, the saved rollback and the time left of each power-up. */
+  function drawStatus({ lives, slots, fragments, rollback, power }) {
+    for (let i = 0; i < slots; i += 1) sprite(items, i < lives ? 'hud_heart_full' : 'hud_heart_empty', 20 + i * 26, HEIGHT - 20, 1.3);
+    let x = 20 + slots * 26;
+    if (fragments > 0) sprite(items, `hud_fragment_${fragments}`, x, HEIGHT - 20, 1.3);
+    if (rollback) sprite(items, 'life_rollback_0', x + 30, HEIGHT - 20, 1.3);
+    x = WIDTH - 24;
+    for (const [id, left] of Object.entries(power)) {
+      sprite(items, `${spriteOf(id)}_0`, x, HEIGHT - 28, 1.5);
+      context.fillStyle = '#e6e7ea';
+      context.font = `600 12px ${FONT}`;
+      context.textAlign = 'center';
+      context.fillText(String(Math.ceil(left)), x, HEIGHT - 4);
+      x -= 36;
+    }
   }
 
   function burst({ x, y, type, size }) {
@@ -238,8 +279,13 @@ export function createView(canvas, { calm = false } = {}) {
       for (const enemy of world.enemies) drawEnemy(enemy, world.level);
       drawEffects(world);
       drawBooms(dt);
+      drawStatus(world);
       for (const shot of world.enemyShots) sprite(fx, shot.look, shot.x, shot.y, 2.5);
-      if (!world.over) drawShip(world.ship);
+      drawItems(world.items);
+      if (!world.over) {
+        drawShip(world.ship);
+        drawAid(world);
+      }
       drawSparks(dt);
       // A still picture (before the game, or resized in pause) has its own title over it.
       if (world.wave === 0 && world.pause > 0 && dt > 0) drawBanner(world);

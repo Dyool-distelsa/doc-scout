@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import bossesAtlas from './assets/bosses.json';
 import enemiesAtlas from './assets/enemies.json';
 import fxAtlas from './assets/fx.json';
-import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, restartLevel, spriteName, weaponFor } from './levels.js';
+import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, POWERUPS, WEAPONS, restartLevel, spriteName, weaponFor } from './levels.js';
+import itemsAtlas from './assets/items.json';
+import { hurt, leave, reward, slotsAt, spriteOf, take } from './items.js';
 import { createEnemy, createWorld, FORMATIONS, HEIGHT, SHIP_RADIUS, WIDTH } from './world.js';
 
 const STEP = 1 / 60;
@@ -286,6 +288,7 @@ describe('levels', () => {
     const world = createWorld({ random: seeded() });
     expect(world.level).toBe(0);
     reach(world, 10);
+    run(world, 1.5);
     expect([world.level, world.weapon.id]).toEqual([10, 'split_mk1']);
   });
 
@@ -303,6 +306,7 @@ describe('levels', () => {
       world.enemies.length = 0;
       world.step(STEP, idle);
     }
+    run(world, 1.5);
     expect([world.level, world.lives]).toEqual([10, 2]);
   });
 
@@ -340,6 +344,128 @@ describe('levels', () => {
       if (!fxAtlas.frames[`enemy_shot_${look}`]) missing.add(look);
     }
     expect([...missing]).toEqual([]);
+  });
+});
+
+describe('items', () => {
+  const helpers = { isBoss: (enemy) => enemy.type === 'boss_root', damage: () => {} };
+
+  it('gives a life for four fragments, and points when lives are full', () => {
+    const world = quiet();
+    take(world, 'life_fragment', helpers);
+    expect([world.fragments, world.score]).toEqual([0, 100]);
+    world.lives = 1;
+    for (let i = 0; i < 4; i += 1) take(world, 'life_fragment', helpers);
+    expect([world.lives, world.fragments]).toEqual([2, 0]);
+  });
+
+  it('never gives more lives than slots, nor more than six slots', () => {
+    const world = quiet();
+    for (let i = 0; i < 9; i += 1) take(world, 'life_container', helpers);
+    take(world, 'life_heart', helpers);
+    expect([world.lives, world.slots, world.score]).toEqual([6, 6, 500]);
+  });
+
+  it('keeps the slots of the levels before the one it starts at', () => {
+    expect([0, 19, 20, 40, 99].map(slotsAt)).toEqual([3, 3, 4, 5, 6]);
+  });
+
+  it('revives once with the rollback', () => {
+    const world = quiet();
+    take(world, 'life_rollback', helpers);
+    world.lives = 1;
+    expect(hurt(world, 2)).toBe(3);
+    expect([world.lives, world.rollback, world.over]).toEqual([2, false, false]);
+    world.lives = 1;
+    hurt(world, 2);
+    expect(world.over).toBe(true);
+  });
+
+  it('takes three hits with the shield before a life', () => {
+    const world = quiet();
+    take(world, 'shield', helpers);
+    for (let i = 0; i < 3; i += 1) hurt(world, 2);
+    expect([world.lives, world.shield, world.power.shield]).toEqual([3, 0, undefined]);
+    hurt(world, 2);
+    expect(world.lives).toBe(2);
+  });
+
+  it('keeps the weapon after losing a life', () => {
+    const world = quiet();
+    take(world, 'weapon_gc_mk2', helpers);
+    hurt(world, 2);
+    expect(world.weapon).toBe(WEAPONS.get('gc_mk2'));
+  });
+
+  it('drops only the power-ups already unlocked', () => {
+    const world = quiet({ startLevel: 3 });
+    const rolls = [0.99, 0, 0.99];
+    leave(world, { x: 100, y: 100 }, () => rolls.shift());
+    expect(world.items.map(({ id }) => id)).toEqual(['rapid']);
+  });
+
+  it('are taken by touching them, or gone after a while', () => {
+    const world = quiet();
+    world.items.push({ id: 'double', x: world.ship.x, y: world.ship.y, life: 8 }, { id: 'slow', x: 30, y: 100, life: 8 });
+    run(world, 9);
+    expect(world.items).toEqual([]);
+    expect(Object.keys(world.power)).toEqual(['double']);
+    run(world, 4);
+    expect(world.power).toEqual({});
+  });
+
+  it('doubles the points and the rate of fire', () => {
+    const world = quiet();
+    take(world, 'double', helpers);
+    take(world, 'rapid', helpers);
+    hit(world, place(world, 'object', 450, 200), 99);
+    expect(world.score).toBe(ENEMIES.object.points * 2);
+    world.ship.reload = 0;
+    world.step(STEP, { ...idle, fire: true });
+    expect(world.ship.reload).toBeCloseTo(0.125);
+  });
+
+  it('freezes the enemies, and the bosses only half', () => {
+    const world = quiet({ startLevel: 40 });
+    world.ship.safe = 60;
+    const enemy = place(world, 'array', 200, 100);
+    const boss = place(world, 'syntax_error', 450, 110);
+    take(world, 'freeze', helpers);
+    run(world, 1);
+    expect([enemy.x, enemy.y]).toEqual([200, 100]);
+    expect(boss.x).not.toBe(450);
+  });
+
+  it('bombs the common enemies, `true` included, and bites the bosses', () => {
+    const world = quiet({ startLevel: 10 });
+    const enemy = place(world, 'true', 200, 200);
+    const boss = place(world, 'boss_root', 450, 100);
+    world.items.push({ id: 'bomb', x: world.ship.x, y: world.ship.y, life: 8 });
+    world.step(STEP, idle);
+    expect(world.enemies).not.toContain(enemy);
+    expect(boss.hp).toBeCloseTo(boss.maxHp * 0.8);
+  });
+
+  it('send a drone to fire while it lasts', () => {
+    const world = quiet();
+    place(world, 'array', 450, 200);
+    take(world, 'drone', helpers);
+    world.step(STEP, idle);
+    expect(world.shots).toHaveLength(1);
+  });
+
+  it('gives a life to a ship with one left after two levels without any', () => {
+    const world = quiet();
+    world.lives = 1;
+    reward(world);
+    expect(world.items).toEqual([]);
+    reward(world);
+    expect(world.items).toMatchObject([{ id: 'life_heart', homing: true }]);
+  });
+
+  it('all have a sprite', () => {
+    const ids = [...POWERUPS.map(({ id }) => id), ...LEVELS.flatMap(({ guaranteedDrops }) => guaranteedDrops), 'life_fragment'];
+    expect(ids.filter((id) => !itemsAtlas.frames[`${spriteOf(id)}_0`])).toEqual([]);
   });
 });
 

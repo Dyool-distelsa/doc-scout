@@ -37,8 +37,11 @@ The levels, enemies and weapons are never coded by hand.
       steers to the closest; Stream is a ray that stops at the first enemy;
       Catch erases enemy shots and goes through one enemy; Fork jumps to three
       more; Minify bursts; GC drags enemies in (not bosses) and hurts each once.
-- [ ] 3. Enemies and bosses: tune movement, explosions.
-- [ ] 4. Power-ups and lives (`items` atlas).
+- [x] 3. Enemies and bosses: a wave comes in together and fast, explosions, less
+      flashing under constant fire.
+- [x] 4. Power-ups and lives (`src/game/items.js`). What a level guarantees flies
+      to the ship, so it is never lost. A game that starts at a later level keeps
+      the life slots of the levels before.
 - [ ] 5. Saved progress, texts, balance.
 
 ## Art

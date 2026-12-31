@@ -4,6 +4,7 @@
  * Distances are in world units (a fixed 900 × 600 field), times in seconds.
  */
 import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, LIVES, pointsFor, weaponFor } from './levels.js';
+import { carry, hurt, leave, reward, slotsAt, wear } from './items.js';
 import { beam, closest, familyOf, fire, fly, strike } from './weapons.js';
 
 export const WIDTH = 900;
@@ -98,8 +99,20 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     /** What broke since the view last looked: { x, y, type }. The view empties it. */
     hits: [],
     score: 0,
-    lives: LIVES.startLives,
-    slots: LIVES.startSlots,
+    lives: slotsAt(startLevel),
+    slots: slotsAt(startLevel),
+    /** Falling items; fragments of a life, the saved rollback and the shield left. */
+    items: [],
+    fragments: 0,
+    rollback: false,
+    shield: 0,
+    /** Seconds left of each power-up in effect, by id, and the drone while it flies. */
+    power: {},
+    drone: null,
+    gotLife: false,
+    dryLevels: 0,
+    width: WIDTH,
+    height: HEIGHT,
     level: startLevel,
     weapon: weaponFor(startLevel),
     /** Waves of the level that have appeared. */
@@ -130,18 +143,15 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
   }
 
   function endLevel() {
-    for (const drop of LEVELS[world.level].guaranteedDrops) {
-      if (drop === 'life_heart') world.lives = Math.min(world.slots, world.lives + 1);
-    }
     if (world.level === LAST_LEVEL) {
       world.won = true;
       world.over = true;
       return;
     }
+    reward(world);
     world.level += 1;
     world.wave = 0;
     world.pause = LEVEL_PAUSE;
-    world.weapon = weaponFor(world.level);
     fireIn = LEVELS[world.level].fireIntervalSeconds;
     world.shots.length = 0;
     world.enemyShots.length = 0;
@@ -179,14 +189,24 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     const target = input.aim ?? closest(world.enemies, ship);
     ship.angle = target ? Math.atan2(target.y - ship.y, target.x - ship.x) : -Math.PI / 2;
     if (input.fire && ship.reload === 0 && familyOf(world.weapon) !== 'stream') {
-      ship.reload = 1 / world.weapon.shotsPerSecond;
+      ship.reload = 1 / world.weapon.shotsPerSecond / (world.power.rapid ? 2 : 1);
       fire(world);
     }
   }
 
-  function moveEnemy(enemy, dt) {
+  const isBoss = (enemy) => enemy.type in PATROLS;
+
+  /** How fast time goes for an enemy or a shot, under the slow and freeze power-ups. */
+  function pace(boss = false) {
+    if (world.power.freeze) return boss ? 0.5 : 0;
+    return world.power.slow ? 0.5 : 1;
+  }
+
+  function moveEnemy(enemy, time) {
+    const dt = time * pace(isBoss(enemy));
     enemy.age += dt;
-    enemy.flash = Math.max(0, enemy.flash - dt);
+    // The flash of a hit ends even on a frozen enemy.
+    enemy.flash = Math.max(0, enemy.flash - time);
     const speed = ENEMY_SPEED * ENEMIES[enemy.type].speed * LEVELS[world.level].speedMultiplier;
     const patrol = PATROLS[enemy.type];
     const edge = enemy.w / 2 + 10;
@@ -213,9 +233,9 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
 
   /** One enemy of the wave fires at a time, however many there are. */
   function fireEnemies(dt) {
-    fireIn -= dt;
+    fireIn -= dt * (world.power.slow ? 0.5 : 1);
     if (fireIn > 0) return;
-    const ready = world.enemies.filter((enemy) => enemy.y > 0 && enemy.y < HEIGHT * 0.7);
+    const ready = world.enemies.filter((enemy) => enemy.y > 0 && enemy.y < HEIGHT * 0.7 && pace(isBoss(enemy)) > 0);
     if (ready.length === 0) return;
     fireIn = LEVELS[world.level].fireIntervalSeconds;
     const enemy = ready[Math.floor(random() * ready.length)];
@@ -233,20 +253,22 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     }
   }
 
-  function damage(enemy, amount) {
+  /** `sure`: it lands whatever the enemy shows, as the bomb does. */
+  function damage(enemy, amount, { sure = false } = {}) {
     const { alternateSprite, phases } = ENEMIES[enemy.type];
     if (!(enemy.age - enemy.flashed < FLASH_GAP)) {
       enemy.flash = 0.08;
       enemy.flashed = enemy.age;
     }
     // It flips with every hit and only the flipped side can be hurt.
-    if (alternateSprite) {
+    if (alternateSprite && !sure) {
       enemy.flipped = !enemy.flipped;
       if (enemy.flipped) return;
     }
     enemy.hp -= amount;
     if (enemy.hp <= 0) {
-      world.score += pointsFor(enemy.type, world.level);
+      world.score += pointsFor(enemy.type, world.level) * (world.power.double ? 2 : 1);
+      leave(world, enemy, random);
       world.hits.push({ x: enemy.x, y: enemy.y, type: enemy.type, size: enemy.scale });
       return;
     }
@@ -270,11 +292,9 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
   }
 
   function shipHit() {
-    world.lives -= 1;
     world.hits.push({ x: ship.x, y: ship.y, type: 'ship' });
     world.enemyShots.length = 0;
-    ship.safe = SAFE_TIME;
-    if (world.lives <= 0) world.over = true;
+    ship.safe = hurt(world, SAFE_TIME);
   }
 
   const onField = ({ x, y }) => x > -20 && x < WIDTH + 20 && y > -20 && y < HEIGHT + 20;
@@ -285,15 +305,17 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     moveShip(dt, input);
     fade(world.arcs, dt);
     fade(world.blasts, dt);
+    wear(world, dt);
     for (const shot of world.enemyShots) {
-      shot.x += shot.vx * dt;
-      shot.y += shot.vy * dt;
+      shot.x += shot.vx * dt * pace();
+      shot.y += shot.vy * dt * pace();
     }
     for (const enemy of world.enemies) moveEnemy(enemy, dt);
-    fly(world, dt, (enemy) => enemy.type in PATROLS);
+    fly(world, dt, isBoss);
 
     prune(world.shots, (shot) => onField(shot) && strike(world, shot, { touches, damage }));
     beam(world, input.fire, { damage, reach: HEIGHT });
+    carry(world, dt, { isBoss, damage });
     prune(world.enemies, (enemy) => enemy.hp > 0);
     prune(world.enemyShots, onField);
 

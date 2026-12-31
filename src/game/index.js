@@ -114,7 +114,7 @@ export function openGame({ restoreFocus } = {}) {
   function showCounters() {
     showScore(world.score);
     showLevel(world.level);
-    showLives(world.lives);
+    showLives(`${world.lives}/${world.slots}`);
     showRecord(record);
   }
 
