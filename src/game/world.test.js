@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createWorld, HEIGHT, KINDS, SHIP_RADIUS, WIDTH } from './world.js';
+import bossesAtlas from './assets/bosses.json';
+import enemiesAtlas from './assets/enemies.json';
+import fxAtlas from './assets/fx.json';
+import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, restartLevel, spriteName, weaponFor } from './levels.js';
+import { createEnemy, createWorld, FORMATIONS, HEIGHT, SHIP_RADIUS, WIDTH } from './world.js';
 
 const STEP = 1 / 60;
 const idle = { left: false, right: false, up: false, down: false, fire: false, aim: null };
@@ -14,20 +18,35 @@ function run(world, seconds, input = idle) {
   for (let i = 0; i < seconds * 60; i += 1) world.step(STEP, input);
 }
 
-/** An empty field, past the announcement of the wave and the safe time. */
-function quiet() {
-  const world = createWorld({ random: seeded() });
-  run(world, 2.1);
+/** An empty field with its wave already counted, past the safe time. */
+function quiet(options) {
+  const world = createWorld({ random: seeded(), ...options });
+  run(world, 1.7);
+  world.ship.safe = 0;
   world.enemies.length = 0;
+  world.enemyShots.length = 0;
   world.hits.length = 0;
   return world;
 }
 
-function place(world, kind, x, y, extra = {}) {
-  const { w, h, hp } = KINDS[kind];
-  const enemy = { kind, x, y, w, h, hp, maxHp: hp, age: 0, reload: 99, flash: 0, broken: 0, dir: 1, ...extra };
+function place(world, type, x, y, extra = {}) {
+  const enemy = { ...createEnemy(type, world.level, x, y), ...extra };
   world.enemies.push(enemy);
   return enemy;
+}
+
+function hit(world, enemy, damage = 1) {
+  world.shots.push({ x: enemy.x, y: enemy.y, vx: 0, vy: 0, damage });
+  world.step(STEP, idle);
+}
+
+/** Clear the field until the game reaches `level`. */
+function reach(world, level) {
+  for (let i = 0; i < 100_000 && world.level < level && !world.over; i += 1) {
+    world.enemies.length = 0;
+    world.lives = 3;
+    world.step(STEP, idle);
+  }
 }
 
 describe('ship', () => {
@@ -61,20 +80,28 @@ describe('ship', () => {
 describe('shots', () => {
   it('break an enemy, score it once and leave with it', () => {
     const world = quiet();
-    place(world, 'brace', world.ship.x, world.ship.y - 120);
-    run(world, 0.4, { ...idle, fire: true });
-    expect(world.score).toBe(KINDS.brace.points);
-    expect(world.hits).toMatchObject([{ kind: 'brace' }]);
+    place(world, 'object', world.ship.x, world.ship.y - 120);
+    run(world, 0.8, { ...idle, fire: true });
+    expect(world.score).toBe(ENEMIES.object.points);
+    expect(world.hits).toMatchObject([{ type: 'object' }]);
   });
 
   it('take as many hits as the enemy has', () => {
     const world = quiet();
-    const enemy = place(world, 'error', world.ship.x, 200);
-    world.shots.push({ x: enemy.x, y: enemy.y, vx: 0, vy: 0 });
-    world.step(STEP, idle);
-    expect(enemy.hp).toBe(KINDS.error.hp - 1);
+    const enemy = place(world, 'array', 450, 200);
+    hit(world, enemy);
+    expect(enemy.hp).toBe(hpFor('array', 0) - 1);
     expect(world.shots).toHaveLength(0);
     expect(world.score).toBe(0);
+  });
+
+  it('follow the weapon of the level', () => {
+    for (const level of [0, 15, 20]) {
+      const world = quiet({ startLevel: level });
+      world.step(STEP, { ...idle, fire: true });
+      expect(world.shots).toHaveLength(weaponFor(level).projectiles);
+      expect(world.shots[0]).toMatchObject({ damage: weaponFor(level).damage, look: weaponFor(level).projectile });
+    }
   });
 
   it('are dropped once off the field', () => {
@@ -84,10 +111,56 @@ describe('shots', () => {
   });
 });
 
+describe('enemies', () => {
+  it('can only hurt `true` while it shows `false`', () => {
+    const world = quiet({ startLevel: 8 });
+    const enemy = place(world, 'true', 450, 200);
+    hit(world, enemy);
+    expect([enemy.hp, spriteName(enemy, 8)]).toEqual([enemy.maxHp, 'false_t0']);
+    hit(world, enemy);
+    expect([enemy.hp, spriteName(enemy, 8)]).toEqual([enemy.maxHp - 1, 'true_t0']);
+  });
+
+  it('break the boss in the three phases of the configuration', () => {
+    const world = quiet({ startLevel: 9 });
+    world.ship.safe = 600;
+    const boss = place(world, 'boss_root', 450, 100);
+    const seen = [boss.phase];
+    const widths = [boss.w];
+    while (boss.hp > 0) {
+      hit(world, boss);
+      if (boss.phase !== seen.at(-1)) {
+        seen.push(boss.phase);
+        widths.push(boss.w);
+      }
+    }
+    expect(seen).toEqual([0, 1, 2]);
+    expect(widths).toEqual([...widths].sort((a, b) => b - a));
+    expect(world.enemies).not.toContain(boss);
+  });
+
+  it('fire one at a time, at the interval of the level', () => {
+    const world = quiet();
+    world.ship.safe = 600;
+    place(world, 'array', 200, 100);
+    place(world, 'array', 700, 100);
+    run(world, LEVELS[0].fireIntervalSeconds + 0.1);
+    expect(world.enemyShots).toHaveLength(1);
+  });
+
+  it('come back from the top after getting past', () => {
+    const world = quiet();
+    world.ship.x = 60;
+    const enemy = place(world, 'object', 700, HEIGHT + 29);
+    run(world, 0.1);
+    expect(enemy.y).toBeLessThan(0);
+  });
+});
+
 describe('lives', () => {
   it('goes down one per hit, with a safe moment after it', () => {
     const world = quiet();
-    place(world, 'error', world.ship.x, world.ship.y);
+    place(world, 'array', world.ship.x, world.ship.y);
     run(world, 0.5);
     expect(world.lives).toBe(2);
     expect(world.ship.safe).toBeGreaterThan(0);
@@ -98,61 +171,72 @@ describe('lives', () => {
     world.lives = 1;
     world.enemyShots.push({ x: world.ship.x, y: world.ship.y, vx: 0, vy: 0 });
     world.step(STEP, idle);
-    expect(world.over).toBe(true);
+    expect([world.over, world.won]).toEqual([true, false]);
     const { x } = world.ship;
     run(world, 1, { ...idle, left: true });
     expect(world.ship.x).toBe(x);
   });
 });
 
-describe('waves', () => {
-  it('brings back from the top an enemy that got past', () => {
-    const world = quiet();
-    world.ship.x = 60;
-    const enemy = place(world, 'brace', 700, HEIGHT + 29);
-    run(world, 0.1);
-    expect(enemy.y).toBeLessThan(0);
+describe('levels', () => {
+  it('go from 0, wave after wave, with the weapon of each', () => {
+    const world = createWorld({ random: seeded() });
+    expect(world.level).toBe(0);
+    reach(world, 10);
+    expect([world.level, world.weapon.id]).toEqual([10, 'split_mk1']);
   });
 
-  it('starts the next one when the field is clear', () => {
-    const world = quiet();
-    for (let i = 0; i < 3000 && world.wave === 1; i += 1) {
+  it('appear with the enemies of the wave', () => {
+    const world = createWorld({ random: seeded() });
+    run(world, 1.7);
+    const [{ enemies }] = LEVELS[0].waves;
+    expect(world.enemies).toHaveLength(enemies.reduce((sum, { count }) => sum + count, 0));
+  });
+
+  it('give a life back after a boss, up to the slots', () => {
+    const world = quiet({ startLevel: 9 });
+    world.lives = 1;
+    for (let i = 0; i < 2000 && world.level === 9; i += 1) {
       world.enemies.length = 0;
       world.step(STEP, idle);
     }
-    expect(world.wave).toBe(2);
-    expect(world.pause).toBeGreaterThan(0);
+    expect([world.level, world.lives]).toEqual([10, 2]);
   });
 
-  it('has a boss on the fifth, alone', () => {
-    const world = quiet();
-    for (let i = 0; i < 20000 && world.wave < 5; i += 1) {
-      world.enemies.length = 0;
-      world.step(STEP, idle);
+  it('are won after the last one', () => {
+    const world = createWorld({ random: seeded(), startLevel: LAST_LEVEL });
+    reach(world, Infinity);
+    expect([world.over, world.won, world.level]).toEqual([true, true, LAST_LEVEL]);
+  });
+
+  it('start again at the first of the ten reached', () => {
+    expect([0, 9, 10, 57, 99].map(restartLevel)).toEqual([0, 0, 10, 50, 90]);
+  });
+
+  it('only name formations, enemies and sprites that exist', () => {
+    const frames = { ...enemiesAtlas.frames, ...bossesAtlas.frames };
+    const missing = new Set();
+    for (const { level, waves } of LEVELS) {
+      for (const { formation, enemies } of waves) {
+        if (!FORMATIONS[formation]) missing.add(formation);
+        for (const { type } of enemies) {
+          const { phases = [0], alternateSprite } = ENEMIES[type];
+          for (const flipped of alternateSprite ? [false, true] : [false]) {
+            for (let phase = 0; phase < phases.length; phase += 1) {
+              for (const frame of [0, 1, 'hit']) {
+                const name = `${spriteName({ type, flipped, phase }, level)}_${frame}`;
+                if (!frames[name]) missing.add(name);
+              }
+            }
+          }
+        }
+      }
+      if (!fxAtlas.frames[weaponFor(level).projectile]) missing.add(weaponFor(level).projectile);
     }
-    run(world, 2);
-    expect(world.enemies.map(({ kind }) => kind)).toEqual(['boss']);
-  });
-});
-
-describe('boss', () => {
-  it('breaks into commas twice, and into braces at the end, for a life', () => {
-    const world = quiet();
-    world.ship.safe = 60;
-    const boss = place(world, 'boss', 450, 90);
-    const count = (kind) => world.enemies.filter((enemy) => enemy.kind === kind).length;
-    const hit = () => {
-      world.shots.push({ x: boss.x, y: boss.y, vx: 0, vy: 0 });
-      world.step(STEP, idle);
-    };
-    while (boss.hp > boss.maxHp / 2) hit();
-    expect([boss.broken, count('comma')]).toEqual([1, 4]);
-    expect(boss.w).toBeLessThan(KINDS.boss.w);
-    while (boss.hp > 0) hit();
-    expect(world.enemies).not.toContain(boss);
-    expect(count('comma')).toBe(8);
-    expect(count('brace')).toBeGreaterThanOrEqual(6);
-    expect(world.lives).toBe(4);
+    for (const look of ['brace', 'comma', 'quote', 'one', 'zero']) {
+      if (!fxAtlas.frames[`enemy_shot_${look}`]) missing.add(look);
+    }
+    expect([...missing]).toEqual([]);
   });
 });
 
@@ -165,6 +249,6 @@ it('stays small through a long game', () => {
     world.step(STEP, { ...idle, fire: true, left: i % 240 < 120, right: i % 240 >= 120 });
     most = Math.max(most, world.enemies.length + world.shots.length + world.enemyShots.length);
   }
-  expect(world.wave).toBeGreaterThan(5);
+  expect(world.level).toBeGreaterThan(3);
   expect(most).toBeLessThan(200);
 });

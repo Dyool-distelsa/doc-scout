@@ -2,6 +2,7 @@ import { el } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { motionReduced } from '../ui/motion.js';
 import './game.css';
+import { restartLevel } from './levels.js';
 import { text } from './texts.js';
 import { createView } from './view.js';
 import { createWorld, HEIGHT, WIDTH } from './world.js';
@@ -88,7 +89,7 @@ export function openGame({ restoreFocus } = {}) {
     };
   };
   const showScore = counter(text('score'));
-  const showWave = counter(text('wave'));
+  const showLevel = counter(text('level'));
   const showLives = counter(text('lives'));
   const showRecord = counter(text('best'));
   modal.header.append(hud);
@@ -112,7 +113,7 @@ export function openGame({ restoreFocus } = {}) {
 
   function showCounters() {
     showScore(world.score);
-    showWave(world.wave);
+    showLevel(world.level);
     showLives(world.lives);
     showRecord(record);
   }
@@ -148,7 +149,7 @@ export function openGame({ restoreFocus } = {}) {
 
   function play() {
     if (mode === 'playing') return;
-    if (mode === 'over') world = createWorld();
+    if (mode === 'over') world = createWorld({ startLevel: world.won ? 0 : restartLevel(world.level) });
     mode = 'playing';
     releaseAll();
     // Before hiding the button, or Space would keep pressing it.
@@ -175,7 +176,9 @@ export function openGame({ restoreFocus } = {}) {
       saveRecord(record);
       showCounters();
     }
-    showCover(text(beaten ? 'record' : 'over'), text('result', world.score, world.wave), text('again'));
+    const from = world.won ? 0 : restartLevel(world.level);
+    const heading = world.won ? 'victory' : beaten ? 'record' : 'over';
+    showCover(text(heading), text('result', world.score, world.level), from > 0 ? text('from', from) : text('again'));
   }
 
   /** Several keys can hold the same direction: it ends when the last one goes up. */

@@ -1,0 +1,262 @@
+{
+ "frames": {
+  "explosion_0": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   }
+  },
+  "explosion_1": {
+   "frame": {
+    "x": 104,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   }
+  },
+  "explosion_2": {
+   "frame": {
+    "x": 204,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   }
+  },
+  "explosion_3": {
+   "frame": {
+    "x": 304,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   }
+  },
+  "explosion_4": {
+   "frame": {
+    "x": 404,
+    "y": 4,
+    "w": 96,
+    "h": 96
+   }
+  },
+  "player_parse_mk1": {
+   "frame": {
+    "x": 504,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_parse_mk2": {
+   "frame": {
+    "x": 572,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_split_mk1": {
+   "frame": {
+    "x": 640,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_split_mk2": {
+   "frame": {
+    "x": 708,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_spread_mk1": {
+   "frame": {
+    "x": 776,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_spread_mk2": {
+   "frame": {
+    "x": 844,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_regex_mk1": {
+   "frame": {
+    "x": 912,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_regex_mk2": {
+   "frame": {
+    "x": 980,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_arrow_mk1": {
+   "frame": {
+    "x": 1048,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_arrow_mk2": {
+   "frame": {
+    "x": 1116,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_stream_mk1": {
+   "frame": {
+    "x": 1184,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_stream_mk2": {
+   "frame": {
+    "x": 1252,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_catch_mk1": {
+   "frame": {
+    "x": 1320,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_catch_mk2": {
+   "frame": {
+    "x": 1388,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_fork_mk1": {
+   "frame": {
+    "x": 1456,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_fork_mk2": {
+   "frame": {
+    "x": 1524,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_minify_mk1": {
+   "frame": {
+    "x": 1592,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_minify_mk2": {
+   "frame": {
+    "x": 1660,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_gc_mk1": {
+   "frame": {
+    "x": 1728,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "player_gc_mk2": {
+   "frame": {
+    "x": 1796,
+    "y": 4,
+    "w": 64,
+    "h": 64
+   }
+  },
+  "enemy_shot_comma": {
+   "frame": {
+    "x": 1864,
+    "y": 4,
+    "w": 32,
+    "h": 32
+   }
+  },
+  "enemy_shot_quote": {
+   "frame": {
+    "x": 1900,
+    "y": 4,
+    "w": 32,
+    "h": 32
+   }
+  },
+  "enemy_shot_zero": {
+   "frame": {
+    "x": 1936,
+    "y": 4,
+    "w": 32,
+    "h": 32
+   }
+  },
+  "enemy_shot_one": {
+   "frame": {
+    "x": 4,
+    "y": 104,
+    "w": 32,
+    "h": 32
+   }
+  },
+  "enemy_shot_brace": {
+   "frame": {
+    "x": 40,
+    "y": 104,
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "animations": {
+  "explosion": [
+   "explosion_0",
+   "explosion_1",
+   "explosion_2",
+   "explosion_3",
+   "explosion_4"
+  ]
+ },
+ "meta": {
+  "image": "fx.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2000,
+   "h": 140
+  },
+  "scale": "4"
+ }
+}

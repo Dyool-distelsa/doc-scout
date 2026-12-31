@@ -1,0 +1,8869 @@
+{
+  "version": 1,
+  "hpFormula": "ceil(baseHp * hpMultiplier)",
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "Raw",
+      "fromLevel": 0,
+      "toLevel": 9
+    },
+    {
+      "tier": 1,
+      "name": "Parsed",
+      "fromLevel": 10,
+      "toLevel": 19
+    },
+    {
+      "tier": 2,
+      "name": "Typed",
+      "fromLevel": 20,
+      "toLevel": 29
+    },
+    {
+      "tier": 3,
+      "name": "Validated",
+      "fromLevel": 30,
+      "toLevel": 39
+    },
+    {
+      "tier": 4,
+      "name": "Strict",
+      "fromLevel": 40,
+      "toLevel": 49
+    },
+    {
+      "tier": 5,
+      "name": "Nested",
+      "fromLevel": 50,
+      "toLevel": 59
+    },
+    {
+      "tier": 6,
+      "name": "Streamed",
+      "fromLevel": 60,
+      "toLevel": 69
+    },
+    {
+      "tier": 7,
+      "name": "Encrypted",
+      "fromLevel": 70,
+      "toLevel": 79
+    },
+    {
+      "tier": 8,
+      "name": "Corrupted",
+      "fromLevel": 80,
+      "toLevel": 89
+    },
+    {
+      "tier": 9,
+      "name": "Root",
+      "fromLevel": 90,
+      "toLevel": 99
+    }
+  ],
+  "enemies": {
+    "object": {
+      "baseHp": 2,
+      "points": 10,
+      "speed": 1,
+      "unlockLevel": 0
+    },
+    "comma": {
+      "baseHp": 1,
+      "points": 5,
+      "speed": 1.6,
+      "unlockLevel": 1
+    },
+    "string": {
+      "baseHp": 2,
+      "points": 15,
+      "speed": 1,
+      "unlockLevel": 2
+    },
+    "number": {
+      "baseHp": 3,
+      "points": 20,
+      "speed": 0.9,
+      "unlockLevel": 3
+    },
+    "colon": {
+      "baseHp": 2,
+      "points": 15,
+      "speed": 1.1,
+      "unlockLevel": 5
+    },
+    "array": {
+      "baseHp": 6,
+      "points": 40,
+      "speed": 0.6,
+      "unlockLevel": 6
+    },
+    "true": {
+      "baseHp": 4,
+      "points": 30,
+      "speed": 0.9,
+      "unlockLevel": 8,
+      "alternateSprite": "false",
+      "vulnerableWhen": "false"
+    },
+    "escape": {
+      "baseHp": 2,
+      "points": 25,
+      "speed": 1.7,
+      "unlockLevel": 11
+    },
+    "null": {
+      "baseHp": 3,
+      "points": 0,
+      "speed": 1,
+      "unlockLevel": 13
+    },
+    "trailing_comma": {
+      "baseHp": 3,
+      "points": 35,
+      "speed": 1.8,
+      "unlockLevel": 16
+    },
+    "syntax_error": {
+      "baseHp": 25,
+      "points": 200,
+      "speed": 1,
+      "unlockLevel": 4
+    },
+    "boss_root": {
+      "baseHp": 60,
+      "points": 1000,
+      "speed": 0.5,
+      "unlockLevel": 9,
+      "phases": [
+        {
+          "sprite": "boss_root_1",
+          "hpShare": 0.4
+        },
+        {
+          "sprite": "boss_root_2",
+          "hpShare": 0.3
+        },
+        {
+          "sprite": "boss_root_3",
+          "hpShare": 0.3
+        }
+      ]
+    }
+  },
+  "weapons": [
+    {
+      "id": "parse_mk1",
+      "name": "Parse()",
+      "mk": 1,
+      "unlockLevel": 0,
+      "behavior": "Pulso simple",
+      "damage": 1.0,
+      "projectiles": 1,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 4.0,
+      "projectile": "player_parse_mk1",
+      "pickup": "weapon_parse_mk1"
+    },
+    {
+      "id": "parse_mk2",
+      "name": "Parse()",
+      "mk": 2,
+      "unlockLevel": 5,
+      "behavior": "Pulso simple",
+      "damage": 1.2,
+      "projectiles": 1,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 4.8,
+      "projectile": "player_parse_mk2",
+      "pickup": "weapon_parse_mk2"
+    },
+    {
+      "id": "split_mk1",
+      "name": "Split()",
+      "mk": 1,
+      "unlockLevel": 10,
+      "behavior": "Dos pulsos paralelos",
+      "damage": 0.8,
+      "projectiles": 2,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 0.8,
+      "effectiveDps": 5.1,
+      "projectile": "player_split_mk1",
+      "pickup": "weapon_split_mk1"
+    },
+    {
+      "id": "split_mk2",
+      "name": "Split()",
+      "mk": 2,
+      "unlockLevel": 15,
+      "behavior": "Dos pulsos paralelos",
+      "damage": 0.6,
+      "projectiles": 3,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 0.8,
+      "effectiveDps": 5.8,
+      "projectile": "player_split_mk2",
+      "pickup": "weapon_split_mk2"
+    },
+    {
+      "id": "spread_mk1",
+      "name": "Spread ...",
+      "mk": 1,
+      "unlockLevel": 20,
+      "behavior": "Abanico",
+      "damage": 1.0,
+      "projectiles": 3,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 0.6,
+      "effectiveDps": 7.2,
+      "projectile": "player_spread_mk1",
+      "pickup": "weapon_spread_mk1"
+    },
+    {
+      "id": "spread_mk2",
+      "name": "Spread ...",
+      "mk": 2,
+      "unlockLevel": 25,
+      "behavior": "Abanico",
+      "damage": 0.8,
+      "projectiles": 4,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 0.6,
+      "effectiveDps": 7.7,
+      "projectile": "player_spread_mk2",
+      "pickup": "weapon_spread_mk2"
+    },
+    {
+      "id": "regex_mk1",
+      "name": "Regex .*",
+      "mk": 1,
+      "unlockLevel": 30,
+      "behavior": "Perfora enemigos",
+      "damage": 1.6,
+      "projectiles": 1,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1.5,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 9.6,
+      "projectile": "player_regex_mk1",
+      "pickup": "weapon_regex_mk1"
+    },
+    {
+      "id": "regex_mk2",
+      "name": "Regex .*",
+      "mk": 2,
+      "unlockLevel": 35,
+      "behavior": "Perfora enemigos",
+      "damage": 1.8,
+      "projectiles": 1,
+      "shotsPerSecond": 4,
+      "avgTargetsHit": 1.5,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 10.8,
+      "projectile": "player_regex_mk2",
+      "pickup": "weapon_regex_mk2"
+    },
+    {
+      "id": "arrow_mk1",
+      "name": "Arrow =>",
+      "mk": 1,
+      "unlockLevel": 40,
+      "behavior": "Misil guiado",
+      "damage": 2.1,
+      "projectiles": 2,
+      "shotsPerSecond": 3,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 12.6,
+      "projectile": "player_arrow_mk1",
+      "pickup": "weapon_arrow_mk1"
+    },
+    {
+      "id": "arrow_mk2",
+      "name": "Arrow =>",
+      "mk": 2,
+      "unlockLevel": 45,
+      "behavior": "Misil guiado",
+      "damage": 1.6,
+      "projectiles": 3,
+      "shotsPerSecond": 3,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 14.4,
+      "projectile": "player_arrow_mk2",
+      "pickup": "weapon_arrow_mk2"
+    },
+    {
+      "id": "stream_mk1",
+      "name": "Stream",
+      "mk": 1,
+      "unlockLevel": 50,
+      "behavior": "Rayo continuo (mosaico vertical)",
+      "damage": 1.7,
+      "projectiles": 1,
+      "shotsPerSecond": 10,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 17.0,
+      "projectile": "player_stream_mk1",
+      "pickup": "weapon_stream_mk1"
+    },
+    {
+      "id": "stream_mk2",
+      "name": "Stream",
+      "mk": 2,
+      "unlockLevel": 55,
+      "behavior": "Rayo continuo (mosaico vertical)",
+      "damage": 1.9,
+      "projectiles": 1,
+      "shotsPerSecond": 10,
+      "avgTargetsHit": 1,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 19.0,
+      "projectile": "player_stream_mk2",
+      "pickup": "weapon_stream_mk2"
+    },
+    {
+      "id": "catch_mk1",
+      "name": "Catch",
+      "mk": 1,
+      "unlockLevel": 60,
+      "behavior": "Onda ancha que borra balas enemigas",
+      "damage": 5.5,
+      "projectiles": 1,
+      "shotsPerSecond": 2.5,
+      "avgTargetsHit": 1.6,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 22.0,
+      "projectile": "player_catch_mk1",
+      "pickup": "weapon_catch_mk1"
+    },
+    {
+      "id": "catch_mk2",
+      "name": "Catch",
+      "mk": 2,
+      "unlockLevel": 65,
+      "behavior": "Onda ancha que borra balas enemigas",
+      "damage": 6.4,
+      "projectiles": 1,
+      "shotsPerSecond": 2.5,
+      "avgTargetsHit": 1.6,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 25.6,
+      "projectile": "player_catch_mk2",
+      "pickup": "weapon_catch_mk2"
+    },
+    {
+      "id": "fork_mk1",
+      "name": "Fork",
+      "mk": 1,
+      "unlockLevel": 70,
+      "behavior": "Rayo en cadena: salta a 3 enemigos",
+      "damage": 4.9,
+      "projectiles": 1,
+      "shotsPerSecond": 3,
+      "avgTargetsHit": 2,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 29.4,
+      "projectile": "player_fork_mk1",
+      "pickup": "weapon_fork_mk1"
+    },
+    {
+      "id": "fork_mk2",
+      "name": "Fork",
+      "mk": 2,
+      "unlockLevel": 75,
+      "behavior": "Rayo en cadena: salta a 3 enemigos",
+      "damage": 5.7,
+      "projectiles": 1,
+      "shotsPerSecond": 3,
+      "avgTargetsHit": 2,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 34.2,
+      "projectile": "player_fork_mk2",
+      "pickup": "weapon_fork_mk2"
+    },
+    {
+      "id": "minify_mk1",
+      "name": "Minify",
+      "mk": 1,
+      "unlockLevel": 80,
+      "behavior": "Plasma con explosión de área",
+      "damage": 10.9,
+      "projectiles": 1,
+      "shotsPerSecond": 2,
+      "avgTargetsHit": 1.8,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 39.2,
+      "projectile": "player_minify_mk1",
+      "pickup": "weapon_minify_mk1"
+    },
+    {
+      "id": "minify_mk2",
+      "name": "Minify",
+      "mk": 2,
+      "unlockLevel": 85,
+      "behavior": "Plasma con explosión de área",
+      "damage": 12.5,
+      "projectiles": 1,
+      "shotsPerSecond": 2,
+      "avgTargetsHit": 1.8,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 45.0,
+      "projectile": "player_minify_mk2",
+      "pickup": "weapon_minify_mk2"
+    },
+    {
+      "id": "gc_mk1",
+      "name": "Garbage Collector",
+      "mk": 1,
+      "unlockLevel": 90,
+      "behavior": "Agujero negro: atrae y consume",
+      "damage": 17.3,
+      "projectiles": 1,
+      "shotsPerSecond": 1.5,
+      "avgTargetsHit": 2,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 51.9,
+      "projectile": "player_gc_mk1",
+      "pickup": "weapon_gc_mk1"
+    },
+    {
+      "id": "gc_mk2",
+      "name": "Garbage Collector",
+      "mk": 2,
+      "unlockLevel": 95,
+      "behavior": "Agujero negro: atrae y consume",
+      "damage": 20.0,
+      "projectiles": 1,
+      "shotsPerSecond": 1.5,
+      "avgTargetsHit": 2,
+      "avgProjectileHitRatio": 1,
+      "effectiveDps": 60.0,
+      "projectile": "player_gc_mk2",
+      "pickup": "weapon_gc_mk2"
+    }
+  ],
+  "powerups": [
+    {
+      "id": "rapid",
+      "name": "Caché",
+      "effect": "Cadencia ×2",
+      "durationSeconds": 8,
+      "unlockLevel": 3,
+      "dropWeight": 18,
+      "sprite": "power_rapid"
+    },
+    {
+      "id": "shield",
+      "name": "Schema",
+      "effect": "Absorbe 3 impactos",
+      "durationSeconds": 15,
+      "unlockLevel": 5,
+      "dropWeight": 16,
+      "sprite": "power_shield"
+    },
+    {
+      "id": "bomb",
+      "name": "Truncate",
+      "effect": "Elimina enemigos comunes y balas; 20% de vida al jefe",
+      "durationSeconds": 0,
+      "unlockLevel": 10,
+      "dropWeight": 8,
+      "sprite": "power_bomb"
+    },
+    {
+      "id": "double",
+      "name": "Doble puntaje",
+      "effect": "Puntos ×2",
+      "durationSeconds": 12,
+      "unlockLevel": 15,
+      "dropWeight": 16,
+      "sprite": "power_double"
+    },
+    {
+      "id": "slow",
+      "name": "Throttle",
+      "effect": "Enemigos y balas al 50%",
+      "durationSeconds": 6,
+      "unlockLevel": 20,
+      "dropWeight": 14,
+      "sprite": "power_slow"
+    },
+    {
+      "id": "magnet",
+      "name": "Fetch",
+      "effect": "Atrae todos los objetos",
+      "durationSeconds": 12,
+      "unlockLevel": 25,
+      "dropWeight": 12,
+      "sprite": "power_magnet"
+    },
+    {
+      "id": "drone",
+      "name": "Worker",
+      "effect": "Dron aliado con 40% de tu daño",
+      "durationSeconds": 15,
+      "unlockLevel": 30,
+      "dropWeight": 10,
+      "sprite": "power_drone"
+    },
+    {
+      "id": "freeze",
+      "name": "Breakpoint",
+      "effect": "Congela a todos (jefes: 50% más lentos)",
+      "durationSeconds": 4,
+      "unlockLevel": 40,
+      "dropWeight": 6,
+      "sprite": "power_freeze"
+    }
+  ],
+  "lives": {
+    "startLives": 3,
+    "startSlots": 3,
+    "maxSlots": 6,
+    "fragmentsPerLife": 4,
+    "fragmentDropChance": 0.03,
+    "pity": {
+      "whenLives": 1,
+      "levelsWithoutLifeDrop": 2,
+      "grants": "life_heart"
+    },
+    "fullLivesConversion": {
+      "life_heart": 500,
+      "life_fragment": 100
+    },
+    "items": [
+      {
+        "id": "life_fragment",
+        "effect": "+1 fragmento; 4 fragmentos = 1 vida"
+      },
+      {
+        "id": "life_heart",
+        "effect": "+1 vida, hasta el número de espacios"
+      },
+      {
+        "id": "life_container",
+        "effect": "+1 espacio de vida y rellena todas"
+      },
+      {
+        "id": "life_rollback",
+        "effect": "Al perder la última vida, revive con 2 vidas y 3 s de invulnerabilidad. Un solo uso, máximo 1 guardado"
+      }
+    ]
+  },
+  "levels": [
+    {
+      "level": 0,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "object"
+      ],
+      "hpMultiplier": 1.0,
+      "speedMultiplier": 1.0,
+      "fireIntervalSeconds": 2.6,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.1,
+      "expectedWeapon": "parse_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 4
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 4
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 1,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "comma"
+      ],
+      "hpMultiplier": 1.03,
+      "speedMultiplier": 1.01,
+      "fireIntervalSeconds": 2.58,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.1,
+      "expectedWeapon": "parse_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 2,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "string"
+      ],
+      "hpMultiplier": 1.06,
+      "speedMultiplier": 1.02,
+      "fireIntervalSeconds": 2.56,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.099,
+      "expectedWeapon": "parse_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 3,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "number"
+      ],
+      "hpMultiplier": 1.09,
+      "speedMultiplier": 1.04,
+      "fireIntervalSeconds": 2.55,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.099,
+      "expectedWeapon": "parse_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 4
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 4,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "miniboss",
+      "newEnemies": [
+        "syntax_error"
+      ],
+      "hpMultiplier": 1.12,
+      "speedMultiplier": 1.05,
+      "fireIntervalSeconds": 2.53,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.098,
+      "expectedWeapon": "parse_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_parse_mk2"
+      ]
+    },
+    {
+      "level": 5,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "colon"
+      ],
+      "hpMultiplier": 1.15,
+      "speedMultiplier": 1.06,
+      "fireIntervalSeconds": 2.51,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.098,
+      "expectedWeapon": "parse_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 6,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "array"
+      ],
+      "hpMultiplier": 1.18,
+      "speedMultiplier": 1.07,
+      "fireIntervalSeconds": 2.49,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.098,
+      "expectedWeapon": "parse_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 4
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 7,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.21,
+      "speedMultiplier": 1.08,
+      "fireIntervalSeconds": 2.47,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.097,
+      "expectedWeapon": "parse_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 8,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "normal",
+      "newEnemies": [
+        "true"
+      ],
+      "hpMultiplier": 1.24,
+      "speedMultiplier": 1.1,
+      "fireIntervalSeconds": 2.45,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.097,
+      "expectedWeapon": "parse_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 4
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 9,
+      "tier": 0,
+      "spriteSuffix": "_t0",
+      "kind": "boss",
+      "newEnemies": [
+        "boss_root"
+      ],
+      "hpMultiplier": 1.28,
+      "speedMultiplier": 1.11,
+      "fireIntervalSeconds": 2.44,
+      "scoreMultiplier": 1,
+      "powerupDropChance": 0.096,
+      "expectedWeapon": "parse_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_split_mk1",
+        "life_heart"
+      ]
+    },
+    {
+      "level": 10,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.31,
+      "speedMultiplier": 1.12,
+      "fireIntervalSeconds": 2.42,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.096,
+      "expectedWeapon": "split_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 11,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [
+        "escape"
+      ],
+      "hpMultiplier": 1.35,
+      "speedMultiplier": 1.13,
+      "fireIntervalSeconds": 2.4,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.096,
+      "expectedWeapon": "split_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 12,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.39,
+      "speedMultiplier": 1.15,
+      "fireIntervalSeconds": 2.38,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.095,
+      "expectedWeapon": "split_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 13,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [
+        "null"
+      ],
+      "hpMultiplier": 1.43,
+      "speedMultiplier": 1.16,
+      "fireIntervalSeconds": 2.36,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.095,
+      "expectedWeapon": "split_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 14,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 1.47,
+      "speedMultiplier": 1.17,
+      "fireIntervalSeconds": 2.35,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.094,
+      "expectedWeapon": "split_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_split_mk2"
+      ]
+    },
+    {
+      "level": 15,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.51,
+      "speedMultiplier": 1.18,
+      "fireIntervalSeconds": 2.33,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.094,
+      "expectedWeapon": "split_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 4
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 16,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [
+        "trailing_comma"
+      ],
+      "hpMultiplier": 1.55,
+      "speedMultiplier": 1.19,
+      "fireIntervalSeconds": 2.31,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.094,
+      "expectedWeapon": "split_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 4
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 17,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.59,
+      "speedMultiplier": 1.21,
+      "fireIntervalSeconds": 2.29,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.093,
+      "expectedWeapon": "split_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "trailing_comma",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 18,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.64,
+      "speedMultiplier": 1.22,
+      "fireIntervalSeconds": 2.27,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.093,
+      "expectedWeapon": "split_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 3
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 19,
+      "tier": 1,
+      "spriteSuffix": "_t1",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 1.68,
+      "speedMultiplier": 1.23,
+      "fireIntervalSeconds": 2.25,
+      "scoreMultiplier": 2,
+      "powerupDropChance": 0.092,
+      "expectedWeapon": "split_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_spread_mk1",
+        "life_container"
+      ]
+    },
+    {
+      "level": 20,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.73,
+      "speedMultiplier": 1.24,
+      "fireIntervalSeconds": 2.24,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.092,
+      "expectedWeapon": "spread_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 21,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.78,
+      "speedMultiplier": 1.25,
+      "fireIntervalSeconds": 2.22,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.092,
+      "expectedWeapon": "spread_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 22,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.83,
+      "speedMultiplier": 1.27,
+      "fireIntervalSeconds": 2.2,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.091,
+      "expectedWeapon": "spread_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 23,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.88,
+      "speedMultiplier": 1.28,
+      "fireIntervalSeconds": 2.18,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.091,
+      "expectedWeapon": "spread_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 4
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 24,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 1.93,
+      "speedMultiplier": 1.29,
+      "fireIntervalSeconds": 2.16,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.09,
+      "expectedWeapon": "spread_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_spread_mk2"
+      ]
+    },
+    {
+      "level": 25,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 1.98,
+      "speedMultiplier": 1.3,
+      "fireIntervalSeconds": 2.15,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.09,
+      "expectedWeapon": "spread_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 26,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.04,
+      "speedMultiplier": 1.32,
+      "fireIntervalSeconds": 2.13,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.089,
+      "expectedWeapon": "spread_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 27,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.09,
+      "speedMultiplier": 1.33,
+      "fireIntervalSeconds": 2.11,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.089,
+      "expectedWeapon": "spread_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 28,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.15,
+      "speedMultiplier": 1.34,
+      "fireIntervalSeconds": 2.09,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.089,
+      "expectedWeapon": "spread_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 29,
+      "tier": 2,
+      "spriteSuffix": "_t2",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 2.21,
+      "speedMultiplier": 1.35,
+      "fireIntervalSeconds": 2.07,
+      "scoreMultiplier": 3,
+      "powerupDropChance": 0.088,
+      "expectedWeapon": "spread_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_regex_mk1",
+        "life_heart"
+      ]
+    },
+    {
+      "level": 30,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.27,
+      "speedMultiplier": 1.36,
+      "fireIntervalSeconds": 2.05,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.088,
+      "expectedWeapon": "regex_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 31,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.33,
+      "speedMultiplier": 1.38,
+      "fireIntervalSeconds": 2.04,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.087,
+      "expectedWeapon": "regex_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 32,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.4,
+      "speedMultiplier": 1.39,
+      "fireIntervalSeconds": 2.02,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.087,
+      "expectedWeapon": "regex_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 33,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.47,
+      "speedMultiplier": 1.4,
+      "fireIntervalSeconds": 2.0,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.087,
+      "expectedWeapon": "regex_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 34,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 2.53,
+      "speedMultiplier": 1.41,
+      "fireIntervalSeconds": 1.98,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.086,
+      "expectedWeapon": "regex_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_regex_mk2"
+      ]
+    },
+    {
+      "level": 35,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.6,
+      "speedMultiplier": 1.42,
+      "fireIntervalSeconds": 1.96,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.086,
+      "expectedWeapon": "regex_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 36,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.68,
+      "speedMultiplier": 1.44,
+      "fireIntervalSeconds": 1.95,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.085,
+      "expectedWeapon": "regex_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 4
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 37,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.75,
+      "speedMultiplier": 1.45,
+      "fireIntervalSeconds": 1.93,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.085,
+      "expectedWeapon": "regex_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 38,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.83,
+      "speedMultiplier": 1.46,
+      "fireIntervalSeconds": 1.91,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.085,
+      "expectedWeapon": "regex_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 39,
+      "tier": 3,
+      "spriteSuffix": "_t3",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 2.91,
+      "speedMultiplier": 1.47,
+      "fireIntervalSeconds": 1.89,
+      "scoreMultiplier": 4,
+      "powerupDropChance": 0.084,
+      "expectedWeapon": "regex_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_arrow_mk1",
+        "life_container"
+      ]
+    },
+    {
+      "level": 40,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 2.99,
+      "speedMultiplier": 1.48,
+      "fireIntervalSeconds": 1.87,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.084,
+      "expectedWeapon": "arrow_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 41,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.07,
+      "speedMultiplier": 1.5,
+      "fireIntervalSeconds": 1.85,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.083,
+      "expectedWeapon": "arrow_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 42,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.15,
+      "speedMultiplier": 1.51,
+      "fireIntervalSeconds": 1.84,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.083,
+      "expectedWeapon": "arrow_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 3
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 43,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.24,
+      "speedMultiplier": 1.52,
+      "fireIntervalSeconds": 1.82,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.083,
+      "expectedWeapon": "arrow_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 44,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 3.33,
+      "speedMultiplier": 1.53,
+      "fireIntervalSeconds": 1.8,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.082,
+      "expectedWeapon": "arrow_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_arrow_mk2"
+      ]
+    },
+    {
+      "level": 45,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.42,
+      "speedMultiplier": 1.55,
+      "fireIntervalSeconds": 1.78,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.082,
+      "expectedWeapon": "arrow_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 3
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 46,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.52,
+      "speedMultiplier": 1.56,
+      "fireIntervalSeconds": 1.76,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.081,
+      "expectedWeapon": "arrow_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 47,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.62,
+      "speedMultiplier": 1.57,
+      "fireIntervalSeconds": 1.75,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.081,
+      "expectedWeapon": "arrow_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 4
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 4
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 48,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.72,
+      "speedMultiplier": 1.58,
+      "fireIntervalSeconds": 1.73,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.081,
+      "expectedWeapon": "arrow_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_rollback"
+      ]
+    },
+    {
+      "level": 49,
+      "tier": 4,
+      "spriteSuffix": "_t4",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 3.82,
+      "speedMultiplier": 1.59,
+      "fireIntervalSeconds": 1.71,
+      "scoreMultiplier": 5,
+      "powerupDropChance": 0.08,
+      "expectedWeapon": "arrow_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_stream_mk1",
+        "life_heart"
+      ]
+    },
+    {
+      "level": 50,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 3.93,
+      "speedMultiplier": 1.61,
+      "fireIntervalSeconds": 1.69,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.08,
+      "expectedWeapon": "stream_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 51,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.04,
+      "speedMultiplier": 1.62,
+      "fireIntervalSeconds": 1.67,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.079,
+      "expectedWeapon": "stream_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 52,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.15,
+      "speedMultiplier": 1.63,
+      "fireIntervalSeconds": 1.65,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.079,
+      "expectedWeapon": "stream_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 53,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.26,
+      "speedMultiplier": 1.64,
+      "fireIntervalSeconds": 1.64,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.079,
+      "expectedWeapon": "stream_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 4
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 54,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 4.38,
+      "speedMultiplier": 1.65,
+      "fireIntervalSeconds": 1.62,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.078,
+      "expectedWeapon": "stream_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_stream_mk2"
+      ]
+    },
+    {
+      "level": 55,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.5,
+      "speedMultiplier": 1.67,
+      "fireIntervalSeconds": 1.6,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.078,
+      "expectedWeapon": "stream_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 3
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 56,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.63,
+      "speedMultiplier": 1.68,
+      "fireIntervalSeconds": 1.58,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.077,
+      "expectedWeapon": "stream_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 57,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.75,
+      "speedMultiplier": 1.69,
+      "fireIntervalSeconds": 1.56,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.077,
+      "expectedWeapon": "stream_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 58,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 4.89,
+      "speedMultiplier": 1.7,
+      "fireIntervalSeconds": 1.55,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.077,
+      "expectedWeapon": "stream_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 59,
+      "tier": 5,
+      "spriteSuffix": "_t5",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 5.02,
+      "speedMultiplier": 1.72,
+      "fireIntervalSeconds": 1.53,
+      "scoreMultiplier": 6,
+      "powerupDropChance": 0.076,
+      "expectedWeapon": "stream_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_catch_mk1",
+        "life_container"
+      ]
+    },
+    {
+      "level": 60,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 5.16,
+      "speedMultiplier": 1.73,
+      "fireIntervalSeconds": 1.51,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.076,
+      "expectedWeapon": "catch_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 5
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 4
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 61,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 5.3,
+      "speedMultiplier": 1.74,
+      "fireIntervalSeconds": 1.49,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.075,
+      "expectedWeapon": "catch_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 62,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 5.45,
+      "speedMultiplier": 1.75,
+      "fireIntervalSeconds": 1.47,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.075,
+      "expectedWeapon": "catch_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 63,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 5.6,
+      "speedMultiplier": 1.76,
+      "fireIntervalSeconds": 1.45,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.075,
+      "expectedWeapon": "catch_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 4
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 64,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 5.76,
+      "speedMultiplier": 1.78,
+      "fireIntervalSeconds": 1.44,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.074,
+      "expectedWeapon": "catch_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_catch_mk2"
+      ]
+    },
+    {
+      "level": 65,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 5.92,
+      "speedMultiplier": 1.79,
+      "fireIntervalSeconds": 1.42,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.074,
+      "expectedWeapon": "catch_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 66,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 6.08,
+      "speedMultiplier": 1.8,
+      "fireIntervalSeconds": 1.4,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.073,
+      "expectedWeapon": "catch_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 4
+            },
+            {
+              "type": "true",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 4
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 67,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 6.25,
+      "speedMultiplier": 1.81,
+      "fireIntervalSeconds": 1.38,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.073,
+      "expectedWeapon": "catch_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 68,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 6.42,
+      "speedMultiplier": 1.82,
+      "fireIntervalSeconds": 1.36,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.073,
+      "expectedWeapon": "catch_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 69,
+      "tier": 6,
+      "spriteSuffix": "_t6",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 6.6,
+      "speedMultiplier": 1.84,
+      "fireIntervalSeconds": 1.35,
+      "scoreMultiplier": 7,
+      "powerupDropChance": 0.072,
+      "expectedWeapon": "catch_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_fork_mk1",
+        "life_heart"
+      ]
+    },
+    {
+      "level": 70,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 6.79,
+      "speedMultiplier": 1.85,
+      "fireIntervalSeconds": 1.33,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.072,
+      "expectedWeapon": "fork_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 4
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 71,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 6.97,
+      "speedMultiplier": 1.86,
+      "fireIntervalSeconds": 1.31,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.071,
+      "expectedWeapon": "fork_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 4
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 72,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 7.17,
+      "speedMultiplier": 1.87,
+      "fireIntervalSeconds": 1.29,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.071,
+      "expectedWeapon": "fork_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 4
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 73,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 7.37,
+      "speedMultiplier": 1.88,
+      "fireIntervalSeconds": 1.27,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.071,
+      "expectedWeapon": "fork_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 74,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 7.57,
+      "speedMultiplier": 1.9,
+      "fireIntervalSeconds": 1.25,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.07,
+      "expectedWeapon": "fork_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_fork_mk2"
+      ]
+    },
+    {
+      "level": 75,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 7.78,
+      "speedMultiplier": 1.91,
+      "fireIntervalSeconds": 1.24,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.07,
+      "expectedWeapon": "fork_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 76,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 8.0,
+      "speedMultiplier": 1.92,
+      "fireIntervalSeconds": 1.22,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.069,
+      "expectedWeapon": "fork_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 77,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 8.22,
+      "speedMultiplier": 1.93,
+      "fireIntervalSeconds": 1.2,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.069,
+      "expectedWeapon": "fork_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 78,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 8.45,
+      "speedMultiplier": 1.95,
+      "fireIntervalSeconds": 1.18,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.068,
+      "expectedWeapon": "fork_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 3
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_rollback"
+      ]
+    },
+    {
+      "level": 79,
+      "tier": 7,
+      "spriteSuffix": "_t7",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 8.68,
+      "speedMultiplier": 1.96,
+      "fireIntervalSeconds": 1.16,
+      "scoreMultiplier": 8,
+      "powerupDropChance": 0.068,
+      "expectedWeapon": "fork_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_minify_mk1",
+        "life_heart"
+      ]
+    },
+    {
+      "level": 80,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 8.92,
+      "speedMultiplier": 1.97,
+      "fireIntervalSeconds": 1.15,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.068,
+      "expectedWeapon": "minify_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 81,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 9.17,
+      "speedMultiplier": 1.98,
+      "fireIntervalSeconds": 1.13,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.067,
+      "expectedWeapon": "minify_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 4
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 82,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 9.42,
+      "speedMultiplier": 1.99,
+      "fireIntervalSeconds": 1.11,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.067,
+      "expectedWeapon": "minify_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 4
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 4
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 83,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 9.68,
+      "speedMultiplier": 2.01,
+      "fireIntervalSeconds": 1.09,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.066,
+      "expectedWeapon": "minify_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 84,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 9.95,
+      "speedMultiplier": 2.02,
+      "fireIntervalSeconds": 1.07,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.066,
+      "expectedWeapon": "minify_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_minify_mk2"
+      ]
+    },
+    {
+      "level": 85,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 10.23,
+      "speedMultiplier": 2.03,
+      "fireIntervalSeconds": 1.05,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.066,
+      "expectedWeapon": "minify_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 86,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 10.51,
+      "speedMultiplier": 2.04,
+      "fireIntervalSeconds": 1.04,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.065,
+      "expectedWeapon": "minify_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 87,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 10.8,
+      "speedMultiplier": 2.05,
+      "fireIntervalSeconds": 1.02,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.065,
+      "expectedWeapon": "minify_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 88,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 11.1,
+      "speedMultiplier": 2.07,
+      "fireIntervalSeconds": 1.0,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.064,
+      "expectedWeapon": "minify_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 4
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 89,
+      "tier": 8,
+      "spriteSuffix": "_t8",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 11.41,
+      "speedMultiplier": 2.08,
+      "fireIntervalSeconds": 0.98,
+      "scoreMultiplier": 9,
+      "powerupDropChance": 0.064,
+      "expectedWeapon": "minify_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "object",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_gc_mk1",
+        "life_heart"
+      ]
+    },
+    {
+      "level": 90,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 11.73,
+      "speedMultiplier": 2.09,
+      "fireIntervalSeconds": 0.96,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.064,
+      "expectedWeapon": "gc_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "comma",
+              "count": 2
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 4
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 91,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 12.05,
+      "speedMultiplier": 2.1,
+      "fireIntervalSeconds": 0.95,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.063,
+      "expectedWeapon": "gc_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "trailing_comma",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 92,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 12.39,
+      "speedMultiplier": 2.12,
+      "fireIntervalSeconds": 0.93,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.063,
+      "expectedWeapon": "gc_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 93,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 12.73,
+      "speedMultiplier": 2.13,
+      "fireIntervalSeconds": 0.91,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.062,
+      "expectedWeapon": "gc_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "null",
+              "count": 3
+            },
+            {
+              "type": "array",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 4
+            },
+            {
+              "type": "escape",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 4
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 94,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "miniboss",
+      "newEnemies": [],
+      "hpMultiplier": 13.08,
+      "speedMultiplier": 2.14,
+      "fireIntervalSeconds": 0.89,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.062,
+      "expectedWeapon": "gc_mk1",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 3
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "syntax_error",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        }
+      ],
+      "guaranteedDrops": [
+        "weapon_gc_mk2"
+      ]
+    },
+    {
+      "level": 95,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 13.45,
+      "speedMultiplier": 2.15,
+      "fireIntervalSeconds": 0.87,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.062,
+      "expectedWeapon": "gc_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "null",
+              "count": 2
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 4
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 96,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 13.82,
+      "speedMultiplier": 2.16,
+      "fireIntervalSeconds": 0.85,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.061,
+      "expectedWeapon": "gc_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "columns"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 3
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 2
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "null",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "comma",
+              "count": 3
+            }
+          ],
+          "formation": "v"
+        }
+      ],
+      "guaranteedDrops": [
+        "life_fragment"
+      ]
+    },
+    {
+      "level": 97,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 14.2,
+      "speedMultiplier": 2.18,
+      "fireIntervalSeconds": 0.84,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.061,
+      "expectedWeapon": "gc_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "trailing_comma",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 3
+            },
+            {
+              "type": "colon",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 3
+            },
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 98,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "normal",
+      "newEnemies": [],
+      "hpMultiplier": 14.6,
+      "speedMultiplier": 2.19,
+      "fireIntervalSeconds": 0.82,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.06,
+      "expectedWeapon": "gc_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "zigzag"
+        },
+        {
+          "enemies": [
+            {
+              "type": "string",
+              "count": 2
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 2
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 2
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "array",
+              "count": 2
+            }
+          ],
+          "formation": "line"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 3
+            }
+          ],
+          "formation": "circle"
+        },
+        {
+          "enemies": [
+            {
+              "type": "true",
+              "count": 3
+            },
+            {
+              "type": "string",
+              "count": 1
+            },
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "array",
+              "count": 1
+            },
+            {
+              "type": "object",
+              "count": 1
+            }
+          ],
+          "formation": "circle"
+        }
+      ],
+      "guaranteedDrops": []
+    },
+    {
+      "level": 99,
+      "tier": 9,
+      "spriteSuffix": "_t9",
+      "kind": "boss",
+      "newEnemies": [],
+      "hpMultiplier": 15.0,
+      "speedMultiplier": 2.2,
+      "fireIntervalSeconds": 0.8,
+      "scoreMultiplier": 10,
+      "powerupDropChance": 0.06,
+      "expectedWeapon": "gc_mk2",
+      "waves": [
+        {
+          "enemies": [
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            },
+            {
+              "type": "true",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 1
+            },
+            {
+              "type": "comma",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 2
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "escape",
+              "count": 2
+            },
+            {
+              "type": "colon",
+              "count": 1
+            },
+            {
+              "type": "number",
+              "count": 1
+            }
+          ],
+          "formation": "v"
+        },
+        {
+          "enemies": [
+            {
+              "type": "boss_root",
+              "count": 1
+            }
+          ],
+          "formation": "center"
+        }
+      ],
+      "guaranteedDrops": []
+    }
+  ]
+}

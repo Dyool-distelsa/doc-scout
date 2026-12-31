@@ -1,0 +1,44 @@
+# Scout Attack: 100 levels
+
+## Objective
+Replace the endless waves of Scout Attack with 100 levels (0 to 99) in which
+enemies and weapons evolve, driven by `src/game/assets/game_config.json`.
+The levels, enemies and weapons are never coded by hand.
+
+## Decisions (user, 2026-12-30)
+- After game over, play resumes at the first level of the reached ten (0, 10,
+  20...) with the weapon of that level.
+- Behaviors the art guide leaves open follow the proposal below.
+- `null` stays worth 0 points.
+- One pull request at the end, from the fork.
+
+## Proposal for what the guide does not define
+| Enemy | Movement |
+| --- | --- |
+| `object`, `true`, `null` | Falls, swaying a little |
+| `comma` | Falls towards the column of the ship |
+| `string` | Wide, slow zigzag |
+| `number`, `array` | Falls straight |
+| `colon` | Fast, short wobble |
+| `escape` | Diagonal, bounces off the sides |
+| `trailing_comma` | Falls, then charges at the ship |
+| `syntax_error` | Stops near the top and patrols |
+| `boss_root` | Patrols; faster at each phase |
+
+- Every `fireIntervalSeconds`, one enemy on screen fires at the ship, picked at
+  random. The miniboss fires 3 shots, the boss 3, 5 and 7 by phase.
+- A wave appears at once, in its formation (`line`, `v`, `zigzag`, `columns`,
+  `circle`, `center`). An enemy that gets past comes back from the top.
+
+## Phases
+- [ ] 1. Levels and sprites: configuration, waves, formations, evolutions, HUD
+      from level 0, victory, restart at the ten.
+- [ ] 2. Weapons: piercing, homing, stream, wave, chain, blast and black hole.
+      Until then every weapon fires plain shots with its damage, count and rate.
+- [ ] 3. Enemies and bosses: tune movement, explosions.
+- [ ] 4. Power-ups and lives (`items` atlas).
+- [ ] 5. Saved progress, texts, balance.
+
+## Art
+Only the atlases the game uses are in `src/game/assets/`; the source pack is
+not in the repository.

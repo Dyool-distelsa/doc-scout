@@ -3,32 +3,58 @@
  * hits and scores. The view draws it and index.js feeds it time and input.
  * Distances are in world units (a fixed 900 × 600 field), times in seconds.
  */
+import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, LIVES, pointsFor, weaponFor } from './levels.js';
 
 export const WIDTH = 900;
 export const HEIGHT = 600;
 export const SHIP_RADIUS = 20;
-export const BOSS_EVERY = 5;
-const START_LIVES = 3;
-const MAX_LIVES = 5;
 const SHIP_SPEED = 380;
 const SHOT_SPEED = 760;
-const SHOT_EVERY = 0.13;
+const ENEMY_SHOT_SPEED = 210;
+/** Speed of `{`, which the speeds of the configuration are relative to. */
+const ENEMY_SPEED = 62;
 const SAFE_TIME = 2;
-const WAVE_PAUSE = 1.6;
+const LEVEL_PAUSE = 1.6;
+const WAVE_PAUSE = 0.6;
 /** More than this on the field and the game holds its fire: keeps every frame short. */
 const MAX_ENEMY_SHOTS = 80;
 
-/** `from`: first wave it appears in. `fires`: seconds between its shots. */
-export const KINDS = Object.freeze({
-  brace: { w: 28, h: 40, hp: 1, speed: 62, points: 10, from: 1 },
-  comma: { w: 28, h: 26, hp: 1, speed: 125, points: 15, from: 2, chases: true },
-  null: { w: 62, h: 28, hp: 3, speed: 48, points: 25, from: 3 },
-  error: { w: 84, h: 30, hp: 6, speed: 34, points: 50, from: 4, fires: 2.2 },
-  boss: { w: 340, h: 76, hp: 60, speed: 90, points: 500, from: Infinity, fires: 1.5 },
-});
-const COMMON = Object.keys(KINDS).filter((kind) => KINDS[kind].from < Infinity);
-/** The boss breaks twice before it falls; each piece lost leaves it narrower. */
-const BOSS_WIDTHS = [340, 240, 150];
+/** World units per pixel of the art, and the hitbox in pixels of the art. */
+const COMMON = { scale: 2, hit: [22, 20] };
+const SIZES = {
+  syntax_error: { scale: 3, hit: [22, 20] },
+  boss_root: { scale: 2, hit: [70, 54] },
+};
+const BOSS_HITS = [[70, 54], [40, 38], [24, 26]];
+
+/** `sway`: [how far, how fast]. `chase`: how hard it follows the ship. */
+const MOVES = {
+  object: { sway: [28, 2] },
+  comma: { chase: 70 },
+  string: { sway: [110, 1.6] },
+  colon: { sway: [80, 5] },
+  true: { sway: [28, 2] },
+  null: { sway: [20, 1] },
+  trailing_comma: { chase: 180, from: HEIGHT * 0.25 },
+};
+/** Enemies that stop at `y` and go from side to side. */
+const PATROLS = { syntax_error: { y: 110 }, boss_root: { y: 100 } };
+
+const SHOT_LOOKS = { object: 'brace', comma: 'comma', trailing_comma: 'comma', string: 'quote', number: 'one' };
+
+/** Where the `i`th of `n` enemies of a wave appears, above the field. */
+const spread = (i, n) => WIDTH / 2 + (i - (n - 1) / 2) * Math.min(120, (WIDTH - 160) / Math.max(1, n - 1));
+export const FORMATIONS = {
+  line: (i, n) => [spread(i, n), -40],
+  v: (i, n) => [spread(i, n), -40 - ((n - 1) / 2 - Math.abs(i - (n - 1) / 2)) * 45],
+  zigzag: (i, n) => [spread(i, n), i % 2 ? -110 : -40],
+  columns: (i) => [WIDTH / 2 + (i % 2 ? 150 : -150), -40 - Math.floor(i / 2) * 75],
+  circle: (i, n) => {
+    const angle = (i / n) * Math.PI * 2;
+    return [WIDTH / 2 + Math.cos(angle) * 110, -150 + Math.sin(angle) * 110];
+  },
+  center: (i, n) => [spread(i, n), -80],
+};
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -39,6 +65,12 @@ function prune(list, keep) {
   list.length = kept;
 }
 
+export function createEnemy(type, level, x, y) {
+  const { scale, hit } = SIZES[type] ?? COMMON;
+  const hp = hpFor(type, level);
+  return { type, x, y, w: hit[0] * scale, h: hit[1] * scale, scale, hp, maxHp: hp, age: 0, flash: 0, phase: 0, flipped: false, dir: 1 };
+}
+
 /**
  * @typedef {{
  *   left: boolean, right: boolean, up: boolean, down: boolean, fire: boolean,
@@ -46,63 +78,96 @@ function prune(list, keep) {
  * }} Input `aim` is where the pointer is; null aims at the nearest enemy.
  */
 
-/** @param {{ random?: () => number }} [options] */
-export function createWorld({ random = Math.random } = {}) {
+/** @param {{ random?: () => number, startLevel?: number }} [options] */
+export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
   const ship = { x: WIDTH / 2, y: HEIGHT - 70, angle: -Math.PI / 2, safe: SAFE_TIME, reload: 0 };
   const world = {
     ship,
     enemies: [],
     shots: [],
     enemyShots: [],
-    /** What broke since the view last looked: { x, y, kind }. The view empties it. */
+    /** What broke since the view last looked: { x, y, type }. The view empties it. */
     hits: [],
     score: 0,
-    lives: START_LIVES,
+    lives: LIVES.startLives,
+    slots: LIVES.startSlots,
+    level: startLevel,
+    weapon: weaponFor(startLevel),
+    /** Waves of the level that have appeared. */
     wave: 0,
-    /** Time left of the pause that announces a wave. */
-    pause: 0,
+    /** Time left before the next wave. */
+    pause: LEVEL_PAUSE,
     over: false,
+    won: false,
     step,
   };
-  let toSpawn = 0;
-  let spawnIn = 0;
+  let fireIn = LEVELS[startLevel].fireIntervalSeconds;
 
-  const isBossWave = () => world.wave % BOSS_EVERY === 0;
-
-  function add(kind, x, y) {
-    const { w, h, hp, fires = 0 } = KINDS[kind];
-    const enemy = { kind, x, y, w, h, hp, maxHp: hp, age: random() * 6, reload: fires, flash: 0, broken: 0, dir: 1 };
-    world.enemies.push(enemy);
-    return enemy;
-  }
-
-  function nextWave() {
+  function spawnWave() {
+    const { waves } = LEVELS[world.level];
+    const { enemies, formation } = waves[world.wave];
+    const types = enemies.flatMap(({ type, count }) => Array(count).fill(type));
+    types.forEach((type, i) => {
+      const [x, y] = FORMATIONS[formation](i, types.length);
+      const enemy = createEnemy(type, world.level, x, y);
+      enemy.age = random() * 6;
+      enemy.dir = x < WIDTH / 2 ? 1 : -1;
+      world.enemies.push(enemy);
+    });
     world.wave += 1;
-    world.pause = WAVE_PAUSE;
-    spawnIn = 0;
-    toSpawn = isBossWave() ? 1 : 5 + world.wave * 2;
   }
 
-  function spawn() {
-    toSpawn -= 1;
-    if (isBossWave()) {
-      const boss = add('boss', WIDTH / 2, -50);
-      boss.hp = boss.maxHp = KINDS.boss.hp + 20 * (world.wave / BOSS_EVERY - 1);
+  function endLevel() {
+    for (const drop of LEVELS[world.level].guaranteedDrops) {
+      if (drop === 'life_heart') world.lives = Math.min(world.slots, world.lives + 1);
+    }
+    if (world.level === LAST_LEVEL) {
+      world.won = true;
+      world.over = true;
       return;
     }
-    const kinds = COMMON.filter((kind) => KINDS[kind].from <= world.wave);
-    // Squared, so the tougher kinds at the end of the list come less often.
-    const kind = kinds[Math.floor(random() ** 1.6 * kinds.length)];
-    const margin = KINDS[kind].w;
-    add(kind, margin + random() * (WIDTH - margin * 2), -30);
-    spawnIn = Math.max(0.28, 1 - world.wave * 0.05);
+    world.level += 1;
+    world.wave = 0;
+    world.pause = LEVEL_PAUSE;
+    world.weapon = weaponFor(world.level);
+    fireIn = LEVELS[world.level].fireIntervalSeconds;
+    world.shots.length = 0;
+    world.enemyShots.length = 0;
   }
 
-  function shootAtShip(enemy, count) {
-    const aim = Math.atan2(ship.y - enemy.y, ship.x - enemy.x);
-    for (let i = 0; i < count && world.enemyShots.length < MAX_ENEMY_SHOTS; i += 1) {
-      const angle = aim + (i - (count - 1) / 2) * 0.24;
-      world.enemyShots.push({ x: enemy.x, y: enemy.y, vx: Math.cos(angle) * 210, vy: Math.sin(angle) * 210 });
+  /** Waves follow one another as the field is cleared. */
+  function advance(dt) {
+    if (world.enemies.length > 0) return;
+    if (world.pause > 0) {
+      world.pause = Math.max(0, world.pause - dt);
+    } else if (world.wave < LEVELS[world.level].waves.length) {
+      spawnWave();
+    } else {
+      endLevel();
+    }
+    if (world.wave > 0 && world.pause === 0 && world.enemies.length === 0 && world.wave < LEVELS[world.level].waves.length) {
+      world.pause = WAVE_PAUSE;
+    }
+  }
+
+  function fireShip() {
+    const { damage, projectiles, shotsPerSecond, projectile, id } = world.weapon;
+    ship.reload = 1 / shotsPerSecond;
+    for (let i = 0; i < projectiles; i += 1) {
+      const side = i - (projectiles - 1) / 2;
+      // Split fires side by side; the others open in a fan.
+      const angle = ship.angle + (id.startsWith('split') ? 0 : side * 0.16);
+      const offset = id.startsWith('split') ? side * 16 : 0;
+      const x = Math.cos(angle);
+      const y = Math.sin(angle);
+      world.shots.push({
+        x: ship.x + x * 30 - y * offset,
+        y: ship.y + y * 30 + x * offset,
+        vx: x * SHOT_SPEED,
+        vy: y * SHOT_SPEED,
+        damage,
+        look: projectile,
+      });
     }
   }
 
@@ -119,11 +184,7 @@ export function createWorld({ random = Math.random } = {}) {
     ship.reload = Math.max(0, ship.reload - dt);
     const target = input.aim ?? nearest();
     ship.angle = target ? Math.atan2(target.y - ship.y, target.x - ship.x) : -Math.PI / 2;
-    if (!input.fire || ship.reload > 0) return;
-    ship.reload = SHOT_EVERY;
-    const x = Math.cos(ship.angle);
-    const y = Math.sin(ship.angle);
-    world.shots.push({ x: ship.x + x * 30, y: ship.y + y * 30, vx: x * SHOT_SPEED, vy: y * SHOT_SPEED });
+    if (input.fire && ship.reload === 0) fireShip();
   }
 
   function nearest() {
@@ -137,45 +198,72 @@ export function createWorld({ random = Math.random } = {}) {
   }
 
   function moveEnemy(enemy, dt) {
-    const { speed, fires, chases } = KINDS[enemy.kind];
     enemy.age += dt;
     enemy.flash = Math.max(0, enemy.flash - dt);
-    if (enemy.kind === 'boss') {
-      enemy.y = Math.min(90, enemy.y + 70 * dt);
-      enemy.x += enemy.dir * speed * (1 + enemy.broken * 0.5) * dt;
-      if (enemy.x < enemy.w / 2 + 10) enemy.dir = 1;
-      if (enemy.x > WIDTH - enemy.w / 2 - 10) enemy.dir = -1;
+    const speed = ENEMY_SPEED * ENEMIES[enemy.type].speed * LEVELS[world.level].speedMultiplier;
+    const patrol = PATROLS[enemy.type];
+    const edge = enemy.w / 2 + 10;
+    if (patrol) {
+      enemy.y = Math.min(patrol.y, enemy.y + 90 * dt);
+      enemy.x += enemy.dir * speed * (1 + enemy.phase * 0.5) * dt;
     } else {
-      enemy.y += speed * Math.min(2, 1 + world.wave * 0.04) * dt;
-      enemy.x += chases ? clamp(ship.x - enemy.x, -70, 70) * dt : Math.sin(enemy.age * 2) * 28 * dt;
+      const { sway, chase, from = 0 } = MOVES[enemy.type] ?? {};
+      enemy.y += speed * dt;
+      if (enemy.type === 'escape') enemy.x += enemy.dir * speed * dt;
+      if (sway) enemy.x += Math.sin(enemy.age * sway[1]) * sway[0] * dt;
+      if (chase && enemy.y > from) enemy.x += clamp(ship.x - enemy.x, -chase, chase) * dt;
       // One that gets past comes back from the top: a wave ends when all are gone.
       if (enemy.y > HEIGHT + 30) enemy.y = -30;
     }
-    if (!fires || enemy.y < 0 || enemy.y > HEIGHT * 0.7) return;
-    enemy.reload -= dt;
-    if (enemy.reload > 0) return;
-    enemy.reload = fires;
-    shootAtShip(enemy, enemy.kind === 'boss' ? 3 + enemy.broken * 2 : 1);
+    if (enemy.x < edge) enemy.dir = 1;
+    if (enemy.x > WIDTH - edge) enemy.dir = -1;
+    enemy.x = clamp(enemy.x, enemy.w / 2, WIDTH - enemy.w / 2);
   }
 
-  function damage(enemy) {
-    enemy.hp -= 1;
-    enemy.flash = 0.06;
+  /** One enemy of the wave fires at a time, however many there are. */
+  function fireEnemies(dt) {
+    fireIn -= dt;
+    if (fireIn > 0) return;
+    const ready = world.enemies.filter((enemy) => enemy.y > 0 && enemy.y < HEIGHT * 0.7);
+    if (ready.length === 0) return;
+    fireIn = LEVELS[world.level].fireIntervalSeconds;
+    const enemy = ready[Math.floor(random() * ready.length)];
+    const count = enemy.type === 'boss_root' ? 3 + enemy.phase * 2 : enemy.type === 'syntax_error' ? 3 : 1;
+    const aim = Math.atan2(ship.y - enemy.y, ship.x - enemy.x);
+    for (let i = 0; i < count && world.enemyShots.length < MAX_ENEMY_SHOTS; i += 1) {
+      const angle = aim + (i - (count - 1) / 2) * 0.24;
+      world.enemyShots.push({
+        x: enemy.x,
+        y: enemy.y,
+        vx: Math.cos(angle) * ENEMY_SHOT_SPEED,
+        vy: Math.sin(angle) * ENEMY_SHOT_SPEED,
+        look: `enemy_shot_${SHOT_LOOKS[enemy.type] ?? 'zero'}`,
+      });
+    }
+  }
+
+  function damage(enemy, amount) {
+    const { alternateSprite, phases } = ENEMIES[enemy.type];
+    enemy.flash = 0.08;
+    // It flips with every hit and only the flipped side can be hurt.
+    if (alternateSprite) {
+      enemy.flipped = !enemy.flipped;
+      if (enemy.flipped) return;
+    }
+    enemy.hp -= amount;
     if (enemy.hp <= 0) {
-      world.score += KINDS[enemy.kind].points;
-      world.hits.push({ x: enemy.x, y: enemy.y, kind: enemy.kind });
-      if (enemy.kind !== 'boss') return;
-      world.lives = Math.min(MAX_LIVES, world.lives + 1);
-      for (let i = 0; i < 6; i += 1) add('brace', enemy.x + (i - 2.5) * 45, enemy.y);
+      world.score += pointsFor(enemy.type, world.level);
+      world.hits.push({ x: enemy.x, y: enemy.y, type: enemy.type });
       return;
     }
-    if (enemy.kind !== 'boss') return;
-    const broken = Math.min(2, Math.floor((1 - enemy.hp / enemy.maxHp) * 3));
-    if (broken === enemy.broken) return;
-    enemy.broken = broken;
-    enemy.w = BOSS_WIDTHS[broken];
-    world.hits.push({ x: enemy.x, y: enemy.y, kind: 'boss' });
-    for (let i = 0; i < 4; i += 1) add('comma', enemy.x + (i - 1.5) * 60, enemy.y + 30);
+    if (!phases) return;
+    let phase = 0;
+    let share = phases[0].hpShare;
+    while (phase < phases.length - 1 && 1 - enemy.hp / enemy.maxHp >= share - 1e-9) share += phases[++phase].hpShare;
+    if (phase === enemy.phase) return;
+    enemy.phase = phase;
+    [enemy.w, enemy.h] = BOSS_HITS[phase].map((size) => size * enemy.scale);
+    world.hits.push({ x: enemy.x, y: enemy.y, type: enemy.type });
   }
 
   /** Whether a point is on the enemy, grown by `reach` on every side. */
@@ -184,7 +272,7 @@ export function createWorld({ random = Math.random } = {}) {
 
   function shipHit() {
     world.lives -= 1;
-    world.hits.push({ x: ship.x, y: ship.y, kind: 'ship' });
+    world.hits.push({ x: ship.x, y: ship.y, type: 'ship' });
     world.enemyShots.length = 0;
     ship.safe = SAFE_TIME;
     if (world.lives <= 0) world.over = true;
@@ -209,7 +297,7 @@ export function createWorld({ random = Math.random } = {}) {
     prune(world.shots, (shot) => {
       if (!onField(shot)) return false;
       const enemy = world.enemies.find((one) => one.hp > 0 && touches(one, shot, 4));
-      if (enemy) damage(enemy);
+      if (enemy) damage(enemy, shot.damage);
       return !enemy;
     });
     prune(world.enemies, (enemy) => enemy.hp > 0);
@@ -219,17 +307,11 @@ export function createWorld({ random = Math.random } = {}) {
       const near = (shot) => (shot.x - ship.x) ** 2 + (shot.y - ship.y) ** 2 < (SHIP_RADIUS + 2) ** 2;
       if (world.enemyShots.some(near) || world.enemies.some((enemy) => touches(enemy, ship, SHIP_RADIUS * 0.7))) shipHit();
     }
+    if (world.over) return;
 
-    if (world.pause > 0) {
-      world.pause = Math.max(0, world.pause - dt);
-    } else if (toSpawn > 0) {
-      spawnIn -= dt;
-      if (spawnIn <= 0) spawn();
-    } else if (world.enemies.length === 0) {
-      nextWave();
-    }
+    fireEnemies(dt);
+    advance(dt);
   }
 
-  nextWave();
   return world;
 }
