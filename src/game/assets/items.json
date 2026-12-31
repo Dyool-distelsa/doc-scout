@@ -1,0 +1,719 @@
+{
+ "frames": {
+  "weapon_parse_mk1_0": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_parse_mk1_1": {
+   "frame": {
+    "x": 112,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_parse_mk2_0": {
+   "frame": {
+    "x": 220,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_parse_mk2_1": {
+   "frame": {
+    "x": 328,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_split_mk1_0": {
+   "frame": {
+    "x": 436,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_split_mk1_1": {
+   "frame": {
+    "x": 544,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_split_mk2_0": {
+   "frame": {
+    "x": 652,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_split_mk2_1": {
+   "frame": {
+    "x": 760,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_spread_mk1_0": {
+   "frame": {
+    "x": 868,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_spread_mk1_1": {
+   "frame": {
+    "x": 976,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_spread_mk2_0": {
+   "frame": {
+    "x": 1084,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_spread_mk2_1": {
+   "frame": {
+    "x": 1192,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_regex_mk1_0": {
+   "frame": {
+    "x": 1300,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_regex_mk1_1": {
+   "frame": {
+    "x": 1408,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_regex_mk2_0": {
+   "frame": {
+    "x": 1516,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_regex_mk2_1": {
+   "frame": {
+    "x": 1624,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_arrow_mk1_0": {
+   "frame": {
+    "x": 1732,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_arrow_mk1_1": {
+   "frame": {
+    "x": 1840,
+    "y": 4,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_arrow_mk2_0": {
+   "frame": {
+    "x": 4,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_arrow_mk2_1": {
+   "frame": {
+    "x": 112,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_stream_mk1_0": {
+   "frame": {
+    "x": 220,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_stream_mk1_1": {
+   "frame": {
+    "x": 328,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_stream_mk2_0": {
+   "frame": {
+    "x": 436,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_stream_mk2_1": {
+   "frame": {
+    "x": 544,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_catch_mk1_0": {
+   "frame": {
+    "x": 652,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_catch_mk1_1": {
+   "frame": {
+    "x": 760,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_catch_mk2_0": {
+   "frame": {
+    "x": 868,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_catch_mk2_1": {
+   "frame": {
+    "x": 976,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_fork_mk1_0": {
+   "frame": {
+    "x": 1084,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_fork_mk1_1": {
+   "frame": {
+    "x": 1192,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_fork_mk2_0": {
+   "frame": {
+    "x": 1300,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_fork_mk2_1": {
+   "frame": {
+    "x": 1408,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_minify_mk1_0": {
+   "frame": {
+    "x": 1516,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_minify_mk1_1": {
+   "frame": {
+    "x": 1624,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_minify_mk2_0": {
+   "frame": {
+    "x": 1732,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_minify_mk2_1": {
+   "frame": {
+    "x": 1840,
+    "y": 112,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_gc_mk1_0": {
+   "frame": {
+    "x": 4,
+    "y": 220,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_gc_mk1_1": {
+   "frame": {
+    "x": 112,
+    "y": 220,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_gc_mk2_0": {
+   "frame": {
+    "x": 220,
+    "y": 220,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "weapon_gc_mk2_1": {
+   "frame": {
+    "x": 328,
+    "y": 220,
+    "w": 104,
+    "h": 104
+   }
+  },
+  "life_container_0": {
+   "frame": {
+    "x": 436,
+    "y": 220,
+    "w": 128,
+    "h": 96
+   }
+  },
+  "life_container_1": {
+   "frame": {
+    "x": 568,
+    "y": 220,
+    "w": 128,
+    "h": 96
+   }
+  },
+  "power_shield_0": {
+   "frame": {
+    "x": 700,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_shield_1": {
+   "frame": {
+    "x": 784,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_rapid_0": {
+   "frame": {
+    "x": 868,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_rapid_1": {
+   "frame": {
+    "x": 952,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_slow_0": {
+   "frame": {
+    "x": 1036,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_slow_1": {
+   "frame": {
+    "x": 1120,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_bomb_0": {
+   "frame": {
+    "x": 1204,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_bomb_1": {
+   "frame": {
+    "x": 1288,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_magnet_0": {
+   "frame": {
+    "x": 1372,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_magnet_1": {
+   "frame": {
+    "x": 1456,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_double_0": {
+   "frame": {
+    "x": 1540,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_double_1": {
+   "frame": {
+    "x": 1624,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_drone_0": {
+   "frame": {
+    "x": 1708,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_drone_1": {
+   "frame": {
+    "x": 1792,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_freeze_0": {
+   "frame": {
+    "x": 1876,
+    "y": 220,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "power_freeze_1": {
+   "frame": {
+    "x": 4,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "life_heart_0": {
+   "frame": {
+    "x": 88,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "life_fragment_0": {
+   "frame": {
+    "x": 172,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "life_rollback_0": {
+   "frame": {
+    "x": 256,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "life_heart_1": {
+   "frame": {
+    "x": 340,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "life_fragment_1": {
+   "frame": {
+    "x": 424,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "life_rollback_1": {
+   "frame": {
+    "x": 508,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_heart_full": {
+   "frame": {
+    "x": 592,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_heart_half": {
+   "frame": {
+    "x": 676,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_heart_empty": {
+   "frame": {
+    "x": 760,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_fragment_0": {
+   "frame": {
+    "x": 844,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_fragment_1": {
+   "frame": {
+    "x": 928,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_fragment_2": {
+   "frame": {
+    "x": 1012,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_fragment_3": {
+   "frame": {
+    "x": 1096,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  },
+  "hud_fragment_4": {
+   "frame": {
+    "x": 1180,
+    "y": 328,
+    "w": 80,
+    "h": 80
+   }
+  }
+ },
+ "animations": {
+  "power_shield": [
+   "power_shield_0",
+   "power_shield_1"
+  ],
+  "power_rapid": [
+   "power_rapid_0",
+   "power_rapid_1"
+  ],
+  "power_slow": [
+   "power_slow_0",
+   "power_slow_1"
+  ],
+  "power_bomb": [
+   "power_bomb_0",
+   "power_bomb_1"
+  ],
+  "power_magnet": [
+   "power_magnet_0",
+   "power_magnet_1"
+  ],
+  "power_double": [
+   "power_double_0",
+   "power_double_1"
+  ],
+  "power_drone": [
+   "power_drone_0",
+   "power_drone_1"
+  ],
+  "power_freeze": [
+   "power_freeze_0",
+   "power_freeze_1"
+  ],
+  "life_heart": [
+   "life_heart_0",
+   "life_heart_1"
+  ],
+  "life_container": [
+   "life_container_0",
+   "life_container_1"
+  ],
+  "life_fragment": [
+   "life_fragment_0",
+   "life_fragment_1"
+  ],
+  "life_rollback": [
+   "life_rollback_0",
+   "life_rollback_1"
+  ],
+  "weapon_parse_mk1": [
+   "weapon_parse_mk1_0",
+   "weapon_parse_mk1_1"
+  ],
+  "weapon_parse_mk2": [
+   "weapon_parse_mk2_0",
+   "weapon_parse_mk2_1"
+  ],
+  "weapon_split_mk1": [
+   "weapon_split_mk1_0",
+   "weapon_split_mk1_1"
+  ],
+  "weapon_split_mk2": [
+   "weapon_split_mk2_0",
+   "weapon_split_mk2_1"
+  ],
+  "weapon_spread_mk1": [
+   "weapon_spread_mk1_0",
+   "weapon_spread_mk1_1"
+  ],
+  "weapon_spread_mk2": [
+   "weapon_spread_mk2_0",
+   "weapon_spread_mk2_1"
+  ],
+  "weapon_regex_mk1": [
+   "weapon_regex_mk1_0",
+   "weapon_regex_mk1_1"
+  ],
+  "weapon_regex_mk2": [
+   "weapon_regex_mk2_0",
+   "weapon_regex_mk2_1"
+  ],
+  "weapon_arrow_mk1": [
+   "weapon_arrow_mk1_0",
+   "weapon_arrow_mk1_1"
+  ],
+  "weapon_arrow_mk2": [
+   "weapon_arrow_mk2_0",
+   "weapon_arrow_mk2_1"
+  ],
+  "weapon_stream_mk1": [
+   "weapon_stream_mk1_0",
+   "weapon_stream_mk1_1"
+  ],
+  "weapon_stream_mk2": [
+   "weapon_stream_mk2_0",
+   "weapon_stream_mk2_1"
+  ],
+  "weapon_catch_mk1": [
+   "weapon_catch_mk1_0",
+   "weapon_catch_mk1_1"
+  ],
+  "weapon_catch_mk2": [
+   "weapon_catch_mk2_0",
+   "weapon_catch_mk2_1"
+  ],
+  "weapon_fork_mk1": [
+   "weapon_fork_mk1_0",
+   "weapon_fork_mk1_1"
+  ],
+  "weapon_fork_mk2": [
+   "weapon_fork_mk2_0",
+   "weapon_fork_mk2_1"
+  ],
+  "weapon_minify_mk1": [
+   "weapon_minify_mk1_0",
+   "weapon_minify_mk1_1"
+  ],
+  "weapon_minify_mk2": [
+   "weapon_minify_mk2_0",
+   "weapon_minify_mk2_1"
+  ],
+  "weapon_gc_mk1": [
+   "weapon_gc_mk1_0",
+   "weapon_gc_mk1_1"
+  ],
+  "weapon_gc_mk2": [
+   "weapon_gc_mk2_0",
+   "weapon_gc_mk2_1"
+  ]
+ },
+ "meta": {
+  "image": "items.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2000,
+   "h": 412
+  },
+  "scale": "4"
+ }
+}

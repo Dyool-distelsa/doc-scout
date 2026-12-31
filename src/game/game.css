@@ -109,3 +109,17 @@
 .modal--game .game__go:hover {
   background: #ff7463;
 }
+
+.modal--game .game__over {
+  padding: 6px 16px;
+  border: 1px solid #4b5068;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: #b3b7c2;
+  font: var(--text-sm) var(--font-ui);
+  cursor: pointer;
+}
+
+.modal--game .game__over:hover {
+  color: #e6e7ea;
+}

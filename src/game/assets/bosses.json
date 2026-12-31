@@ -1,0 +1,855 @@
+{
+ "frames": {
+  "boss_root_1_t0_0": {
+   "frame": {
+    "x": 4,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t0_1": {
+   "frame": {
+    "x": 360,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t0_hit": {
+   "frame": {
+    "x": 716,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t1_0": {
+   "frame": {
+    "x": 1072,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t1_1": {
+   "frame": {
+    "x": 1428,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t1_hit": {
+   "frame": {
+    "x": 1784,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t2_0": {
+   "frame": {
+    "x": 2140,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t2_1": {
+   "frame": {
+    "x": 2496,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t2_hit": {
+   "frame": {
+    "x": 2852,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t3_0": {
+   "frame": {
+    "x": 3208,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t3_1": {
+   "frame": {
+    "x": 3564,
+    "y": 4,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t3_hit": {
+   "frame": {
+    "x": 4,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t4_0": {
+   "frame": {
+    "x": 360,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t4_1": {
+   "frame": {
+    "x": 716,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t4_hit": {
+   "frame": {
+    "x": 1072,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t5_0": {
+   "frame": {
+    "x": 1428,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t5_1": {
+   "frame": {
+    "x": 1784,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t5_hit": {
+   "frame": {
+    "x": 2140,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t6_0": {
+   "frame": {
+    "x": 2496,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t6_1": {
+   "frame": {
+    "x": 2852,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t6_hit": {
+   "frame": {
+    "x": 3208,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t7_0": {
+   "frame": {
+    "x": 3564,
+    "y": 296,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t7_1": {
+   "frame": {
+    "x": 4,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t7_hit": {
+   "frame": {
+    "x": 360,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t8_0": {
+   "frame": {
+    "x": 716,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t8_1": {
+   "frame": {
+    "x": 1072,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t8_hit": {
+   "frame": {
+    "x": 1428,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t9_0": {
+   "frame": {
+    "x": 1784,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t9_1": {
+   "frame": {
+    "x": 2140,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_1_t9_hit": {
+   "frame": {
+    "x": 2496,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t0_0": {
+   "frame": {
+    "x": 2852,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t0_1": {
+   "frame": {
+    "x": 3208,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t0_hit": {
+   "frame": {
+    "x": 3564,
+    "y": 588,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t1_0": {
+   "frame": {
+    "x": 4,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t1_1": {
+   "frame": {
+    "x": 360,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t1_hit": {
+   "frame": {
+    "x": 716,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t2_0": {
+   "frame": {
+    "x": 1072,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t2_1": {
+   "frame": {
+    "x": 1428,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t2_hit": {
+   "frame": {
+    "x": 1784,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t3_0": {
+   "frame": {
+    "x": 2140,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t3_1": {
+   "frame": {
+    "x": 2496,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t3_hit": {
+   "frame": {
+    "x": 2852,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t4_0": {
+   "frame": {
+    "x": 3208,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t4_1": {
+   "frame": {
+    "x": 3564,
+    "y": 880,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t4_hit": {
+   "frame": {
+    "x": 4,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t5_0": {
+   "frame": {
+    "x": 360,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t5_1": {
+   "frame": {
+    "x": 716,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t5_hit": {
+   "frame": {
+    "x": 1072,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t6_0": {
+   "frame": {
+    "x": 1428,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t6_1": {
+   "frame": {
+    "x": 1784,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t6_hit": {
+   "frame": {
+    "x": 2140,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t7_0": {
+   "frame": {
+    "x": 2496,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t7_1": {
+   "frame": {
+    "x": 2852,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t7_hit": {
+   "frame": {
+    "x": 3208,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t8_0": {
+   "frame": {
+    "x": 3564,
+    "y": 1172,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t8_1": {
+   "frame": {
+    "x": 4,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t8_hit": {
+   "frame": {
+    "x": 360,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t9_0": {
+   "frame": {
+    "x": 716,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t9_1": {
+   "frame": {
+    "x": 1072,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_2_t9_hit": {
+   "frame": {
+    "x": 1428,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t0_0": {
+   "frame": {
+    "x": 1784,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t0_1": {
+   "frame": {
+    "x": 2140,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t0_hit": {
+   "frame": {
+    "x": 2496,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t1_0": {
+   "frame": {
+    "x": 2852,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t1_1": {
+   "frame": {
+    "x": 3208,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t1_hit": {
+   "frame": {
+    "x": 3564,
+    "y": 1464,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t2_0": {
+   "frame": {
+    "x": 4,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t2_1": {
+   "frame": {
+    "x": 360,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t2_hit": {
+   "frame": {
+    "x": 716,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t3_0": {
+   "frame": {
+    "x": 1072,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t3_1": {
+   "frame": {
+    "x": 1428,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t3_hit": {
+   "frame": {
+    "x": 1784,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t4_0": {
+   "frame": {
+    "x": 2140,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t4_1": {
+   "frame": {
+    "x": 2496,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t4_hit": {
+   "frame": {
+    "x": 2852,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t5_0": {
+   "frame": {
+    "x": 3208,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t5_1": {
+   "frame": {
+    "x": 3564,
+    "y": 1756,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t5_hit": {
+   "frame": {
+    "x": 4,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t6_0": {
+   "frame": {
+    "x": 360,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t6_1": {
+   "frame": {
+    "x": 716,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t6_hit": {
+   "frame": {
+    "x": 1072,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t7_0": {
+   "frame": {
+    "x": 1428,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t7_1": {
+   "frame": {
+    "x": 1784,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t7_hit": {
+   "frame": {
+    "x": 2140,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t8_0": {
+   "frame": {
+    "x": 2496,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t8_1": {
+   "frame": {
+    "x": 2852,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t8_hit": {
+   "frame": {
+    "x": 3208,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t9_0": {
+   "frame": {
+    "x": 3564,
+    "y": 2048,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t9_1": {
+   "frame": {
+    "x": 4,
+    "y": 2340,
+    "w": 352,
+    "h": 288
+   }
+  },
+  "boss_root_3_t9_hit": {
+   "frame": {
+    "x": 360,
+    "y": 2340,
+    "w": 352,
+    "h": 288
+   }
+  }
+ },
+ "animations": {
+  "boss_root_1_t0": [
+   "boss_root_1_t0_0",
+   "boss_root_1_t0_1"
+  ],
+  "boss_root_1_t1": [
+   "boss_root_1_t1_0",
+   "boss_root_1_t1_1"
+  ],
+  "boss_root_1_t2": [
+   "boss_root_1_t2_0",
+   "boss_root_1_t2_1"
+  ],
+  "boss_root_1_t3": [
+   "boss_root_1_t3_0",
+   "boss_root_1_t3_1"
+  ],
+  "boss_root_1_t4": [
+   "boss_root_1_t4_0",
+   "boss_root_1_t4_1"
+  ],
+  "boss_root_1_t5": [
+   "boss_root_1_t5_0",
+   "boss_root_1_t5_1"
+  ],
+  "boss_root_1_t6": [
+   "boss_root_1_t6_0",
+   "boss_root_1_t6_1"
+  ],
+  "boss_root_1_t7": [
+   "boss_root_1_t7_0",
+   "boss_root_1_t7_1"
+  ],
+  "boss_root_1_t8": [
+   "boss_root_1_t8_0",
+   "boss_root_1_t8_1"
+  ],
+  "boss_root_1_t9": [
+   "boss_root_1_t9_0",
+   "boss_root_1_t9_1"
+  ],
+  "boss_root_2_t0": [
+   "boss_root_2_t0_0",
+   "boss_root_2_t0_1"
+  ],
+  "boss_root_2_t1": [
+   "boss_root_2_t1_0",
+   "boss_root_2_t1_1"
+  ],
+  "boss_root_2_t2": [
+   "boss_root_2_t2_0",
+   "boss_root_2_t2_1"
+  ],
+  "boss_root_2_t3": [
+   "boss_root_2_t3_0",
+   "boss_root_2_t3_1"
+  ],
+  "boss_root_2_t4": [
+   "boss_root_2_t4_0",
+   "boss_root_2_t4_1"
+  ],
+  "boss_root_2_t5": [
+   "boss_root_2_t5_0",
+   "boss_root_2_t5_1"
+  ],
+  "boss_root_2_t6": [
+   "boss_root_2_t6_0",
+   "boss_root_2_t6_1"
+  ],
+  "boss_root_2_t7": [
+   "boss_root_2_t7_0",
+   "boss_root_2_t7_1"
+  ],
+  "boss_root_2_t8": [
+   "boss_root_2_t8_0",
+   "boss_root_2_t8_1"
+  ],
+  "boss_root_2_t9": [
+   "boss_root_2_t9_0",
+   "boss_root_2_t9_1"
+  ],
+  "boss_root_3_t0": [
+   "boss_root_3_t0_0",
+   "boss_root_3_t0_1"
+  ],
+  "boss_root_3_t1": [
+   "boss_root_3_t1_0",
+   "boss_root_3_t1_1"
+  ],
+  "boss_root_3_t2": [
+   "boss_root_3_t2_0",
+   "boss_root_3_t2_1"
+  ],
+  "boss_root_3_t3": [
+   "boss_root_3_t3_0",
+   "boss_root_3_t3_1"
+  ],
+  "boss_root_3_t4": [
+   "boss_root_3_t4_0",
+   "boss_root_3_t4_1"
+  ],
+  "boss_root_3_t5": [
+   "boss_root_3_t5_0",
+   "boss_root_3_t5_1"
+  ],
+  "boss_root_3_t6": [
+   "boss_root_3_t6_0",
+   "boss_root_3_t6_1"
+  ],
+  "boss_root_3_t7": [
+   "boss_root_3_t7_0",
+   "boss_root_3_t7_1"
+  ],
+  "boss_root_3_t8": [
+   "boss_root_3_t8_0",
+   "boss_root_3_t8_1"
+  ],
+  "boss_root_3_t9": [
+   "boss_root_3_t9_0",
+   "boss_root_3_t9_1"
+  ]
+ },
+ "meta": {
+  "image": "bosses.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 4000,
+   "h": 2632
+  },
+  "scale": "4"
+ }
+}

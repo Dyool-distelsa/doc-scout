@@ -1,22 +1,41 @@
 import { MARK_FOLD, MARK_NEEDLE, MARK_PAGE } from '../ui/brandMark.js';
+import bossesAtlas from './assets/bosses.json';
+import bossesUrl from './assets/bosses.png';
+import enemiesAtlas from './assets/enemies.json';
+import enemiesUrl from './assets/enemies.png';
+import fxAtlas from './assets/fx.json';
+import fxUrl from './assets/fx.png';
+import itemsAtlas from './assets/items.json';
+import itemsUrl from './assets/items.png';
+import { BLINK_TIME, spriteOf } from './items.js';
+import { LEVELS, spriteName, WEAPONS } from './levels.js';
 import { text } from './texts.js';
-import { BOSS_EVERY, HEIGHT, KINDS, WIDTH } from './world.js';
+import { BLAST_TIME } from './weapons.js';
+import { HEIGHT, WIDTH } from './world.js';
 
 /**
- * Draws a world on a canvas. Text, glow and shapes are drawn once into small
- * images when the game opens; a frame only copies them, so it stays cheap.
+ * Draws a world on a canvas. Enemies and shots are copied from the atlases, and
+ * the ship is drawn once into small images when the game opens, so a frame
+ * stays cheap.
  */
 
 const FONT = "'Cascadia Code', Consolas, monospace";
-const LOOK = {
-  brace: { text: '{', size: 38, color: '#8f98f0' },
-  comma: { text: ',,', size: 40, color: '#e2b340' },
-  null: { text: 'null', size: 24, color: '#4cb782' },
-  error: { text: 'ERROR', size: 25, color: '#eb5757' },
-  boss: { color: '#c08bf5' },
-  ship: { color: '#ff5a45' },
+/** Color of the sparks of what breaks. */
+const COLORS = {
+  object: '#8f98f0',
+  array: '#4cc3ff',
+  string: '#5ee687',
+  number: '#ffc65c',
+  true: '#2fe0c5',
+  null: '#c4cad8',
+  comma: '#d98bf5',
+  colon: '#d4f25c',
+  escape: '#ff9a45',
+  trailing_comma: '#ff6b3d',
+  syntax_error: '#ff4d5e',
+  boss_root: '#a970ff',
+  ship: '#ff5a45',
 };
-const BOSS_LINES = ['{"id":7,"ok":true,"tags":["a","b"],"n":', '[1,2,3,{"x":null,"y":[]}],"next":{"id":', '8,"name":"minified","deep":{"er":[{}]}}}'];
 const MAX_SPARKS = 140;
 const STARS = 60;
 
@@ -25,6 +44,7 @@ export function createView(canvas, { calm = false } = {}) {
   // Opaque: the browser does not have to blend it with the app behind.
   const context = canvas.getContext('2d', { alpha: false });
   const sparks = [];
+  const booms = [];
   const stars = Array.from({ length: STARS }, () => ({
     x: Math.random() * WIDTH,
     y: Math.random() * HEIGHT,
@@ -32,6 +52,11 @@ export function createView(canvas, { calm = false } = {}) {
   }));
   let scale = 1;
   let images = {};
+  const [enemies, bosses, fx, items] = [[enemiesAtlas, enemiesUrl], [bossesAtlas, bossesUrl], [fxAtlas, fxUrl], [itemsAtlas, itemsUrl]].map(([atlas, url]) => {
+    const node = new Image();
+    node.src = url;
+    return { node, frames: atlas.frames, perPixel: Number(atlas.meta.scale) };
+  });
 
   /** An image of `w` × `h` world units, painted by `paint` around its centre. */
   function image(w, h, paint) {
@@ -46,46 +71,6 @@ export function createView(canvas, { calm = false } = {}) {
     paint(target);
     return { node, w, h };
   }
-
-  function word({ text: letters, size, color }, w, h) {
-    return image(w + 32, h + 32, (target) => {
-      target.font = `700 ${size}px ${FONT}`;
-      target.fillStyle = color;
-      target.shadowColor = color;
-      target.shadowBlur = 12 * scale;
-      // A comma sits below the line: lift it to the middle of its box.
-      target.fillText(letters, 0, letters === ',,' ? -size * 0.28 : 0);
-    });
-  }
-
-  function bossBlock(w, h, white) {
-    return image(w + 32, h + 32, (target) => {
-      target.shadowColor = LOOK.boss.color;
-      target.shadowBlur = 16 * scale;
-      target.fillStyle = white ? '#ffffff' : '#241b33';
-      target.beginPath();
-      target.rect(-w / 2, -h / 2, w, h);
-      target.fill();
-      target.shadowBlur = 0;
-      target.clip();
-      target.strokeStyle = LOOK.boss.color;
-      target.lineWidth = 3;
-      target.strokeRect(-w / 2, -h / 2, w, h);
-      target.font = `600 14px ${FONT}`;
-      target.fillStyle = LOOK.boss.color;
-      BOSS_LINES.forEach((line, row) => target.fillText(line, 0, (row - 1) * 20));
-    });
-  }
-
-  const disc = (radius, color) =>
-    image(radius * 2 + 16, radius * 2 + 16, (target) => {
-      target.shadowColor = color;
-      target.shadowBlur = 8 * scale;
-      target.fillStyle = color;
-      target.beginPath();
-      target.arc(0, 0, radius, 0, Math.PI * 2);
-      target.fill();
-    });
 
   /** The mark, centred on its needle, at `size` times its own scale. */
   function mark(target, shapes, size) {
@@ -108,26 +93,118 @@ export function createView(canvas, { calm = false } = {}) {
         target.rotate(Math.PI / 2);
         mark(target, MARK_NEEDLE, 1.05);
       }),
-      shot: disc(4, '#8fd3ff'),
-      enemyShot: disc(5, '#ff4d4d'),
-      boss: [340, 240, 150].map((w) => bossBlock(w, KINDS.boss.h, false)),
-      bossFlash: [340, 240, 150].map((w) => bossBlock(w, KINDS.boss.h, true)),
     };
-    for (const kind of ['brace', 'comma', 'null', 'error']) {
-      const { w, h } = KINDS[kind];
-      images[kind] = word(LOOK[kind], w, h);
-      images[`${kind}Flash`] = word({ ...LOOK[kind], color: '#ffffff' }, w, h);
-    }
   }
 
   const put = ({ node, w, h }, x, y) => context.drawImage(node, x - w / 2, y - h / 2, w, h);
 
-  function burst({ x, y, kind }) {
-    const count = kind === 'boss' || kind === 'ship' ? 40 : 12;
+  /** A frame of an atlas, centred, at `size` world units per pixel of the art. */
+  function sprite({ node, frames, perPixel }, name, x, y, size) {
+    const { frame } = frames[name];
+    const w = (frame.w / perPixel) * size;
+    const h = (frame.h / perPixel) * size;
+    context.drawImage(node, frame.x, frame.y, frame.w, frame.h, x - w / 2, y - h / 2, w, h);
+  }
+
+  /** A shot of the ship points where it is going; the art points up. */
+  function drawShot({ x, y, vx, vy, look, size = 2 }) {
+    context.translate(x, y);
+    context.rotate(Math.atan2(vy, vx) + Math.PI / 2);
+    sprite(fx, look, 0, 0, size);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  /** The stream: its sprite repeated from the ship to where it stops. */
+  function drawBeam({ x, y, angle, length, look }) {
+    context.translate(x, y);
+    context.rotate(angle + Math.PI / 2);
+    for (let along = 36; along < length; along += 20) sprite(fx, look, 0, -along, 1.5);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  function drawEffects({ arcs, blasts }) {
+    context.strokeStyle = '#cfe4ff';
+    context.lineWidth = 3;
+    for (const { x1, y1, x2, y2 } of arcs) {
+      context.beginPath();
+      context.moveTo(x1, y1);
+      context.lineTo((x1 + x2) / 2 + (calm ? 0 : Math.random() * 24 - 12), (y1 + y2) / 2);
+      context.lineTo(x2, y2);
+      context.stroke();
+    }
+    for (const { x, y, life } of blasts) sprite(fx, `explosion_${Math.min(4, Math.floor((1 - life / BLAST_TIME) * 5))}`, x, y, 8);
+  }
+
+  /** The explosion of what was destroyed, at the size it had. */
+  function drawBooms(dt) {
+    let kept = 0;
+    for (const boom of booms) {
+      boom.life -= dt;
+      if (boom.life <= 0) continue;
+      booms[kept++] = boom;
+      sprite(fx, `explosion_${Math.min(4, Math.floor((1 - boom.life / BLAST_TIME) * 5))}`, boom.x, boom.y, boom.size);
+    }
+    booms.length = kept;
+  }
+
+  function drawItems(list) {
+    const beat = calm ? 0 : Math.floor(performance.now() / 250) % 2;
+    for (const { id, x, y, life } of list) {
+      // Blinks when it is about to go.
+      if (life < BLINK_TIME && Math.floor(life * 8) % 2) continue;
+      sprite(items, `${spriteOf(id)}_${beat}`, x, y, 1.7);
+    }
+  }
+
+  /** The shield around the ship and the drone beside it. */
+  function drawAid({ ship, shield, drone }) {
+    if (shield > 0) {
+      context.strokeStyle = '#4cc3ff';
+      context.lineWidth = shield;
+      context.beginPath();
+      context.arc(ship.x, ship.y, 34, 0, Math.PI * 2);
+      context.stroke();
+    }
+    if (drone) sprite(items, 'power_drone_0', drone.x, drone.y, 1.2);
+  }
+
+  /** Hearts and fragments, the saved rollback and the time left of each power-up. */
+  function drawStatus({ lives, slots, fragments, rollback, power }) {
+    for (let i = 0; i < slots; i += 1) sprite(items, i < lives ? 'hud_heart_full' : 'hud_heart_empty', 20 + i * 26, HEIGHT - 20, 1.3);
+    let x = 20 + slots * 26;
+    if (fragments > 0) sprite(items, `hud_fragment_${fragments}`, x, HEIGHT - 20, 1.3);
+    if (rollback) sprite(items, 'life_rollback_0', x + 30, HEIGHT - 20, 1.3);
+    x = WIDTH - 24;
+    for (const [id, left] of Object.entries(power)) {
+      sprite(items, `${spriteOf(id)}_0`, x, HEIGHT - 28, 1.5);
+      context.fillStyle = '#e6e7ea';
+      context.font = `600 12px ${FONT}`;
+      context.textAlign = 'center';
+      context.fillText(String(Math.ceil(left)), x, HEIGHT - 4);
+      x -= 36;
+    }
+  }
+
+  /** Says what was just taken: the icons alone do not. */
+  function drawNotice({ notice }) {
+    if (!notice) return;
+    const weapon = notice.id.startsWith('weapon_') && WEAPONS.get(notice.id.slice('weapon_'.length));
+    const label = weapon ? text('weapon', `${weapon.name}${weapon.mk > 1 ? ' II' : ''}`) : text(notice.id);
+    context.globalAlpha = Math.min(1, notice.life * 2);
+    context.fillStyle = '#e6e7ea';
+    context.font = `700 18px ${FONT}`;
+    context.textAlign = 'center';
+    context.fillText(label, WIDTH / 2, 48);
+    context.globalAlpha = 1;
+  }
+
+  function burst({ x, y, type, size }) {
+    if (size) booms.push({ x, y, size: size * 1.4, life: BLAST_TIME });
+    const count = type === 'boss_root' || type === 'syntax_error' || type === 'ship' ? 40 : 12;
     for (let i = 0; i < count && sparks.length < MAX_SPARKS; i += 1) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 40 + Math.random() * 220;
-      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.3 + Math.random() * 0.4, color: LOOK[kind].color });
+      sparks.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 0.3 + Math.random() * 0.4, color: COLORS[type] });
     }
   }
 
@@ -165,22 +242,25 @@ export function createView(canvas, { calm = false } = {}) {
     context.globalAlpha = 1;
   }
 
-  function drawEnemy(enemy) {
-    const picked = images[enemy.flash > 0 && !calm ? `${enemy.kind}Flash` : enemy.kind];
-    put(enemy.kind === 'boss' ? picked[enemy.broken] : picked, enemy.x, enemy.y);
-    if (enemy.kind !== 'boss') return;
+  function drawEnemy(enemy, level) {
+    const frame = enemy.flash > 0 && !calm ? 'hit' : calm ? 0 : Math.floor(enemy.age * 4) % 2;
+    const atlas = enemy.type === 'boss_root' ? bosses : enemies;
+    sprite(atlas, `${spriteName(enemy, level)}_${frame}`, enemy.x, enemy.y, enemy.scale);
+    if (enemy.type !== 'boss_root' && enemy.type !== 'syntax_error') return;
     context.fillStyle = '#3a2c52';
     context.fillRect(WIDTH / 2 - 150, 14, 300, 6);
-    context.fillStyle = LOOK.boss.color;
+    context.fillStyle = COLORS[enemy.type];
     context.fillRect(WIDTH / 2 - 150, 14, (300 * enemy.hp) / enemy.maxHp, 6);
   }
 
-  function drawBanner(world) {
-    context.globalAlpha = Math.min(1, world.pause * 2);
+  function drawBanner({ level, pause }) {
+    const { kind } = LEVELS[level];
+    context.globalAlpha = Math.min(1, pause * 2);
     context.fillStyle = '#e6e7ea';
     context.font = `700 34px ${FONT}`;
     context.textAlign = 'center';
-    context.fillText(world.wave % BOSS_EVERY === 0 ? text('boss') : `${text('wave')} ${world.wave}`, WIDTH / 2, HEIGHT * 0.36);
+    context.fillText(`${text('level')} ${level}`, WIDTH / 2, HEIGHT * 0.36);
+    if (kind !== 'normal') context.fillText(text(kind), WIDTH / 2, HEIGHT * 0.36 + 44);
     context.globalAlpha = 1;
   }
 
@@ -196,6 +276,8 @@ export function createView(canvas, { calm = false } = {}) {
     },
     draw(world, dt) {
       context.setTransform(scale, 0, 0, scale, 0, 0);
+      // Pixel art: enlarged without blurring.
+      context.imageSmoothingEnabled = false;
       context.fillStyle = '#0c0d12';
       context.fillRect(0, 0, WIDTH, HEIGHT);
       context.fillStyle = '#4b5068';
@@ -205,13 +287,22 @@ export function createView(canvas, { calm = false } = {}) {
       }
       if (!calm) world.hits.forEach(burst);
       world.hits.length = 0;
-      for (const shot of world.shots) put(images.shot, shot.x, shot.y);
-      for (const enemy of world.enemies) drawEnemy(enemy);
-      for (const shot of world.enemyShots) put(images.enemyShot, shot.x, shot.y);
-      if (!world.over) drawShip(world.ship);
+      if (world.beam) drawBeam(world.beam);
+      for (const shot of world.shots) drawShot(shot);
+      for (const enemy of world.enemies) drawEnemy(enemy, world.level);
+      drawEffects(world);
+      drawBooms(dt);
+      drawStatus(world);
+      drawNotice(world);
+      for (const shot of world.enemyShots) sprite(fx, shot.look, shot.x, shot.y, 2.5);
+      drawItems(world.items);
+      if (!world.over) {
+        drawShip(world.ship);
+        drawAid(world);
+      }
       drawSparks(dt);
       // A still picture (before the game, or resized in pause) has its own title over it.
-      if (world.pause > 0 && dt > 0) drawBanner(world);
+      if (world.wave === 0 && world.pause > 0 && dt > 0) drawBanner(world);
     },
   };
 }
