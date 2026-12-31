@@ -62,7 +62,8 @@ beforeAll(async () => {
     metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
   };
   await import('../main.js');
-  await vi.waitFor(() => expect(calls).toContain('take_startup_payloads'));
+  // The whole app loads here: under a busy test run that takes over the second given by default.
+  await vi.waitFor(() => expect(calls).toContain('take_startup_payloads'), { timeout: 20_000 });
 }, 30_000);
 
 beforeEach(() => {
