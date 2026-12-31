@@ -154,6 +154,16 @@ it('ignores a damaged record', () => {
   expect(document.querySelector('.game__hud').textContent).toContain('Record 0');
 });
 
+it('can start at a chosen level while developing', () => {
+  openGame();
+  const picker = document.querySelector('.game__cover input');
+  picker.value = '130';
+  picker.dispatchEvent(new Event('change'));
+  go().click();
+  advance();
+  expect(world().level).toBe(99);
+});
+
 it('has every text in both languages', () => {
   expect(Object.keys(TEXTS.es)).toEqual(Object.keys(TEXTS.en));
 });

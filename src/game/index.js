@@ -2,7 +2,7 @@ import { el } from '../ui/dom.js';
 import { openModal } from '../ui/modal.js';
 import { motionReduced } from '../ui/motion.js';
 import './game.css';
-import { restartLevel } from './levels.js';
+import { LAST_LEVEL, restartLevel } from './levels.js';
 import { text } from './texts.js';
 import { createView } from './view.js';
 import { createWorld, HEIGHT, WIDTH } from './world.js';
@@ -137,6 +137,25 @@ export function openGame({ restoreFocus } = {}) {
   function releaseAll() {
     held.clear();
     for (const name of ['left', 'right', 'up', 'down', 'fire']) input[name] = false;
+  }
+
+  // Only under `npm run dev`: start at any level to try it. The app is built without it.
+  let picker = null;
+  if (import.meta.env.DEV) {
+    picker = el('input');
+    Object.assign(picker, { type: 'number', min: 0, max: LAST_LEVEL, value: 0 });
+    const label = el('label', 'game__note', `${text('level')} (dev) `);
+    label.append(picker);
+    cover.append(label);
+    picker.addEventListener('change', () => {
+      const startLevel = Math.min(LAST_LEVEL, Math.max(0, Math.trunc(Number(picker.value)) || 0));
+      picker.value = startLevel;
+      world = createWorld({ startLevel });
+      mode = 'ready';
+      go.textContent = text('play');
+      view.draw(world, 0);
+      showCounters();
+    }, { signal });
   }
 
   function showCover(heading, detail, action) {
