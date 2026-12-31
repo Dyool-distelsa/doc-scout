@@ -37,6 +37,19 @@ const FAMILIES = {
 
 export const familyOf = ({ id }) => id.split('_')[0];
 
+/**
+ * Where to point to hit a moving enemy: where it will be when the shot gets
+ * there. The stream is instant, so it points straight at it.
+ */
+export function leadOf(weapon, from, { x, y, vx = 0, vy = 0 }) {
+  const family = familyOf(weapon);
+  if (family === 'stream') return { x, y };
+  const { speed = SHOT_SPEED } = FAMILIES[family];
+  let time = 0;
+  for (let i = 0; i < 3; i += 1) time = distance(from, { x: x + vx * time, y: y + vy * time }) / speed;
+  return { x: x + vx * time, y: y + vy * time };
+}
+
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** The closest living enemy to `point` among those `accept` takes. */

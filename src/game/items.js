@@ -12,6 +12,8 @@ const HOMING_SPEED = 480;
 export const ITEM_TIME = 8;
 export const BLINK_TIME = 2;
 const REACH = 40;
+/** Seconds the name of what was taken stays on screen. */
+const NOTICE_TIME = 1.8;
 const REVIVE_LIVES = 2;
 const REVIVE_SAFE = 3;
 const SHIELD_HITS = 3;
@@ -98,6 +100,7 @@ function bomb(world, { isBoss, damage }) {
 }
 
 export function take(world, id, helpers) {
+  world.notice = { id, life: NOTICE_TIME };
   if (id.startsWith('weapon_')) {
     world.weapon = WEAPONS.get(id.slice('weapon_'.length));
     return;
@@ -161,6 +164,7 @@ export function carry(world, dt, helpers) {
 
 /** Time runs out for the power-ups, and the drone fires while it lasts. */
 export function wear(world, dt) {
+  if (world.notice && (world.notice.life -= dt) <= 0) world.notice = null;
   for (const id of Object.keys(world.power)) {
     world.power[id] -= dt;
     if (world.power[id] > 0) continue;

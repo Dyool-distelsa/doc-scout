@@ -5,7 +5,7 @@
  */
 import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, LIVES, pointsFor, weaponFor } from './levels.js';
 import { carry, hurt, leave, reward, slotsAt, wear } from './items.js';
-import { beam, closest, familyOf, fire, fly, strike } from './weapons.js';
+import { beam, closest, familyOf, fire, fly, leadOf, strike } from './weapons.js';
 
 export const WIDTH = 900;
 export const HEIGHT = 600;
@@ -109,6 +109,8 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     /** Seconds left of each power-up in effect, by id, and the drone while it flies. */
     power: {},
     drone: null,
+    /** What was just taken, for the view to name it. */
+    notice: null,
     gotLife: false,
     dryLevels: 0,
     width: WIDTH,
@@ -186,7 +188,8 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     ship.y = clamp(ship.y + dy * SHIP_SPEED * dt, HEIGHT * 0.4, HEIGHT - SHIP_RADIUS - 8);
     ship.safe = Math.max(0, ship.safe - dt);
     ship.reload = Math.max(0, ship.reload - dt);
-    const target = input.aim ?? closest(world.enemies, ship);
+    const near = input.aim ? null : closest(world.enemies, ship);
+    const target = input.aim ?? (near && leadOf(world.weapon, ship, near));
     ship.angle = target ? Math.atan2(target.y - ship.y, target.x - ship.x) : -Math.PI / 2;
     if (input.fire && ship.reload === 0 && familyOf(world.weapon) !== 'stream') {
       ship.reload = 1 / world.weapon.shotsPerSecond / (world.power.rapid ? 2 : 1);
@@ -204,6 +207,7 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
 
   function moveEnemy(enemy, time) {
     const dt = time * pace(isBoss(enemy));
+    const { x, y } = enemy;
     enemy.age += dt;
     // The flash of a hit ends even on a frozen enemy.
     enemy.flash = Math.max(0, enemy.flash - time);
@@ -229,6 +233,9 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     if (enemy.x < edge) enemy.dir = 1;
     if (enemy.x > WIDTH - edge) enemy.dir = -1;
     enemy.x = clamp(enemy.x, enemy.w / 2, WIDTH - enemy.w / 2);
+    // How it is moving, for the needle to aim ahead; a return from the top is not a move.
+    enemy.vx = time > 0 ? (enemy.x - x) / time : 0;
+    enemy.vy = time > 0 && enemy.y >= y ? (enemy.y - y) / time : 0;
   }
 
   /** One enemy of the wave fires at a time, however many there are. */

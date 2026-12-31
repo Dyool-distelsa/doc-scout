@@ -79,6 +79,18 @@ describe('ship', () => {
   });
 });
 
+describe('aim without a pointer', () => {
+  it('points ahead of a moving enemy, where a slow shot will meet it', () => {
+    const world = quiet({ startLevel: 80 });
+    world.ship.safe = 60;
+    const enemy = place(world, 'array', 200, 150);
+    run(world, 0.1);
+    const straight = Math.atan2(enemy.y - world.ship.y, enemy.x - world.ship.x);
+    // It falls left of the ship, so ahead of it is lower: the needle leans further left.
+    expect(Math.abs(world.ship.angle)).toBeGreaterThan(Math.abs(straight) + 0.02);
+  });
+});
+
 describe('shots', () => {
   it('break an enemy, score it once and leave with it', () => {
     const world = quiet();

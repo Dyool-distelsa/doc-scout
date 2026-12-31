@@ -15,6 +15,8 @@ import { createWorld, HEIGHT, WIDTH } from './world.js';
  */
 
 const RECORD_KEY = 'json-scout.game-record';
+/** The first level of the ten the last game reached: where the next one starts. */
+const PROGRESS_KEY = 'json-scout.game-progress';
 /** A longer frame (a busy computer) slows the game down instead of making it jump. */
 const MAX_STEP = 1 / 30;
 
@@ -43,12 +45,32 @@ function saveRecord(record) {
   }
 }
 
+function loadProgress() {
+  try {
+    const stored = Number(localStorage.getItem(PROGRESS_KEY));
+    return Number.isInteger(stored) && stored > 0 && stored <= LAST_LEVEL ? restartLevel(stored) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function saveProgress(level) {
+  try {
+    localStorage.setItem(PROGRESS_KEY, String(level));
+  } catch {
+    // Without storage the progress lasts while the game is open.
+  }
+}
+
 /** @param {{ restoreFocus?: HTMLElement }} [options] */
 export function openGame({ restoreFocus } = {}) {
   const listeners = new AbortController();
   const { signal } = listeners;
   let mode = 'ready';
-  let world = createWorld();
+  let progress = loadProgress();
+  let world = createWorld({ startLevel: progress });
+  /** A game started at a level picked while developing: it saves no progress. */
+  let trial = false;
   let record = loadRecord();
   let frame = 0;
   let last = 0;
@@ -103,7 +125,10 @@ export function openGame({ restoreFocus } = {}) {
   const note = el('p', 'game__note');
   const go = el('button', 'game__go');
   go.type = 'button';
-  cover.append(title, note, go);
+  const over = el('button', 'game__over', text('restart'));
+  over.type = 'button';
+  over.hidden = true;
+  cover.append(title, note, go, over);
   stage.append(canvas, cover);
   modal.body.append(stage);
 
@@ -118,6 +143,12 @@ export function openGame({ restoreFocus } = {}) {
     showRecord(record);
   }
 
+  function keepProgress(level) {
+    if (trial || level === progress) return;
+    progress = level;
+    saveProgress(level);
+  }
+
   function stopClock() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -130,6 +161,7 @@ export function openGame({ restoreFocus } = {}) {
     world.step(dt, input);
     view.draw(world, dt);
     showCounters();
+    keepProgress(restartLevel(world.level));
     if (world.over) finish();
     else frame = requestAnimationFrame(tick);
   }
@@ -143,7 +175,7 @@ export function openGame({ restoreFocus } = {}) {
   let picker = null;
   if (import.meta.env.DEV) {
     picker = el('input');
-    Object.assign(picker, { type: 'number', min: 0, max: LAST_LEVEL, value: 0 });
+    Object.assign(picker, { type: 'number', min: 0, max: LAST_LEVEL, value: progress });
     const label = el('label', 'game__note', `${text('level')} (dev) `);
     label.append(picker);
     cover.append(label);
@@ -151,6 +183,8 @@ export function openGame({ restoreFocus } = {}) {
       const startLevel = Math.min(LAST_LEVEL, Math.max(0, Math.trunc(Number(picker.value)) || 0));
       picker.value = startLevel;
       world = createWorld({ startLevel });
+      trial = true;
+      over.hidden = true;
       mode = 'ready';
       go.textContent = text('play');
       view.draw(world, 0);
@@ -158,7 +192,9 @@ export function openGame({ restoreFocus } = {}) {
     }, { signal });
   }
 
-  function showCover(heading, detail, action) {
+  /** `again`: also offer to leave the progress behind and start at level 0. */
+  function showCover(heading, detail, action, again = false) {
+    over.hidden = !again;
     title.textContent = heading;
     note.textContent = detail;
     go.textContent = action;
@@ -175,6 +211,14 @@ export function openGame({ restoreFocus } = {}) {
     modal.focus();
     cover.hidden = true;
     frame = requestAnimationFrame(tick);
+  }
+
+  function startOver() {
+    trial = false;
+    keepProgress(0);
+    world = createWorld();
+    mode = 'ready';
+    play();
   }
 
   function pause() {
@@ -196,8 +240,9 @@ export function openGame({ restoreFocus } = {}) {
       showCounters();
     }
     const from = world.won ? 0 : restartLevel(world.level);
+    if (world.won) keepProgress(0);
     const heading = world.won ? 'victory' : beaten ? 'record' : 'over';
-    showCover(text(heading), text('result', world.score, world.level), from > 0 ? text('from', from) : text('again'));
+    showCover(text(heading), text('result', world.score, world.level), from > 0 ? text('from', from) : text('again'), from > 0);
   }
 
   /** Several keys can hold the same direction: it ends when the last one goes up. */
@@ -215,6 +260,7 @@ export function openGame({ restoreFocus } = {}) {
   }
 
   go.addEventListener('click', play, { signal });
+  over.addEventListener('click', startOver, { signal });
   window.addEventListener('keydown', (event) => {
     if (mode !== 'playing' || event.ctrlKey || event.altKey || event.metaKey) return;
     if (event.code === 'KeyP') {
@@ -250,5 +296,5 @@ export function openGame({ restoreFocus } = {}) {
   view.resize();
   view.draw(world, 0);
   showCounters();
-  showCover(text('start'), text('how'), text('play'));
+  showCover(text('start'), text('how'), progress > 0 ? text('from', progress) : text('play'), progress > 0);
 }

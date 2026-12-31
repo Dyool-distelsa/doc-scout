@@ -8,7 +8,7 @@ import fxUrl from './assets/fx.png';
 import itemsAtlas from './assets/items.json';
 import itemsUrl from './assets/items.png';
 import { BLINK_TIME, spriteOf } from './items.js';
-import { LEVELS, spriteName } from './levels.js';
+import { LEVELS, spriteName, WEAPONS } from './levels.js';
 import { text } from './texts.js';
 import { BLAST_TIME } from './weapons.js';
 import { HEIGHT, WIDTH } from './world.js';
@@ -185,6 +185,19 @@ export function createView(canvas, { calm = false } = {}) {
     }
   }
 
+  /** Says what was just taken: the icons alone do not. */
+  function drawNotice({ notice }) {
+    if (!notice) return;
+    const weapon = notice.id.startsWith('weapon_') && WEAPONS.get(notice.id.slice('weapon_'.length));
+    const label = weapon ? text('weapon', `${weapon.name}${weapon.mk > 1 ? ' II' : ''}`) : text(notice.id);
+    context.globalAlpha = Math.min(1, notice.life * 2);
+    context.fillStyle = '#e6e7ea';
+    context.font = `700 18px ${FONT}`;
+    context.textAlign = 'center';
+    context.fillText(label, WIDTH / 2, 48);
+    context.globalAlpha = 1;
+  }
+
   function burst({ x, y, type, size }) {
     if (size) booms.push({ x, y, size: size * 1.4, life: BLAST_TIME });
     const count = type === 'boss_root' || type === 'syntax_error' || type === 'ship' ? 40 : 12;
@@ -280,6 +293,7 @@ export function createView(canvas, { calm = false } = {}) {
       drawEffects(world);
       drawBooms(dt);
       drawStatus(world);
+      drawNotice(world);
       for (const shot of world.enemyShots) sprite(fx, shot.look, shot.x, shot.y, 2.5);
       drawItems(world.items);
       if (!world.over) {
