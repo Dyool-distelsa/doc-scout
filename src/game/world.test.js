@@ -111,6 +111,99 @@ describe('shots', () => {
   });
 });
 
+describe('weapon families', () => {
+  /** A world with the weapon of `level` and three enemies in a column above the ship. */
+  function column(level, type = 'array') {
+    const world = quiet({ startLevel: level });
+    world.ship.safe = 600;
+    const row = [320, 220, 120].map((y) => place(world, type, world.ship.x, y, { hp: 1000, maxHp: 1000 }));
+    return { world, row };
+  }
+  const hurt = (row) => row.filter((enemy) => enemy.hp < enemy.maxHp).length;
+  /** One volley, then time for it to fly, with the enemies where they are. */
+  function volley(world, seconds = 1) {
+    const where = world.enemies.map(({ x, y }) => [x, y]);
+    world.step(STEP, { ...idle, fire: true, aim: { x: world.ship.x, y: 0 } });
+    for (let i = 0; i < seconds * 60; i += 1) {
+      world.step(STEP, { ...idle, aim: { x: world.ship.x, y: 0 } });
+      world.enemies.forEach((enemy, at) => ([enemy.x, enemy.y] = where[at]));
+    }
+  }
+
+  it('stops at the first enemy with a plain shot', () => {
+    const { world, row } = column(0);
+    volley(world);
+    expect(hurt(row)).toBe(1);
+  });
+
+  it('goes through all of them, once each, with Regex', () => {
+    const { world, row } = column(30);
+    volley(world);
+    for (const enemy of row) expect(enemy.maxHp - enemy.hp).toBeCloseTo(weaponFor(30).damage);
+  });
+
+  it('turns missiles towards an enemy that is aside, with Arrow', () => {
+    const world = quiet({ startLevel: 40 });
+    world.ship.safe = 600;
+    const enemy = place(world, 'array', 150, 200, { hp: 1000, maxHp: 1000 });
+    volley(world, 2);
+    expect(enemy.hp).toBeLessThan(enemy.maxHp);
+  });
+
+  it('holds a ray on the first enemy, at the rate of the weapon, with Stream', () => {
+    const { world, row } = column(50);
+    run(world, 0.95, { ...idle, fire: true, aim: { x: world.ship.x, y: 0 } });
+    expect(world.shots).toHaveLength(0);
+    expect(hurt(row)).toBe(1);
+    expect((row[0].maxHp - row[0].hp) / weaponFor(50).damage).toBeCloseTo(10, -0.5);
+    expect(world.beam.length).toBeLessThan(world.ship.y - row[0].y);
+    world.step(STEP, idle);
+    expect(world.beam).toBeNull();
+  });
+
+  it('erases enemy shots and reaches two enemies, with Catch', () => {
+    const { world, row } = column(60);
+    world.enemyShots.push({ x: world.ship.x + 20, y: 420, vx: 0, vy: 0 });
+    volley(world);
+    expect(world.enemyShots).toHaveLength(0);
+    expect(hurt(row)).toBe(2);
+  });
+
+  it('jumps to enemies close by, with Fork', () => {
+    const { world, row } = column(70);
+    volley(world);
+    expect(hurt(row)).toBe(3);
+  });
+
+  it('hurts what is around where it bursts, with Minify', () => {
+    const { world, row } = column(80);
+    const beside = place(world, 'array', row[0].x + 90, row[0].y, { hp: 1000, maxHp: 1000 });
+    volley(world);
+    expect(hurt([beside, row[0]])).toBe(2);
+    expect(hurt([row[2]])).toBe(0);
+  });
+
+  it('drags enemies in, but not a boss, with GC', () => {
+    const world = quiet({ startLevel: 90 });
+    world.ship.safe = 600;
+    const near = place(world, 'array', world.ship.x + 100, 300, { hp: 1000, maxHp: 1000 });
+    const boss = place(world, 'syntax_error', world.ship.x - 140, 110, { hp: 1000, maxHp: 1000, dir: 0 });
+    run(world, 1.2, { ...idle, fire: true, aim: { x: world.ship.x, y: 0 } });
+    expect(near.hp).toBeLessThan(near.maxHp);
+    expect(boss.x).toBe(world.ship.x - 140);
+  });
+
+  it('never drags an enemy down on the ship, with GC', () => {
+    const world = quiet({ startLevel: 90 });
+    const enemy = place(world, 'array', world.ship.x + 60, 330, { hp: 1000, maxHp: 1000 });
+    for (let i = 0; i < 40; i += 1) {
+      world.step(STEP, { ...idle, fire: true, aim: { x: world.ship.x, y: 0 } });
+    }
+    // Falling on its own, it is still well above the ship.
+    expect(enemy.y).toBeLessThan(world.ship.y - 100);
+  });
+});
+
 describe('enemies', () => {
   it('can only hurt `true` while it shows `false`', () => {
     const world = quiet({ startLevel: 8 });

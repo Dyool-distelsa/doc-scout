@@ -31,10 +31,12 @@ The levels, enemies and weapons are never coded by hand.
   `circle`, `center`). An enemy that gets past comes back from the top.
 
 ## Phases
-- [ ] 1. Levels and sprites: configuration, waves, formations, evolutions, HUD
+- [x] 1. Levels and sprites: configuration, waves, formations, evolutions, HUD
       from level 0, victory, restart at the ten.
-- [ ] 2. Weapons: piercing, homing, stream, wave, chain, blast and black hole.
-      Until then every weapon fires plain shots with its damage, count and rate.
+- [x] 2. Weapons (`src/game/weapons.js`): Regex goes through every enemy; Arrow
+      steers to the closest; Stream is a ray that stops at the first enemy;
+      Catch erases enemy shots and goes through one enemy; Fork jumps to three
+      more; Minify bursts; GC drags enemies in (not bosses) and hurts each once.
 - [ ] 3. Enemies and bosses: tune movement, explosions.
 - [ ] 4. Power-ups and lives (`items` atlas).
 - [ ] 5. Saved progress, texts, balance.

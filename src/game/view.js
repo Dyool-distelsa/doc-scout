@@ -7,6 +7,7 @@ import fxAtlas from './assets/fx.json';
 import fxUrl from './assets/fx.png';
 import { LEVELS, spriteName } from './levels.js';
 import { text } from './texts.js';
+import { BLAST_TIME } from './weapons.js';
 import { HEIGHT, WIDTH } from './world.js';
 
 /**
@@ -101,6 +102,35 @@ export function createView(canvas, { calm = false } = {}) {
     context.drawImage(node, frame.x, frame.y, frame.w, frame.h, x - w / 2, y - h / 2, w, h);
   }
 
+  /** A shot of the ship points where it is going; the art points up. */
+  function drawShot({ x, y, vx, vy, look, size = 2 }) {
+    context.translate(x, y);
+    context.rotate(Math.atan2(vy, vx) + Math.PI / 2);
+    sprite(fx, look, 0, 0, size);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  /** The stream: its sprite repeated from the ship to where it stops. */
+  function drawBeam({ x, y, angle, length, look }) {
+    context.translate(x, y);
+    context.rotate(angle + Math.PI / 2);
+    for (let along = 36; along < length; along += 20) sprite(fx, look, 0, -along, 1.5);
+    context.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  function drawEffects({ arcs, blasts }) {
+    context.strokeStyle = '#cfe4ff';
+    context.lineWidth = 3;
+    for (const { x1, y1, x2, y2 } of arcs) {
+      context.beginPath();
+      context.moveTo(x1, y1);
+      context.lineTo((x1 + x2) / 2 + (calm ? 0 : Math.random() * 24 - 12), (y1 + y2) / 2);
+      context.lineTo(x2, y2);
+      context.stroke();
+    }
+    for (const { x, y, life } of blasts) sprite(fx, `explosion_${Math.min(4, Math.floor((1 - life / BLAST_TIME) * 5))}`, x, y, 8);
+  }
+
   function burst({ x, y, type }) {
     const count = type === 'boss_root' || type === 'syntax_error' || type === 'ship' ? 40 : 12;
     for (let i = 0; i < count && sparks.length < MAX_SPARKS; i += 1) {
@@ -189,9 +219,11 @@ export function createView(canvas, { calm = false } = {}) {
       }
       if (!calm) world.hits.forEach(burst);
       world.hits.length = 0;
-      for (const shot of world.shots) sprite(fx, shot.look, shot.x, shot.y, 1.5);
+      if (world.beam) drawBeam(world.beam);
+      for (const shot of world.shots) drawShot(shot);
       for (const enemy of world.enemies) drawEnemy(enemy, world.level);
-      for (const shot of world.enemyShots) sprite(fx, shot.look, shot.x, shot.y, 1.75);
+      drawEffects(world);
+      for (const shot of world.enemyShots) sprite(fx, shot.look, shot.x, shot.y, 2.5);
       if (!world.over) drawShip(world.ship);
       drawSparks(dt);
       // A still picture (before the game, or resized in pause) has its own title over it.

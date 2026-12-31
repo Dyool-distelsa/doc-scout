@@ -4,12 +4,12 @@
  * Distances are in world units (a fixed 900 × 600 field), times in seconds.
  */
 import { ENEMIES, hpFor, LAST_LEVEL, LEVELS, LIVES, pointsFor, weaponFor } from './levels.js';
+import { beam, closest, familyOf, fire, fly, strike } from './weapons.js';
 
 export const WIDTH = 900;
 export const HEIGHT = 600;
 export const SHIP_RADIUS = 20;
 const SHIP_SPEED = 380;
-const SHOT_SPEED = 760;
 const ENEMY_SHOT_SPEED = 210;
 /** Speed of `{`, which the speeds of the configuration are relative to. */
 const ENEMY_SPEED = 62;
@@ -86,6 +86,10 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     enemies: [],
     shots: [],
     enemyShots: [],
+    /** The ray of the stream while it fires, the arcs of the chain and the explosions. */
+    beam: null,
+    arcs: [],
+    blasts: [],
     /** What broke since the view last looked: { x, y, type }. The view empties it. */
     hits: [],
     score: 0,
@@ -133,6 +137,9 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     fireIn = LEVELS[world.level].fireIntervalSeconds;
     world.shots.length = 0;
     world.enemyShots.length = 0;
+    world.arcs.length = 0;
+    world.blasts.length = 0;
+    world.beam = null;
   }
 
   /** Waves follow one another as the field is cleared. */
@@ -150,27 +157,6 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     }
   }
 
-  function fireShip() {
-    const { damage, projectiles, shotsPerSecond, projectile, id } = world.weapon;
-    ship.reload = 1 / shotsPerSecond;
-    for (let i = 0; i < projectiles; i += 1) {
-      const side = i - (projectiles - 1) / 2;
-      // Split fires side by side; the others open in a fan.
-      const angle = ship.angle + (id.startsWith('split') ? 0 : side * 0.16);
-      const offset = id.startsWith('split') ? side * 16 : 0;
-      const x = Math.cos(angle);
-      const y = Math.sin(angle);
-      world.shots.push({
-        x: ship.x + x * 30 - y * offset,
-        y: ship.y + y * 30 + x * offset,
-        vx: x * SHOT_SPEED,
-        vy: y * SHOT_SPEED,
-        damage,
-        look: projectile,
-      });
-    }
-  }
-
   function moveShip(dt, input) {
     let dx = Number(input.right) - Number(input.left);
     let dy = Number(input.down) - Number(input.up);
@@ -182,19 +168,12 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     ship.y = clamp(ship.y + dy * SHIP_SPEED * dt, HEIGHT * 0.4, HEIGHT - SHIP_RADIUS - 8);
     ship.safe = Math.max(0, ship.safe - dt);
     ship.reload = Math.max(0, ship.reload - dt);
-    const target = input.aim ?? nearest();
+    const target = input.aim ?? closest(world.enemies, ship);
     ship.angle = target ? Math.atan2(target.y - ship.y, target.x - ship.x) : -Math.PI / 2;
-    if (input.fire && ship.reload === 0) fireShip();
-  }
-
-  function nearest() {
-    let best = null;
-    let bestDistance = Infinity;
-    for (const enemy of world.enemies) {
-      const distance = (enemy.x - ship.x) ** 2 + (enemy.y - ship.y) ** 2;
-      if (distance < bestDistance) [best, bestDistance] = [enemy, distance];
+    if (input.fire && ship.reload === 0 && familyOf(world.weapon) !== 'stream') {
+      ship.reload = 1 / world.weapon.shotsPerSecond;
+      fire(world);
     }
-    return best;
   }
 
   function moveEnemy(enemy, dt) {
@@ -266,9 +245,14 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
     world.hits.push({ x: enemy.x, y: enemy.y, type: enemy.type });
   }
 
-  /** Whether a point is on the enemy, grown by `reach` on every side. */
-  const touches = (enemy, { x, y }, reach) =>
-    Math.abs(x - enemy.x) < enemy.w / 2 + reach && Math.abs(y - enemy.y) < enemy.h / 2 + reach;
+  /** Whether a box of half sides `rx` × `ry` around a point is on the enemy. */
+  const touches = (enemy, { x, y }, rx, ry = rx) =>
+    Math.abs(x - enemy.x) < enemy.w / 2 + rx && Math.abs(y - enemy.y) < enemy.h / 2 + ry;
+
+  /** Arcs and explosions only last a moment. */
+  function fade(list, dt) {
+    prune(list, (effect) => (effect.life -= dt) > 0);
+  }
 
   function shipHit() {
     world.lives -= 1;
@@ -284,22 +268,17 @@ export function createWorld({ random = Math.random, startLevel = 0 } = {}) {
   function step(dt, input) {
     if (world.over) return;
     moveShip(dt, input);
-    for (const shot of world.shots) {
-      shot.x += shot.vx * dt;
-      shot.y += shot.vy * dt;
-    }
+    fade(world.arcs, dt);
+    fade(world.blasts, dt);
     for (const shot of world.enemyShots) {
       shot.x += shot.vx * dt;
       shot.y += shot.vy * dt;
     }
     for (const enemy of world.enemies) moveEnemy(enemy, dt);
+    fly(world, dt, (enemy) => enemy.type in PATROLS);
 
-    prune(world.shots, (shot) => {
-      if (!onField(shot)) return false;
-      const enemy = world.enemies.find((one) => one.hp > 0 && touches(one, shot, 4));
-      if (enemy) damage(enemy, shot.damage);
-      return !enemy;
-    });
+    prune(world.shots, (shot) => onField(shot) && strike(world, shot, { touches, damage }));
+    beam(world, input.fire, { damage, reach: HEIGHT });
     prune(world.enemies, (enemy) => enemy.hp > 0);
     prune(world.enemyShots, onField);
 
